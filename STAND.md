@@ -434,7 +434,10 @@ Erfahrungen, die in die Pipeline gehören:
   (xmFF 0,49 → 0,66). Nach 8 Tagen liegt er gleichauf mit direktem Training derselben Kopf-Regel auf allen
   echten Beispielen, nicht darüber; Schlaf allein verbessert S ohne neue Beschriftungen um etwa 0,10. Eine per ES
   im Kreislauf geformte Wach-Regel zerfällt nicht mehr und schlägt auf einer neuen Kopf-Aufgabe direktes Training
-  (0,85 gegen 0,74), auf einer anderen nicht; der Gewinn liegt in der Wach-Regel, nicht im Schlaf. Auf den
+  (0,85 gegen 0,74), auf einer anderen nicht; der Gewinn liegt in der Wach-Regel, nicht im Schlaf. Im
+  geschlossenen Blick-Regelkreis auf Kamerabildern bringen Träume den Blick in einer nie gesehenen Hälfte des
+  Blickfelds nach 3 Schritten zu 0,96 an den Würfel (direktes Training 0,60), auch mit einer über viele
+  Kalibrierungen gelernten Abbildung ohne Wissen über die Test-Geräte (0,95). Auf den
   Roboter-Bildern übertragen Träume im Latent-Space Blick-Kalibrierungen fast verlustfrei, solange sie nahe an
   den Erinnerungen bleiben. Ein gelernter Latent-Prädiktor sagt den nächsten Latent nach einem Blick-Schritt
   brauchbar vorher; seine Träume tragen die Fähigkeit, wenn ihre Beschriftung stimmt. Die Folge eines Blick-Schritts

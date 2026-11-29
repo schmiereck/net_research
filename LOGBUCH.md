@@ -5676,39 +5676,118 @@ Anteil des Schlafs zu messen.
 **Belege.** `results/teacher.jsonl` (+601 Zeilen `loop_w1`), `results/sleep_loop_w1.jsonl` (24 Zeilen), Bezug
 `results/sleep_ctl.jsonl`.
 
+## 2026-11-29 — Phase F, gelernter Tabellen-Ergänzer länger trainiert: auf den nie gesehenen Test-Geräten 0,87 in der zurückgehaltenen Hälfte (vorher 0,33–0,42, Hypothesen-Suche 0,96); Träume damit 0,71, im Regelkreis gleichauf mit der Suche
+
+**Frage.** Erreicht der über viele zufällige Kalibrierungen gelernte Ergänzer (ohne Wissen über die Test-Geräte) mit
+längerem Training die Hypothesen-Suche, die die Art der Aufgabe kennt?
+
+**Gemacht.** Commit 206af96; Job `20261129-160830-lm_long` (Worker, 8 Threads, 48 000 Schritte, 5,0 h). Träume damit
+im Lauf von Stufe 2a (Eintrag unten, gleicher Tag). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - Phase F, gelernter Tabellen-Ergänzer länger trainiert (Auftrag Nutzer 2026-11-29). Neu (Commit nach diesem
+>   Eintrag): `label_map.py train --tag --eval-every` (eigener Checkpoint `label_map<tag>.pt`, Lernkurve als Zeilen
+>   `label_map_curve`), `--workers` = Torch-Threads; `latent_sleep.py` wählt den Ergänzer über die Umgebungsvariable
+>   `NETRESEARCH_LABEL_MAP_TAG`. Lauf `lm_long`: dieselbe Architektur und Familie wie bisher (Test-Geräte
+>   ausgeschlossen), 48 000 statt 4000 Schritte (Kosinus über die ganze Länge), Lernkurve alle 6000 Schritte, Worker
+>   über Nacht. Danach lokal: Schlaf-Lauf `--holdout` mit learn1_meta und Prädiktor `_h512hw1`, verglichen mit
+>   learn1_fam (0,78) und dem bisherigen Ergänzer. Bezug nach 4000 Schritten: Familien-Validierung zurückgehalten
+>   0,26 / gesehen 0,47; Test-Geräte zurückgehalten 0,33–0,42; Träume learn1_meta zurückgehalten 0,29 (mit `_roll8`).
+>   **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Familien-Validierung der zurückgehaltenen Hälfte steigt auf
+>   ≥ 0,50 und ist bei Schritt 48 000 noch nicht flach (letzter Abschnitt der Lernkurve + ≥ 0,02). (2) Auf den sechs
+>   Test-Geräten erreicht der Ergänzer zurückgehalten im Mittel ≥ 0,55, bleibt aber unter der Hypothesen-Suche
+>   (≥ 0,15 Abstand). (3) Träume mit dem neuen Ergänzer erreichen in der nie gesehenen Hälfte an Tag 4 ≥ 0,45, unter
+>   learn1_fam (0,78).
+
+**Ergebnis.** Lernkurve (Familien-Validierung zurückgehalten / gesehen): Schritt 6000 0,35 / 0,60, 12 000 0,42 /
+0,68, 18 000 0,48 / 0,75, 24 000 0,52 / 0,79, 30 000 0,55 / 0,82, 36 000 0,56 / 0,83, 42 000 0,57 / 0,84, 48 000 0,57
+/ 0,84. Test-Geräte, zurückgehalten (Ergänzer / Hypothesen-Suche / affin; 64 Erinnerungen in der rechten Hälfte):
+flipx 0,85 / 0,88 / 0,88, swap 0,96 / 1,00 / 1,00, rot90 0,86 / 0,88 / 0,88, strong 0,73 / 1,00 / 0,58, weak 0,85 /
+1,00 / 0,03, offx 0,96 / 1,00 / 1,00; Mittel 0,87 / 0,96 / 0,73 (nach 4000 Schritten 0,37). Gesehen 0,97. Träume
+(`--holdout`, Prädiktor `_h512hw1`, 24 Episoden): learn1_meta zurückgehalten Tag 1 / 4 0,60 / 0,71, gesehen Tag 4
+0,91; learn1_fam 0,69 / 0,78 und 0,96; gepaart learn1_meta − learn1_fam an Tag 4 −0,06 ± 0,02.
+
+**Vergleich mit der Vorhersage.** (1) Nicht getroffen: ≥ 0,50 erreicht (0,57), aber zuletzt flach (+0,005 statt
+≥ 0,02). (2) Nicht getroffen: ≥ 0,55 weit übertroffen (0,87), der Abstand zur Suche ist kleiner als vorhergesagt
+(0,09 statt ≥ 0,15). (3) Getroffen: 0,71. Bilanz: 1 von 3 getroffen; ich habe den Ergänzer unterschätzt.
+
+**Schluss.** (a) **Der allgemeine Weg trägt:** Ein über viele zufällige Kalibrierungen gelernter Ergänzer, der die
+sechs Test-Geräte nie gesehen hat, ergänzt deren nie gesehene Hälfte zu 0,87, auf weak (0,85) dort, wo die affine
+Abbildung versagt (0,03). (b) Die Test-Geräte sind leichter als die Familie im Mittel (0,87 gegen 0,57): Sie sind
+einfache Mitglieder (eine Eingabe je Achse, wenig Versatz). (c) Die Lernkurve flacht ab; mehr Training allein bringt
+wenig. (d) In den Träumen kostet er gegenüber der Suche 0,06 offline, im geschlossenen Regelkreis fast nichts
+(0,95 gegen 0,96, Eintrag 2a). Damit ist die Einschränkung „die Suche kennt die Art der Aufgabe“ weitgehend
+aufgehoben.
+
+**Belege.** `results/label_map.jsonl` (+8 Zeilen: 7 `label_map_curve`, 1 `label_map` mit Tag `_long`),
+`results/checkpoints/label_map_long.pt`, `results/latent_loop.jsonl` (learn1_meta). Nebenbei: `jobs fetch` ließ die
+Abschlusszeile zuerst fallen (Duplikat-Schlüssel ohne `what`, `tag`, `steps`); Schlüssel erweitert, nachgeholt.
+
+## 2026-11-29 — Phase F, Stufe 2a, geschlossener Blick-Regelkreis: Träume tragen den Blick in der nie gesehenen Hälfte nach 3 Schritten zu 0,96 an den Würfel (direktes Training 0,60, ohne Anpassung 0,34); der Regelkreis verzeiht Größen-Fehler, nicht Richtungs-Fehler, und das ändert, was der Einzelschritt vorhersagt
+
+**Frage.** Trägt das, was Träume in die nie gesehene Hälfte bringen, auch im geschlossenen Regelkreis (der Blick
+bewegt sich durch das Gerät, die Fovea wird neu abgetastet), und sagt die Einzelschritt-Genauigkeit offline das
+Ergebnis voraus?
+
+**Gemacht.** Commit f589108; lokal mit 2 Prozessen (24 Episoden, je 400 Testbilder, etwa 9 min). Vorhersage vor dem
+Lauf (wörtlich aus „Laufend / offen“):
+
+> - Phase F, Stufe 2a: geschlossener Blick-Regelkreis auf gespeicherten Kamerabildern (Auftrag Nutzer 2026-11-29,
+>   Plan PLAN_TRAINER). Neu (Commit nach diesem Eintrag): `netresearch/latent_loop.py` (Gerät als Strecke: ein
+>   Kommando bewegt den Blick um das kleinste d mit Gerät(d) = Kommando, sonst um das kleinste d mit dem nächsten
+>   Gerät(d); 3 Schritte, Fovea je Schritt neu aus dem Kamerabild, nahe = höchstens eine Zelle vom roten Würfel,
+>   Blick aus dem Bild beendet den Lauf), `latent_sleep.py --loop N` (nach dem letzten Tag steuert W + S bzw.
+>   rls_direct den Blick auf N Testbildern; dazu Grundnetz ohne Anpassung und Orakel). Lauf: `--holdout --pred-tag
+>   _h512hw1 --loop 400`, Quellen rls_direct, learn1_fam, learn1_meta (Ergänzer `_long`, über
+>   `NETRESEARCH_LABEL_MAP_TAG`), unlab_all_fam; 6 Geräte, Startnetze 5–6, je 2 Ziehungen (24 Episoden), lokal.
+>   Vorher gesehen (offengelegt): das Orakel (1,00 nach 3 Schritten, weak 0,95, strong 1,00; nach einem Schritt weak
+>   0,50, strong 0,73) und eine Probe-Episode flipx / Startnetz 5 / Ziehung 0: learn1_fam zurückgehalten nach 1 / 2 /
+>   3 Schritten 0,82 / 0,94 / 0,97 (Einzelschritt offline 0,79), rls_direct 0,05 / 0,13 / 0,30, Grundnetz ebenso
+>   0,05 / 0,14 / 0,30; außerdem die Lernkurve des Ergänzers bis Schritt 42 000 (zurückgehalten 0,57).
+>   **Vorhersage vor dem Lauf (2026-11-29):** (1) Der Regelkreis verstärkt: learn1_fam zurückgehalten nach 3
+>   Schritten im Mittel ≥ 0,88 (Einzelschritt offline 0,78); rls_direct dort ≤ 0,35. (2) Die Einzelschritt-Genauigkeit
+>   offline (zurückgehalten, Tag 4) sagt die Reihenfolge der vier Quellen im Regelkreis (zurückgehalten, nach 3
+>   Schritten) richtig voraus. (3) In der gesehenen Hälfte erreichen alle vier Quellen nach 3 Schritten ≥ 0,95.
+>   (4) Auf weak bleibt learn1_fam zurückgehalten nach 3 Schritten zwischen 0,80 und dem Orakel.
+
+**Ergebnis.** Anteil nahe am roten Würfel nach 1 / 2 / 3 Schritten, Mittel über 24 Episoden (offline: Einzelschritt
+an Tag 4):
+
+| Quelle | zurückgehalten, Regelkreis | gesehen, Regelkreis | zurückgehalten offline | aus dem Bild |
+|---|---|---|---|---|
+| Grundnetz ohne Anpassung | 0,19 / 0,26 / 0,34 | 0,22 / 0,31 / 0,35 | | |
+| rls_direct | 0,26 / 0,46 / 0,60 | 0,86 / 0,96 / 0,98 | 0,03 | 0,060 |
+| **learn1_fam** (Traum, Hypothesen-Suche) | **0,76 / 0,92 / 0,96** | 0,86 / 0,96 / 0,98 | 0,78 | 0,002 |
+| **learn1_meta** (Traum, gelernter Ergänzer) | **0,74 / 0,92 / 0,95** | 0,84 / 0,96 / 0,98 | 0,71 | 0,003 |
+| *unlab_all_fam (Obergrenze)* | 0,85 / 0,98 / 0,99 | 0,87 / 0,97 / 0,99 | 0,97 | 0,000 |
+| *Orakel* | 0,87 / 0,98 / 0,99 | 0,88 / 0,97 / 0,99 | | |
+
+Zurückgehalten nach 3 Schritten je Gerät (Grundnetz / rls_direct / learn1_fam / learn1_meta; in Klammern
+rls_direct offline): flipx 0,30 / 0,35 (0,06) / 0,95 / 0,94, swap 0,06 / 0,30 (0,05) / 0,97 / 0,95, rot90 0,00 /
+0,24 (0,00) / 0,97 / 0,97, strong 0,17 / **0,97 (0,00)** / 0,97 / 0,96, weak 0,48 / 0,71 (0,01) / 0,93 / 0,94, offx
+**1,00** / 1,00 (0,07) / 0,97 / 0,96. Gepaart learn1_fam Regelkreis − offline +0,18 (24 von 24); learn1_meta −
+learn1_fam im Regelkreis −0,007 ± 0,003. Korrelation offline (zurückgehalten) mit Regelkreis über Quellen und
+Episoden: nach 1 Schritt 0,76, nach 3 Schritten 0,69.
+
+**Vergleich mit der Vorhersage.** (1) Nicht getroffen: learn1_fam 0,96 (≥ 0,88), aber rls_direct 0,60 statt
+≤ 0,35. (2) Getroffen: Reihenfolge Obergrenze > Suche > Ergänzer > rls_direct in beiden Maßen. (3) Getroffen:
+0,98 / 0,98 / 0,98 / 0,99. (4) Getroffen: weak 0,93. Bilanz: 3 von 4 getroffen. Die Probe-Episode (flipx) hatte
+rls_direct 0,30 gezeigt; dass strong und offx im Regelkreis ohne Träume fast fehlerfrei werden, war nicht bekannt.
+
+**Schluss.** (a) **Im Regelkreis tragen Träume in die nie gesehene Hälfte fast so weit wie echte Erfahrung**
+(0,96 gegen Obergrenze 0,99 und Orakel 0,99); ohne Träume 0,60. Mit dem gelernten Ergänzer genauso (0,95). (b)
+**Der Regelkreis verzeiht Größen-Fehler, nicht Richtungs-Fehler:** Bei strong und offx liegt rls_direct offline in
+der zurückgehaltenen Hälfte bei 0,00 / 0,07, im Regelkreis bei 0,97 / 1,00 – ein zu kurzer oder um eine Zelle
+versetzter Schritt wird vom nächsten korrigiert; offx braucht nicht einmal eine Anpassung (Grundnetz 1,00). Bei
+flipx, swap, rot90 zeigt der falsche Schritt in die falsche Richtung, und nur die Träume helfen (0,95–0,97 gegen
+0,24–0,35). (c) **Für die Vorhersage-Pipeline:** Die Einzelschritt-Genauigkeit sagt die Reihenfolge richtig, aber
+die Größe des Vorteils falsch voraus; der echte Nutzen der Träume liegt auf den Geräten mit Richtungs-Fehlern.
+Ein offline-Maß „Schritt verkleinert den Abstand“ wäre näher am Regelkreis. (d) Die Bedingung für 2b aus dem Plan
+(2a zurückgehalten deutlich über rls_direct) ist erfüllt.
+
+**Belege.** `results/latent_loop.jsonl` (24 Zeilen, je Quelle `loop` mit nahe nach 1–3 Schritten, dazu
+`loop_base` und `loop_oracle`).
+
 ## Laufend / offen
-
-- Phase F, gelernter Tabellen-Ergänzer länger trainiert (Auftrag Nutzer 2026-11-29). Neu (Commit nach diesem
-  Eintrag): `label_map.py train --tag --eval-every` (eigener Checkpoint `label_map<tag>.pt`, Lernkurve als Zeilen
-  `label_map_curve`), `--workers` = Torch-Threads; `latent_sleep.py` wählt den Ergänzer über die Umgebungsvariable
-  `NETRESEARCH_LABEL_MAP_TAG`. Lauf `lm_long`: dieselbe Architektur und Familie wie bisher (Test-Geräte
-  ausgeschlossen), 48 000 statt 4000 Schritte (Kosinus über die ganze Länge), Lernkurve alle 6000 Schritte, Worker
-  über Nacht. Danach lokal: Schlaf-Lauf `--holdout` mit learn1_meta und Prädiktor `_h512hw1`, verglichen mit
-  learn1_fam (0,78) und dem bisherigen Ergänzer. Bezug nach 4000 Schritten: Familien-Validierung zurückgehalten
-  0,26 / gesehen 0,47; Test-Geräte zurückgehalten 0,33–0,42; Träume learn1_meta zurückgehalten 0,29 (mit `_roll8`).
-  **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Familien-Validierung der zurückgehaltenen Hälfte steigt auf
-  ≥ 0,50 und ist bei Schritt 48 000 noch nicht flach (letzter Abschnitt der Lernkurve + ≥ 0,02). (2) Auf den sechs
-  Test-Geräten erreicht der Ergänzer zurückgehalten im Mittel ≥ 0,55, bleibt aber unter der Hypothesen-Suche
-  (≥ 0,15 Abstand). (3) Träume mit dem neuen Ergänzer erreichen in der nie gesehenen Hälfte an Tag 4 ≥ 0,45, unter
-  learn1_fam (0,78).
-
-- Phase F, Stufe 2a: geschlossener Blick-Regelkreis auf gespeicherten Kamerabildern (Auftrag Nutzer 2026-11-29,
-  Plan PLAN_TRAINER). Neu (Commit nach diesem Eintrag): `netresearch/latent_loop.py` (Gerät als Strecke: ein
-  Kommando bewegt den Blick um das kleinste d mit Gerät(d) = Kommando, sonst um das kleinste d mit dem nächsten
-  Gerät(d); 3 Schritte, Fovea je Schritt neu aus dem Kamerabild, nahe = höchstens eine Zelle vom roten Würfel,
-  Blick aus dem Bild beendet den Lauf), `latent_sleep.py --loop N` (nach dem letzten Tag steuert W + S bzw.
-  rls_direct den Blick auf N Testbildern; dazu Grundnetz ohne Anpassung und Orakel). Lauf: `--holdout --pred-tag
-  _h512hw1 --loop 400`, Quellen rls_direct, learn1_fam, learn1_meta (Ergänzer `_long`, über
-  `NETRESEARCH_LABEL_MAP_TAG`), unlab_all_fam; 6 Geräte, Startnetze 5–6, je 2 Ziehungen (24 Episoden), lokal.
-  Vorher gesehen (offengelegt): das Orakel (1,00 nach 3 Schritten, weak 0,95, strong 1,00; nach einem Schritt weak
-  0,50, strong 0,73) und eine Probe-Episode flipx / Startnetz 5 / Ziehung 0: learn1_fam zurückgehalten nach 1 / 2 /
-  3 Schritten 0,82 / 0,94 / 0,97 (Einzelschritt offline 0,79), rls_direct 0,05 / 0,13 / 0,30, Grundnetz ebenso
-  0,05 / 0,14 / 0,30; außerdem die Lernkurve des Ergänzers bis Schritt 42 000 (zurückgehalten 0,57).
-  **Vorhersage vor dem Lauf (2026-11-29):** (1) Der Regelkreis verstärkt: learn1_fam zurückgehalten nach 3
-  Schritten im Mittel ≥ 0,88 (Einzelschritt offline 0,78); rls_direct dort ≤ 0,35. (2) Die Einzelschritt-Genauigkeit
-  offline (zurückgehalten, Tag 4) sagt die Reihenfolge der vier Quellen im Regelkreis (zurückgehalten, nach 3
-  Schritten) richtig voraus. (3) In der gesehenen Hälfte erreichen alle vier Quellen nach 3 Schritten ≥ 0,95.
-  (4) Auf weak bleibt learn1_fam zurückgehalten nach 3 Schritten zwischen 0,80 und dem Orakel.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

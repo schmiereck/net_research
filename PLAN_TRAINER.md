@@ -1722,7 +1722,12 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
       Policy-Server (Träume aus Prädiktor, Folge-Modell, Abbildung), am nächsten Tag wird live gemessen. Das ist der
       eigentliche Wach-Schlaf-Kreislauf im Roboter; der Prädiktor bleibt offline aus Augenbewegungen gelernt.
     Reihenfolge: 2a sofort nach dem Ergänzer-Eintrag; 2b nur, wenn 2a in der zurückgehaltenen Hälfte deutlich
-    über rls_direct liegt. Rand: der Druck-Sensor bleibt draußen; act23 wird nicht berührt.
+    über rls_direct liegt.
+    - **Ergänzer länger trainiert (2026-11-29):** Test-Geräte zurückgehalten 0,87 (Suche 0,96), Träume 0,71 offline,
+      im Regelkreis 0,95 (Suche 0,96). Der gelernte allgemeine Weg trägt.
+    - **2a erledigt (2026-11-29, `results/latent_loop.jsonl`):** zurückgehalten nach 3 Schritten Träume 0,96 / 0,95
+      (Suche / Ergänzer), rls_direct 0,60, ohne Anpassung 0,34, Orakel 0,99. Der Regelkreis verzeiht Größen-Fehler
+      (strong, offx), nicht Richtungs-Fehler (flipx, swap, rot90). Bedingung für 2b erfüllt. Rand: der Druck-Sensor bleibt draußen; act23 wird nicht berührt.
   - **Kandidat: 5×5 Capture-Go (Idee Nutzer 2026-11-29), nach Ergänzer und Stufe 2 MuJoCo.** Neue Spiel-Stufe der
     Aufgaben-Leiter, eigene Umgebung über die gemeinsame Schnittstelle (Brett im 16×16×3-Bild; Züge über einen
     Cursor mit den Motorik-Slots oder 25 Felder + Passen in den Symbol-Slots, zu entscheiden beim Bau); Experte für
