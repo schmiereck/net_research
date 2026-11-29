@@ -117,6 +117,27 @@ def carried(red, steps):
         out[j] = (dx, dy)
         ok[j] = dist <= 2 * fv.K
     return out, ok
+@torch.no_grad()
+def step_metrics(m, b, spec, device):
+    """Offline measures nearer to the closed loop (stage 2a), on single test images: the command moves the gaze
+    through the device as a plant (latent_loop.plant), the cube's cell after the move from the fovea geometry
+    (carried). near1 = within one cell after the move; closer = near1 or the largest cell offset shrinks (a
+    cube that leaves the view counts as not closer)."""
+    from .latent_loop import plant
+    from .train import run_sequence
+    m.eval()
+    lg, _ = run_sequence(m, b["obs"])
+    m.train()
+    cmd = decode_step(lg[0][:, spec.out_slice].numpy(), spec)
+    mv = plant(device)[cmd[:, 0] + 8, cmd[:, 1] + 8]
+    red = np.asarray(b["red"])
+    after, ok = carried(red, mv[:, None])
+    d0, d1 = np.abs(red).max(-1), np.abs(after).max(-1)
+    near1 = ok & (d1 <= 1)
+    closer = near1 | (ok & (d1 < d0))
+    return round(float(near1.mean()), 4), round(float(closer.mean()), 4)
+
+
 DAYS, K, DREAM_N, BATCH, EPS, SURPRISE_MIN = 4, 64, 1024, 64, 0.5, 0.1
 _nets = {}
 
@@ -240,6 +261,8 @@ def episode(case, seed, draw, model_name="layer_s", days=DAYS, gate="surprise", 
         from . import latent_loop as ll
         row["loop_base"] = ll.run(ll.net_policy(net(model_name, base, seed), spec), device, loop)
         row["loop_oracle"] = ll.run("oracle", device, loop)
+        if holdout:
+            row["base_near1_held"], row["base_closer_held"] = step_metrics(net(model_name, base, seed), tb_held, spec, device)
     eta = default_eta("rls_rf@task")
     conseq = None
     if any(LEGIT.get(s, (None,))[0] == "learn" for s in sources):
@@ -336,6 +359,9 @@ def episode(case, seed, draw, model_name="layer_s", days=DAYS, gate="surprise", 
             score(m, cur)                                                    # W + S
         if loop:
             cur["loop"] = ll.run(ll.net_policy(m, spec), device, loop)
+            if holdout:
+                cur["near1_held"], cur["closer_held"] = step_metrics(m, tb_held, spec, device)
+                cur["near1_seen"], cur["closer_seen"] = step_metrics(m, tb_seen, spec, device)
         if keep_nets is not None:
             keep_nets[src] = m
         row[src] = cur

@@ -5852,5 +5852,20 @@ Einzelschritt offline).
 
 ## Laufend / offen
 
+- Phase F, Vorhersage-Pipeline: ein offline-Maß näher am Regelkreis (aus Eintrag 2a, Schluss c). Neu (Commit nach
+  diesem Eintrag): `latent_sleep.step_metrics` auf den einzelnen Testbildern der Episode: das Kommando bewegt den
+  Blick durch das Gerät als Strecke, die Zelle des Würfels danach aus der Fovea-Geometrie; `near1` = danach
+  höchstens eine Zelle entfernt, `closer` = near1 oder der größte Zellen-Abstand schrumpft. Mit `--loop` für alle
+  Quellen und das Grundnetz. Lauf: derselbe wie 2a (24 Episoden, Quellen rls_direct, learn1_fam, learn1_meta,
+  unlab_all_fam, `--loop 400`), Ausgabe `results/latent_loop2.jsonl`.
+  Vorher gesehen (offengelegt): Probe strong / Startnetz 5 / rls_direct: zurückgehalten near1 0,14, closer 0,43,
+  exakter Einzelschritt 0,00, Regelkreis nach 1 / 2 / 3 Schritten 0,10 / 0,77 / 0,92 – der erste Schritt bringt den
+  Würfel offenbar oft in die gesehene Hälfte, wo der Kopf ihn kann.
+  **Vorhersage vor dem Lauf (2026-11-29):** (1) near1 (zurückgehalten) sagt den Regelkreis nach 1 Schritt voraus:
+  Korrelation über Quellen und Episoden ≥ 0,95. (2) closer sagt den Regelkreis nach 3 Schritten besser voraus als
+  der exakte Einzelschritt (dort 0,69), aber nicht gut: Korrelation zwischen 0,69 und 0,90. (3) Auf strong und weak
+  liegt rls_direct im Regelkreis nach 3 Schritten deutlich über closer (≥ 0,20), weil der erste Schritt den Würfel
+  in die gesehene Hälfte bringt.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
