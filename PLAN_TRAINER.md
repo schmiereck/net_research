@@ -1783,6 +1783,11 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
       (V nur auf echten Stellungen), vom wachen Netz beschriftete Träume (bisher nutzlos), Orakel-Bewertung (Wert
       der Suche) als Obergrenze. Gegenstück zu den zurückgehaltenen Lagen: Eröffnungen, die in den echten Partien
       nie vorkamen (Gegner, der im Test anders eröffnet).
+    **Nach der Messung mit nummerierten Stellen (2026-11-29):** Gegen die Suchgegner ahmen alle Netze den Experten
+    fast perfekt nach (0,97–0,99 Übereinstimmung, Partien 6–8 Züge, gleichförmig); Vielfalt und Lücken gibt es nur
+    gegen den zufälligen Gegner (0,68 Übereinstimmung, 21 % ungültige Züge). Hauptprüfstand für G4 daher: Zufalls-
+    Sprosse und zufällige Eröffnungszüge; zurückgehaltene Stellungen als Training gegen einen deterministischen und
+    Test gegen einen zufälligeren Gegner.
     Reihenfolge: G0 → G1 → G2 → G3 → G4, jeweils nur weiter, wenn der Baustein davor trägt. G0–G2 lokal in Minuten
     bis Stunden; G4 mit mehreren Partie-Zahlen und Startnetzen auf dem Worker. Danach, im selben Setting
     (vorgemerkt): Meta-Training der Wach-Regel auf mehr Aufgaben und eine gegen Störungen robuste Wahrnehmung.

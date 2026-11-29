@@ -5976,20 +5976,61 @@ Cursor kostet. Die Cursor-Form bleibt als Verbindung zum Roboter (Hand-Auge-Füh
 
 **Belege.** `results/capturego.jsonl` (36 Zeilen); Diagnose mit den Checkpoints des Jobs (Freigabe).
 
-## Laufend / offen
+## 2026-11-29 — Capture-Go mit nummerierten Stellen: die Netze spielen fast wie der Experte (Score 0,88 / 0,96 / 0,95 gegen 0,56 / 0,76 / 0,84 mit Cursor), Hängenbleiben verschwindet; gegen den mittleren Gegner sind die Partien aber kurz und gleichförmig
 
-- Capture-Go mit nummerierten Stellen (Vorschlag Nutzer 2026-11-29). Neu (Commit nach diesem Eintrag):
-  `CaptureGoNum*` in `capturego.py`: ein Zug je Schritt, die Stelle direkt als eine von 25 Aktionen in den
-  Symbol-Slots 26–50 (Softmax), kein Cursor im Bild, gleiche Regeln, Gegner und Suche; Partie höchstens 100
-  Schritte. Rahmenwerk: `_game_task(role="symbol")`, `ControlLearner.label_map` über alle 64 Slots (für die
-  bisherigen Spiele bitgleich). Sprossen `capturego_num_rand`, `capturego_num`, `capturego_num_hard`; Grundlinien
-  zufällig −0,69 / −1,00 / −1,00, Experte 1,00 / 1,00 / 0,50. Lauf (Worker): dieselben 6 Netze, Startnetze 0–1,
-  1500 Updates, danach dieselbe Diagnose (Sieg / Niederlage / Zeitüberschreitung) für cnn, layer_s, mlp.
-  Vorher gesehen (offengelegt): cnn auf `capturego_num_rand` nach 200 Updates Score 0,63 (mit Cursor 0,35).
-  **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Stellen-Nummer schlägt den Cursor: im Mittel über die 6 Netze
-  auf jeder Sprosse höher, auf der Zufalls-Sprosse um ≥ 0,20. (2) Hängenbleiben verschwindet fast: Zeitüberschreitungen
-  in der Diagnose ≤ 5 % bei cnn und layer_s. (3) Jetzt ist die Leiter gestuft: Die Rendite des besten Netzes fällt von
-  `capturego_num_rand` über `capturego_num` zu `capturego_num_hard`.
+**Frage.** Was kostet der Cursor? Lernen die Netze das Spiel, wenn sie die Stelle direkt nennen?
+
+**Gemacht.** Commit 3c0cc80; Job `20261129-223357-cg_num` (Worker, 12 Prozesse, 35 min); Diagnose wie beim Cursor
+(64 Partien je Netz, Startnetz 0). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - Capture-Go mit nummerierten Stellen (Vorschlag Nutzer 2026-11-29). Neu (Commit nach diesem Eintrag):
+>   `CaptureGoNum*` in `capturego.py`: ein Zug je Schritt, die Stelle direkt als eine von 25 Aktionen in den
+>   Symbol-Slots 26–50 (Softmax), kein Cursor im Bild, gleiche Regeln, Gegner und Suche; Partie höchstens 100
+>   Schritte. Rahmenwerk: `_game_task(role="symbol")`, `ControlLearner.label_map` über alle 64 Slots (für die
+>   bisherigen Spiele bitgleich). Sprossen `capturego_num_rand`, `capturego_num`, `capturego_num_hard`; Grundlinien
+>   zufällig −0,69 / −1,00 / −1,00, Experte 1,00 / 1,00 / 0,50. Lauf (Worker): dieselben 6 Netze, Startnetze 0–1,
+>   1500 Updates, danach dieselbe Diagnose (Sieg / Niederlage / Zeitüberschreitung) für cnn, layer_s, mlp.
+>   Vorher gesehen (offengelegt): cnn auf `capturego_num_rand` nach 200 Updates Score 0,63 (mit Cursor 0,35).
+>   **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Stellen-Nummer schlägt den Cursor: im Mittel über die 6 Netze
+>   auf jeder Sprosse höher, auf der Zufalls-Sprosse um ≥ 0,20. (2) Hängenbleiben verschwindet fast: Zeitüberschreitungen
+>   in der Diagnose ≤ 5 % bei cnn und layer_s. (3) Jetzt ist die Leiter gestuft: Die Rendite des besten Netzes fällt von
+>   `capturego_num_rand` über `capturego_num` zu `capturego_num_hard`.
+
+**Ergebnis.** Score, Mittel über Startnetze 0–1 (in Klammern derselbe Gegner mit Cursor):
+
+| Netz | `_num_rand` | `_num` | `_num_hard` |
+|---|---|---|---|
+| mlp | 0,82 (0,41) | 0,95 (0,72) | 0,94 (0,81) |
+| cnn | 0,87 (0,60) | 0,97 (0,81) | 0,96 (0,91) |
+| gru | 0,82 (0,49) | 0,95 (0,66) | 0,94 (0,77) |
+| vit | 0,84 (0,57) | 0,94 (0,71) | 0,95 (0,82) |
+| layer_s | 0,93 (0,65) | 0,98 (0,87) | 0,96 (0,84) |
+| hier_s | 0,96 (0,61) | 0,97 (0,78) | 0,96 (0,88) |
+| Mittel | 0,88 (0,56) | 0,96 (0,76) | 0,95 (0,84) |
+
+Rendite des besten Netzes 0,94 / 0,97 / 0,44 (Experte 1,00 / 1,00 / 0,50). Diagnose (Sieg / Niederlage /
+Zeitüberschreitung, ungültige Züge, Übereinstimmung mit dem Experten, Partielänge in eigenen Zügen):
+`_num_rand` cnn 0,89 / 0,09 / 0,02, 21 %, 0,68, 7; layer_s 0,92 / 0,06 / 0,02, 21 %, 0,67, 7; mlp 0,84 / 0,09 / 0,06,
+52 %, 0,38, 11. `_num` cnn 0,97 / 0,03 / 0, 0 %, 0,97, 8; layer_s 0,98 / 0,02; mlp 0,98 / 0,02. `_num_hard` cnn 0,61 /
+0,39, layer_s 0,64 / 0,36, mlp 0,62 / 0,38 (Experte 0,67 / 0,33), je 0 % ungültig, Übereinstimmung 0,98–0,99.
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: höher auf jeder Sprosse, auf der Zufalls-Sprosse um 0,32. (2)
+Getroffen: 2 % / 0 % / 0 %. (3) Nicht getroffen: Die Rendite fällt nicht von der Zufalls- zur mittleren Sprosse
+(0,94 / 0,97 / 0,44). Bilanz: 2 von 3 getroffen.
+
+**Schluss.** (a) **Der Cursor kostete den größten Teil:** Mit direkt genannter Stelle spielen alle sechs Netze nach
+1500 Updates fast wie der Experte. (b) **Gegen die Suchgegner ist das Spiel für die Netze fast gelöst, weil es
+gleichförmig ist:** Partien dauern 6–8 eigene Züge, die Übereinstimmung mit dem Experten liegt bei 0,97–0,99 – die
+deterministischen Gegner führen immer wieder in dieselben Stellungen. Gegen den zufälligen Gegner sind die
+Stellungen vielfältig, und dort bleiben 21 % ungültige Züge und 0,68 Übereinstimmung: Das ist die Sprosse, auf der
+noch etwas zu lernen ist. (c) **Für den Plan G0–G4:** Die Leitfrage braucht Vielfalt und Lücken; also die
+Zufalls-Sprosse und Gegner mit mehr Zufall (oder zufällige Eröffnungszüge) als Hauptprüfstand, die Suchgegner als
+Bezug. Ein natürliches Gegenstück zu den zurückgehaltenen Lagen: Training gegen einen deterministischen Gegner
+(gleichförmige Stellungen), Test gegen einen zufälligeren (nie gesehene Stellungen).
+
+**Belege.** `results/capturego.jsonl` (+36 Zeilen `capturego_num*`).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
