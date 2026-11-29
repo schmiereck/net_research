@@ -5787,25 +5787,70 @@ Ein offline-Maß „Schritt verkleinert den Abstand“ wäre näher am Regelkrei
 **Belege.** `results/latent_loop.jsonl` (24 Zeilen, je Quelle `loop` mit nahe nach 1–3 Schritten, dazu
 `loop_base` und `loop_oracle`).
 
-## Laufend / offen
+## 2026-11-29 — Phase F, Stufe 2b, live in MuJoCo: die im Schlaf aus Träumen gelernten Blick-Kalibrierungen bringen den Blick in frischen, live gerenderten Szenen in der nie erlebten Hälfte zu 0,93 an den Würfel (direktes Training 0,57); die Prüfung auf gespeicherten Bildern sagt das Live-Ergebnis fast genau voraus (Korrelation 0,997)
 
-- Phase F, Stufe 2b: die Köpfe aus dem Wach-Schlaf-Kreislauf live in MuJoCo (Plan PLAN_TRAINER; Bedingung aus 2a
-  erfüllt). Neu (Commits nach diesem Eintrag): NetResearch `scripts/policy_server.py` Operationen `load_sleep`
-  (rechnet die Episode von `latent_sleep.py` für Gerät, Startnetz, Ziehung und Quelle nach und behält W + S nach der
-  letzten Nacht; `base` = Grundnetz, `oracle` = Gerät auf den wahren Schritt; dazu 2a für dasselbe Netz) und
-  `eye_step` (Kommando und Blickbewegung durch das Gerät als Strecke); `latent_sleep.episode(keep_nets=...)`.
-  rdf_thalamus_sml `src/pc_cvnn/netresearch_live_eye.py`: frische gazemulti-Szenen (eigene Saat 88000), live
-  gerendert, Fovea je Schritt neu (bitgleich zu `tasks/fovea.py`, im Lauf geprüft), 3 Schritte, Bedingungen
-  `static` (Arm steht), `away` (nach Schritt 1 Hand 5 cm über einer freien Stelle im Blickfeld), `near` (nach
-  Schritt 1 Hand 5 cm über dem dem roten nächsten Würfel). Lauf: 300 Szenen, 6 Geräte, Startnetze 5–6, Ziehung 0,
-  Quellen oracle, base, rls_direct, learn1_fam, learn1_meta (`_long`), Prädiktor `_h512hw1`, `--holdout`.
-  Vorher gesehen (offengelegt): Probe mit 10 Szenen, flipx, Startnetz 5: Orakel 1,00; learn1_fam zurückgehalten
-  nach 3 Schritten static 1,00, near 0,80 (2a desselben Netzes 0,96); Grundnetz 0,40; Fovea 10 von 10 bitgleich.
-  **Vorhersage vor dem Lauf (2026-11-29):** (1) `static`: learn1_fam zurückgehalten nach 3 Schritten im Mittel
-  ≥ 0,90 und höchstens 0,05 von 2a derselben Netze entfernt; rls_direct ≤ 0,70. (2) `away` kostet learn1_fam
-  zurückgehalten nach 3 Schritten höchstens 0,05 gegenüber `static`. (3) `near` kostet mehr: ≥ 0,05 gegenüber
-  `static`, bleibt aber über rls_direct unter `static`. (4) Die Reihenfolge der Quellen (zurückgehalten nach 3
-  Schritten) ist in 2a und live `static` dieselbe.
+**Frage.** Tragen die Köpfe aus dem Wach-Schlaf-Kreislauf (Träume im Latent-Space, Aufgabe nur in der rechten Hälfte
+erlebt) auch live im Simulator, mit frischen Szenen und einer Hand, die ins Bild fährt, und sagt Stufe 2a das voraus?
+
+**Gemacht.** Commits aca1ac3 (NetResearch) und 7781800 (rdf_thalamus_sml); lokal, Policy-Server und Simulator je ein
+Prozess, etwa 8 min. 300 frische Szenen (149 mit dem roten Würfel zu Beginn in der zurückgehaltenen Hälfte), Fovea
+in allen 300 bitgleich zu `tasks/fovea.py`. Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - Phase F, Stufe 2b: die Köpfe aus dem Wach-Schlaf-Kreislauf live in MuJoCo (Plan PLAN_TRAINER; Bedingung aus 2a
+>   erfüllt). Neu (Commits nach diesem Eintrag): NetResearch `scripts/policy_server.py` Operationen `load_sleep`
+>   (rechnet die Episode von `latent_sleep.py` für Gerät, Startnetz, Ziehung und Quelle nach und behält W + S nach der
+>   letzten Nacht; `base` = Grundnetz, `oracle` = Gerät auf den wahren Schritt; dazu 2a für dasselbe Netz) und
+>   `eye_step` (Kommando und Blickbewegung durch das Gerät als Strecke); `latent_sleep.episode(keep_nets=...)`.
+>   rdf_thalamus_sml `src/pc_cvnn/netresearch_live_eye.py`: frische gazemulti-Szenen (eigene Saat 88000), live
+>   gerendert, Fovea je Schritt neu (bitgleich zu `tasks/fovea.py`, im Lauf geprüft), 3 Schritte, Bedingungen
+>   `static` (Arm steht), `away` (nach Schritt 1 Hand 5 cm über einer freien Stelle im Blickfeld), `near` (nach
+>   Schritt 1 Hand 5 cm über dem dem roten nächsten Würfel). Lauf: 300 Szenen, 6 Geräte, Startnetze 5–6, Ziehung 0,
+>   Quellen oracle, base, rls_direct, learn1_fam, learn1_meta (`_long`), Prädiktor `_h512hw1`, `--holdout`.
+>   Vorher gesehen (offengelegt): Probe mit 10 Szenen, flipx, Startnetz 5: Orakel 1,00; learn1_fam zurückgehalten
+>   nach 3 Schritten static 1,00, near 0,80 (2a desselben Netzes 0,96); Grundnetz 0,40; Fovea 10 von 10 bitgleich.
+>   **Vorhersage vor dem Lauf (2026-11-29):** (1) `static`: learn1_fam zurückgehalten nach 3 Schritten im Mittel
+>   ≥ 0,90 und höchstens 0,05 von 2a derselben Netze entfernt; rls_direct ≤ 0,70. (2) `away` kostet learn1_fam
+>   zurückgehalten nach 3 Schritten höchstens 0,05 gegenüber `static`. (3) `near` kostet mehr: ≥ 0,05 gegenüber
+>   `static`, bleibt aber über rls_direct unter `static`. (4) Die Reihenfolge der Quellen (zurückgehalten nach 3
+>   Schritten) ist in 2a und live `static` dieselbe.
+
+**Ergebnis.** Nahe am roten Würfel nach 1 / 2 / 3 Schritten, Mittel über 12 Netze (6 Geräte × Startnetze 5–6; Orakel
+6), dazu 2a derselben Netze:
+
+| Quelle | static zurückgehalten | static gesehen | 2a zurückgehalten | away zurückgehalten / gesehen nach 3 | near zurückgehalten / gesehen nach 3 |
+|---|---|---|---|---|---|
+| Grundnetz | 0,19 / 0,26 / 0,33 | 0,23 / 0,32 / 0,36 | 0,19 / 0,26 / 0,34 | 0,32 / 0,33 | 0,29 / 0,32 |
+| rls_direct | 0,26 / 0,46 / 0,57 | 0,85 / 0,96 / 0,98 | 0,25 / 0,45 / 0,59 | 0,57 / 0,88 | 0,49 / 0,87 |
+| **learn1_fam** | **0,75 / 0,90 / 0,93** | 0,85 / 0,96 / 0,98 | 0,76 / 0,92 / 0,95 | 0,92 / 0,90 | 0,81 / 0,88 |
+| **learn1_meta** | **0,72 / 0,88 / 0,92** | 0,81 / 0,95 / 0,98 | 0,74 / 0,90 / 0,94 | 0,91 / 0,89 | 0,80 / 0,87 |
+| *Orakel* | 0,87 / 0,98 / 0,99 | 0,87 / 0,96 / 0,98 | | 0,99 / 0,98 | 0,99 / 0,98 |
+
+Zurückgehalten nach 3 Schritten, static, je Gerät (Grundnetz / rls_direct / learn1_fam / learn1_meta): flipx 0,29 /
+0,24 / 0,94 / 0,92, swap 0,05 / 0,24 / 0,92 / 0,89, rot90 0,00 / 0,31 / 0,94 / 0,94, strong 0,19 / 0,98 / 0,95 /
+0,94, weak 0,44 / 0,68 / 0,89 / 0,89, offx 1,00 / 1,00 / 0,93 / 0,94. Live − 2a (zurückgehalten nach 3, static):
+learn1_fam −0,019 ± 0,004 (größte Abweichung 0,04), learn1_meta −0,020, rls_direct −0,014, Grundnetz −0,009;
+Korrelation über 48 Netze 0,997. Gegenüber static (zurückgehalten / gesehen nach 3): away learn1_fam −0,01 / −0,09,
+rls_direct −0,01 / −0,10; near learn1_fam −0,12 / −0,10, rls_direct −0,08 / −0,11.
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: 0,93, 0,02 unter 2a; rls_direct 0,57. (2) Getroffen: away −0,01.
+(3) Getroffen: near −0,12, mit 0,81 über rls_direct static (0,57). (4) Getroffen: Grundnetz < rls_direct <
+learn1_meta < learn1_fam in beiden. Bilanz: 4 von 4 getroffen.
+
+**Schluss.** (a) **Die Traum-Kalibrierung trägt live:** In frischen, live gerenderten Szenen bringen die im Schlaf
+gelernten Köpfe den Blick aus der nie erlebten Hälfte zu 0,93 / 0,92 an den Würfel (Orakel 0,99), direktes Training
+zu 0,57, ohne Anpassung 0,33. Der Vorteil liegt wie in 2a auf den Geräten mit Richtungs-Fehlern (flipx, swap,
+rot90: 0,89–0,94 gegen 0,24–0,31). (b) **Für die Vorhersage-Pipeline:** Der geschlossene Regelkreis auf
+gespeicherten Bildern (2a) sagt das Live-Ergebnis bis auf 0,02 voraus; die frischen Szenen kosten fast nichts. Der
+Einzelschritt offline sagte nur die Reihenfolge voraus (Eintrag 2a). (c) **Eine Hand im Bild stört alle Netze
+gleich, nicht die Träume besonders:** Neben dem Ziel kostet sie 0,08–0,12, auch rls_direct; das ist eine Grenze
+der eingefrorenen Wahrnehmung, nicht des Schlafs. Ungeklärt: Eine Hand an freier Stelle kostet die gesehene Hälfte
+0,09, die zurückgehaltene kaum (bei allen Netzen, beim Orakel nicht). (d) Stufe 2c (Tage live) würde nach (b) wenig
+Neues bringen: Die Erinnerungen wären wieder Bilder desselben Simulators, und 2a sagt live genau voraus.
+
+**Belege.** `results/robot_live_eye.jsonl` (162 Zeilen: je Netz und Bedingung, mit `loop2a` derselben Netze und
+Einzelschritt offline).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

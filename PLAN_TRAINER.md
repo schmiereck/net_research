@@ -1727,7 +1727,13 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
       im Regelkreis 0,95 (Suche 0,96). Der gelernte allgemeine Weg trägt.
     - **2a erledigt (2026-11-29, `results/latent_loop.jsonl`):** zurückgehalten nach 3 Schritten Träume 0,96 / 0,95
       (Suche / Ergänzer), rls_direct 0,60, ohne Anpassung 0,34, Orakel 0,99. Der Regelkreis verzeiht Größen-Fehler
-      (strong, offx), nicht Richtungs-Fehler (flipx, swap, rot90). Bedingung für 2b erfüllt. Rand: der Druck-Sensor bleibt draußen; act23 wird nicht berührt.
+      (strong, offx), nicht Richtungs-Fehler (flipx, swap, rot90). Bedingung für 2b erfüllt.
+    - **2b erledigt (2026-11-29, `results/robot_live_eye.jsonl`, rdf_thalamus_sml `netresearch_live_eye.py`):** live
+      in frischen MuJoCo-Szenen zurückgehalten nach 3 Schritten Träume 0,93 / 0,92 (Suche / Ergänzer), rls_direct
+      0,57, Orakel 0,99; 2a sagt live bis auf 0,02 voraus (Korrelation 0,997). Eine Hand neben dem Ziel kostet alle
+      Netze 0,08–0,12 (Grenze der eingefrorenen Wahrnehmung). 2c zurückgestellt: Erinnerungen aus demselben
+      Simulator, und 2a sagt live schon genau voraus. Offen für die Pipeline: ein offline-Maß näher am Regelkreis
+      (der Einzelschritt sagt nur die Reihenfolge voraus). Rand: der Druck-Sensor bleibt draußen; act23 wird nicht berührt.
   - **Kandidat: 5×5 Capture-Go (Idee Nutzer 2026-11-29), nach Ergänzer und Stufe 2 MuJoCo.** Neue Spiel-Stufe der
     Aufgaben-Leiter, eigene Umgebung über die gemeinsame Schnittstelle (Brett im 16×16×3-Bild; Züge über einen
     Cursor mit den Motorik-Slots oder 25 Felder + Passen in den Symbol-Slots, zu entscheiden beim Bau); Experte für

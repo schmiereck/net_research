@@ -437,7 +437,9 @@ Erfahrungen, die in die Pipeline gehören:
   (0,85 gegen 0,74), auf einer anderen nicht; der Gewinn liegt in der Wach-Regel, nicht im Schlaf. Im
   geschlossenen Blick-Regelkreis auf Kamerabildern bringen Träume den Blick in einer nie gesehenen Hälfte des
   Blickfelds nach 3 Schritten zu 0,96 an den Würfel (direktes Training 0,60), auch mit einer über viele
-  Kalibrierungen gelernten Abbildung ohne Wissen über die Test-Geräte (0,95). Auf den
+  Kalibrierungen gelernten Abbildung ohne Wissen über die Test-Geräte (0,95). Live im MuJoCo-Simulator, in frischen
+  Szenen, trägt das genauso (0,93 gegen 0,57); die Prüfung auf gespeicherten Bildern sagt das Live-Ergebnis bis auf
+  0,02 voraus. Auf den
   Roboter-Bildern übertragen Träume im Latent-Space Blick-Kalibrierungen fast verlustfrei, solange sie nahe an
   den Erinnerungen bleiben. Ein gelernter Latent-Prädiktor sagt den nächsten Latent nach einem Blick-Schritt
   brauchbar vorher; seine Träume tragen die Fähigkeit, wenn ihre Beschriftung stimmt. Die Folge eines Blick-Schritts
