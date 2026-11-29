@@ -1693,6 +1693,36 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     schlechter, an Tag 8 gleichauf (0,74). Der Gewinn ist vor allem eine Wach-Regel, die nicht mehr zerfällt (nur
     wach Tag 8: xm0F 0,88, pos_map 0,22); ein Vorteil des Kreislaufs selbst ist nicht gezeigt. Offen: Meta-Training
     auf mehr Kopf-Aufgaben; Kontrolle „wach mit Schalter, ohne Schlaf“.
+  - **Plan Stufe 2: Träume im geschlossenen Blick-Regelkreis und live in MuJoCo (2026-11-29, Auftrag Nutzer).**
+    Bisher ist alles offline gemessen: Anteil richtiger EINZELNER Blick-Kommandos auf festen Bildern. Stufe 2 fragt,
+    ob das, was Träume in die nie gesehene Hälfte tragen, auch im geschlossenen Regelkreis trägt: Der Blick wird
+    mehrere Schritte lang vom Kommando bewegt, durch das falsch kalibrierte Gerät hindurch, und muss am roten Würfel
+    ankommen. Drei Schritte, jeder mit eigener Vorhersage im LOGBUCH:
+    - **2a, Regelkreis auf gespeicherten Kamerabildern (nur NetResearch, kein MuJoCo).** Die 1000 Testszenen von
+      `gazemulti_test_img.npz` (rot, grün, blau im Blickfeld), Fovea bei jedem Schritt neu abgetastet wie im
+      Latent-Prädiktor (`tasks/fovea.py`, bitgenau zum Export). Das Gerät wird zur Strecke: Kommando c bewegt den
+      Blick um das d mit Gerät(d) = c (flipx, swap, rot90, offx: exakt umkehrbar; strong: c → 2c; weak: c →
+      fix(c / 2); Wrap wie im Schritt-Code), Blick nur im Bild. 3 Schritte, gemessen wie `finds_loop_eval`: am Ende
+      höchstens eine Zelle vom roten Würfel, getrennt nach Start in der gesehenen und der zurückgehaltenen Hälfte.
+      Neu: `latent_sleep.py --save` (Kopf-Module W, S je Episode nach dem letzten Tag) und ein Auswerter
+      `latent_loop.py` für die gespeicherten Köpfe. Verglichen: Grundnetz ohne Anpassung, rls_direct, W + S mit
+      learn1_fam und learn1_meta, Obergrenze unlab_all_fam, Orakel. Frage für die Vorhersage-Pipeline: sagt die
+      Einzelschritt-Genauigkeit den Regelkreis voraus (ein falscher erster Schritt kann vom zweiten korrigiert
+      werden, ein falscher Schritt kann den Würfel auch aus dem Blickfeld schieben). Lokal, Minuten.
+    - **2b, dieselben Köpfe live in MuJoCo (rdf_thalamus_sml, nur ein neues Skript, keine Änderung an act23 und
+      am Export).** Frische Szenen wie `sample_gazemulti`, live gerendert; Ablauf und Protokoll wie
+      `netresearch_live_loop.py` (Policy-Server in NetResearch, Simulator ohne torch, nur Bytes über
+      `multiprocessing.connection`). Neu im Policy-Server: `op: load_head` (Grundnetz + gespeicherte Kopf-Module
+      einer Episode) und ein Schritt ohne Hinweis-Bilder; das Gerät als Strecke auf der Simulator-Seite.
+      Bedingungen `static` und `live` (Arm fährt nach jedem Ziel über einen Körper, Hand im Bild) wie in der
+      bisherigen Live-Schleife. Frage: sagt 2a das Live-Ergebnis voraus (dieselbe Frage wie bei der Blickschleife,
+      dort trug der Prüfstand).
+    - **2c, Tage live (erst wenn 2a / 2b tragen).** Die 64 beschrifteten Erinnerungen eines Tages kommen aus der
+      Simulation (Lehrer = Gerät angewandt auf den wahren Schritt, nur rechte Hälfte), die Nacht rechnet der
+      Policy-Server (Träume aus Prädiktor, Folge-Modell, Abbildung), am nächsten Tag wird live gemessen. Das ist der
+      eigentliche Wach-Schlaf-Kreislauf im Roboter; der Prädiktor bleibt offline aus Augenbewegungen gelernt.
+    Reihenfolge: 2a sofort nach dem Ergänzer-Eintrag; 2b nur, wenn 2a in der zurückgehaltenen Hälfte deutlich
+    über rls_direct liegt. Rand: der Druck-Sensor bleibt draußen; act23 wird nicht berührt.
   - **Kandidat: 5×5 Capture-Go (Idee Nutzer 2026-11-29), nach Ergänzer und Stufe 2 MuJoCo.** Neue Spiel-Stufe der
     Aufgaben-Leiter, eigene Umgebung über die gemeinsame Schnittstelle (Brett im 16×16×3-Bild; Züge über einen
     Cursor mit den Motorik-Slots oder 25 Felder + Passen in den Symbol-Slots, zu entscheiden beim Bau); Experte für
