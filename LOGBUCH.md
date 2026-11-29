@@ -5920,21 +5920,63 @@ mehr“ und (c) „ein Vorteil des Kreislaufs über direktes Training ist nicht 
 „zerfällt auch ohne Schlaf nicht mehr“. Die offene Kontrolle ist erledigt; offen bleibt das Meta-Training auf mehr
 Kopf-Aufgaben.
 
-## Laufend / offen
+## 2026-11-29 — Capture-Go mit Cursor, erste Leiter-Messung: die Netze verlieren selten, aber bleiben mit dem Cursor hängen (22–81 % der Partien enden durch Zeitüberschreitung); die Leiter ist dadurch umgedreht
 
-- Capture-Go, erste Leiter-Messung (Auftrag Nutzer 2026-11-29). Neu (Commit nach diesem Eintrag):
-  `netresearch/tasks/games/capturego.py`, 5 × 5, erster Fang gewinnt, Selbstmord verboten, ohne legalen Zug
-  verloren, volles Brett unentschieden; Züge über einen Cursor (links / rechts / hoch / runter, fire setzt; keine
-  Änderung am Rahmenwerk); Experte Alpha-Beta Tiefe 3 auf Bitbrettern (Fang an jedem Knoten geprüft), läuft den
-  Cursor zum Ziel. Drei Sprossen nach Gegner: `capturego_rand` (zufällig, nimmt Fänge), `capturego` (Tiefe 1, 20 %
-  zufällig), `capturego_hard` (Tiefe 2, 5 % zufällig). Grundlinien (32 Partien, Rendite): zufällig −0,50 / −1,00 /
-  −0,88, Experte 1,00 / 1,00 / 0,50 (in 100 Partien: Experte gewinnt 100 % / 99 % / 67 %). Lauf (Worker): mlp,
-  cnn, gru, vit, layer_s, hier_s auf den drei Sprossen, Startnetze 0–1, 1500 Updates (Standard der Spiele), DAgger.
-  Vorher gesehen (offengelegt): cnn auf `capturego_rand` nach 200 Updates Score 0,35.
-  **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Leiter ist gestuft: das beste Netz erreicht auf
-  `capturego_rand` ≥ 0,70 (Score, 0 = zufällig, 1 = Experte), auf `capturego` mindestens 0,20 weniger, auf
-  `capturego_hard` ≤ 0,40. (2) cnn liegt auf allen drei Sprossen über mlp (räumliche Muster: Gruppen, Freiheiten).
-  (3) Kein Netz erreicht auf `capturego` den Experten (alle ≤ 0,80).
+**Frage.** Lernen die Netze 5 × 5 Capture-Go mit Cursor-Zügen per DAgger, und ist die Leiter nach Gegnerstärke
+gestuft?
+
+**Gemacht.** Commit 155125a; Job `20261129-215800-cg_ladder` (Worker, 12 Prozesse, 32 min). Danach lokal eine
+Diagnose der Checkpoints (64 Partien je Netz, Seed 999 wie die Auswertung). Vorhersage vor dem Lauf (wörtlich aus
+„Laufend / offen“):
+
+> - Capture-Go, erste Leiter-Messung (Auftrag Nutzer 2026-11-29). Neu (Commit nach diesem Eintrag):
+>   `netresearch/tasks/games/capturego.py`, 5 × 5, erster Fang gewinnt, Selbstmord verboten, ohne legalen Zug
+>   verloren, volles Brett unentschieden; Züge über einen Cursor (links / rechts / hoch / runter, fire setzt; keine
+>   Änderung am Rahmenwerk); Experte Alpha-Beta Tiefe 3 auf Bitbrettern (Fang an jedem Knoten geprüft), läuft den
+>   Cursor zum Ziel. Drei Sprossen nach Gegner: `capturego_rand` (zufällig, nimmt Fänge), `capturego` (Tiefe 1, 20 %
+>   zufällig), `capturego_hard` (Tiefe 2, 5 % zufällig). Grundlinien (32 Partien, Rendite): zufällig −0,50 / −1,00 /
+>   −0,88, Experte 1,00 / 1,00 / 0,50 (in 100 Partien: Experte gewinnt 100 % / 99 % / 67 %). Lauf (Worker): mlp,
+>   cnn, gru, vit, layer_s, hier_s auf den drei Sprossen, Startnetze 0–1, 1500 Updates (Standard der Spiele), DAgger.
+>   Vorher gesehen (offengelegt): cnn auf `capturego_rand` nach 200 Updates Score 0,35.
+>   **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Leiter ist gestuft: das beste Netz erreicht auf
+>   `capturego_rand` ≥ 0,70 (Score, 0 = zufällig, 1 = Experte), auf `capturego` mindestens 0,20 weniger, auf
+>   `capturego_hard` ≤ 0,40. (2) cnn liegt auf allen drei Sprossen über mlp (räumliche Muster: Gruppen, Freiheiten).
+>   (3) Kein Netz erreicht auf `capturego` den Experten (alle ≤ 0,80).
+
+**Ergebnis.** Score (0 = zufällig, 1 = Experte), Mittel über Startnetze 0–1:
+
+| Netz | `capturego_rand` | `capturego` | `capturego_hard` |
+|---|---|---|---|
+| mlp | 0,41 | 0,72 | 0,81 |
+| cnn | 0,60 | 0,81 | 0,91 |
+| gru | 0,49 | 0,66 | 0,77 |
+| vit | 0,57 | 0,71 | 0,82 |
+| layer_s | 0,65 | 0,87 | 0,84 |
+| hier_s | 0,61 | 0,78 | 0,88 |
+
+Diagnose (Startnetz 0; Sieg / Niederlage / Zeitüberschreitung, ungültige Setz-Versuche, Übereinstimmung mit dem
+Experten je Schritt): `capturego_rand` cnn 0,52 / 0,06 / 0,42, 0 %, 0,50; layer_s 0,50 / 0,11 / 0,39, 41 %, 0,44; mlp
+0,14 / 0,05 / 0,81, 86 %, 0,47. `capturego` cnn 0,66 / 0,08 / 0,27; layer_s 0,77 / 0,02 / 0,22; mlp 0,36 / 0,05 /
+0,59. `capturego_hard` cnn 0,56 / 0,36 / 0,08; layer_s 0,48 / 0,34 / 0,17; mlp 0,44 / 0,38 / 0,19. Mittlere
+Partielänge (Schritte) auf `capturego_rand` 167–327, auf `capturego_hard` 48–88.
+
+**Vergleich mit der Vorhersage.** (1) Nicht getroffen: Die Leiter ist umgedreht (bestes Netz 0,65 / 0,87 / 0,91).
+(2) Getroffen: cnn über mlp auf allen drei. (3) Nicht getroffen: layer_s 0,87 und cnn 0,81 auf `capturego`.
+Bilanz: 1 von 3 getroffen.
+
+**Schluss.** (a) **Die Netze spielen nicht schlecht, sie bleiben mit dem Cursor hängen:** Niederlagen sind selten
+(2–11 % gegen die schwachen Gegner), aber bis zu 81 % der Partien laufen in die Zeitgrenze, weil der Cursor
+pendelt oder auf besetzte Felder gesetzt wird; die Übereinstimmung mit dem Experten je Schritt liegt nur bei 0,44–0,68.
+(b) **Daraus folgt die umgedrehte Leiter:** Gegen einen schwachen Gegner dauern Partien lange, und jede Runde ist
+eine neue Gelegenheit zum Hängenbleiben; der starke Gegner beendet Partien schnell. Der Score misst hier vor allem
+die Cursor-Führung, nicht das Spiel. (c) Für Phase F taugt diese Form so nicht als Prüfstand: Ein gelerntes
+Bewertungs-Netz soll Spielzüge bewerten, nicht Cursor-Wege. Nächster Schritt (Vorschlag Nutzer): die Stellen
+nummerieren und die Stelle direkt ausgeben, als eigene Sprosse neben dem Cursor; der Unterschied zeigt, was der
+Cursor kostet. Die Cursor-Form bleibt als Verbindung zum Roboter (Hand-Auge-Führung) in der Leiter.
+
+**Belege.** `results/capturego.jsonl` (36 Zeilen); Diagnose mit den Checkpoints des Jobs (Freigabe).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
