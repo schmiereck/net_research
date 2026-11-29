@@ -256,3 +256,46 @@ class CaptureGoRand(CaptureGo):
 
 class CaptureGoHard(CaptureGo):
     opp_depth, opp_eps = 2, 0.05
+
+
+SLOT0 = 26          # first symbol slot (spec.OUT_AREAS["symbol"]): the point p is played with action SLOT0 + p
+
+
+class CaptureGoNum(CaptureGo):
+    """The points numbered (suggestion of the user 2026-11-29): the agent names the point of its stone directly,
+    one action per move (slots SLOT0 .. SLOT0 + 24, a softmax over the 25 points; an occupied or suicide point does
+    nothing). No cursor in the image. Same rules, opponent and expert search as CaptureGo."""
+    actions = [SLOT0 + p for p in range(N * N)]
+    max_steps = 100
+
+    def step(self, action):
+        res = play(self.me, self.op, int(action) - SLOT0)
+        if res is None:
+            return 0.0, False
+        self.me, self.op, cap = res
+        if cap:
+            return 1.0, True
+        if not FULL & ~(self.me | self.op):
+            return 0.0, True
+        return self._opp_move()
+
+    def render(self):
+        img = canvas()
+        for p in range(N * N):
+            r, c = divmod(p, N)
+            col = GREEN if self.me & BITS[p] else RED if self.op & BITS[p] else None
+            if col is not None:
+                img[:, 3 * r:3 * r + 2, 3 * c:3 * c + 2] = np.array(col, np.float32)[:, None, None]
+        return img
+
+    def expert(self):
+        mv = best_move(self.me, self.op, EXPERT_DEPTH)
+        return SLOT0 + (mv if mv is not None else 0)
+
+
+class CaptureGoNumRand(CaptureGoNum):
+    opp_depth, opp_eps = 0, 1.0
+
+
+class CaptureGoNumHard(CaptureGoNum):
+    opp_depth, opp_eps = 2, 0.05

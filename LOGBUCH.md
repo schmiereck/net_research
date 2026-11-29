@@ -5978,5 +5978,18 @@ Cursor kostet. Die Cursor-Form bleibt als Verbindung zum Roboter (Hand-Auge-Füh
 
 ## Laufend / offen
 
+- Capture-Go mit nummerierten Stellen (Vorschlag Nutzer 2026-11-29). Neu (Commit nach diesem Eintrag):
+  `CaptureGoNum*` in `capturego.py`: ein Zug je Schritt, die Stelle direkt als eine von 25 Aktionen in den
+  Symbol-Slots 26–50 (Softmax), kein Cursor im Bild, gleiche Regeln, Gegner und Suche; Partie höchstens 100
+  Schritte. Rahmenwerk: `_game_task(role="symbol")`, `ControlLearner.label_map` über alle 64 Slots (für die
+  bisherigen Spiele bitgleich). Sprossen `capturego_num_rand`, `capturego_num`, `capturego_num_hard`; Grundlinien
+  zufällig −0,69 / −1,00 / −1,00, Experte 1,00 / 1,00 / 0,50. Lauf (Worker): dieselben 6 Netze, Startnetze 0–1,
+  1500 Updates, danach dieselbe Diagnose (Sieg / Niederlage / Zeitüberschreitung) für cnn, layer_s, mlp.
+  Vorher gesehen (offengelegt): cnn auf `capturego_num_rand` nach 200 Updates Score 0,63 (mit Cursor 0,35).
+  **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Stellen-Nummer schlägt den Cursor: im Mittel über die 6 Netze
+  auf jeder Sprosse höher, auf der Zufalls-Sprosse um ≥ 0,20. (2) Hängenbleiben verschwindet fast: Zeitüberschreitungen
+  in der Diagnose ≤ 5 % bei cnn und layer_s. (3) Jetzt ist die Leiter gestuft: Die Rendite des besten Netzes fällt von
+  `capturego_num_rand` über `capturego_num` zu `capturego_num_hard`.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

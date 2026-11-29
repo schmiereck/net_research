@@ -293,7 +293,7 @@ class ControlLearner:
     def __init__(self, model, task, updates, batch, seed, n_envs=16, upd_per_chunk=4, buffer_chunks=96):
         self.task, self.spec = task, task.spec
         self.T, self.valid = self.spec.seq_len, self.spec.valid_actions
-        self.label_map = torch.full((8,), -1, dtype=torch.long)
+        self.label_map = torch.full((64,), -1, dtype=torch.long)       # action slot -> index in valid
         self.label_map[self.valid] = torch.arange(len(self.valid))
         self.env = task.make_env(n_envs, seed)
         self.n_envs, self.upd_per_chunk = n_envs, upd_per_chunk

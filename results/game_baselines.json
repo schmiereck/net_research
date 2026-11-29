@@ -62,5 +62,17 @@
  "capturego_hard": {
   "random": -0.875,
   "expert": 0.5
+ },
+ "capturego_num_rand": {
+  "random": -0.6875,
+  "expert": 1.0
+ },
+ "capturego_num": {
+  "random": -1.0,
+  "expert": 1.0
+ },
+ "capturego_num_hard": {
+  "random": -1.0,
+  "expert": 0.5
  }
 }

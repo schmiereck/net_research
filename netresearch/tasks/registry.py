@@ -2,7 +2,8 @@ from ..spec import TaskSpec
 from .base import ControlTask
 from .games.bricks import Bricks, BricksMem
 from .games.crossing import Crossing
-from .games.capturego import CaptureGo, CaptureGoHard, CaptureGoRand
+from .games.capturego import (CaptureGo, CaptureGoHard, CaptureGoNum, CaptureGoNumHard, CaptureGoNumRand,
+                              CaptureGoRand)
 from .games.gridworld import (GridFollow, GridFollowEasy, GridScroll, GridScrollEasy, GridWorld,
                               GridWorldEasy, GridSmall, GridSmallEgo, Push, PushEasy)
 from .games.maze import Maze
@@ -22,12 +23,14 @@ from .servo import STEP_SIGMA, Servo, bits_variant, pop_variant
 from .text import CharNext
 
 
-def _game_task(name, cls, desc, memory=False, seq_len=16):
+def _game_task(name, cls, desc, memory=False, seq_len=16, role="motor"):
+    """role "symbol": the actions are symbol slots (26..63) instead of the 8 motor slots (e.g. a numbered point)."""
     class _T(ControlTask):
         game_cls = cls
 
         def __init__(self):
-            self.spec = TaskSpec(name, "game", "control", "class", 8, seq_len=seq_len,
+            n_out = 8 if role == "motor" else len(cls.actions)
+            self.spec = TaskSpec(name, "game", "control", "class", n_out, seq_len=seq_len, role=role,
                                  valid_actions=list(cls.actions), needs_memory=memory, description=desc)
     _T.__name__ = cls.__name__ + "Task"
     return _T
@@ -104,6 +107,12 @@ TASKS = {
     "capturego": _game_task("capturego", CaptureGo, "5x5 capture-go, opponent depth-1 search, 20 % random"),
     "capturego_hard": _game_task("capturego_hard", CaptureGoHard, "5x5 capture-go, opponent depth-2 search, 5 % "
                                  "random"),
+    "capturego_num_rand": _game_task("capturego_num_rand", CaptureGoNumRand, "capturego_rand, the point named "
+                                     "directly (25 symbol slots)", role="symbol"),
+    "capturego_num": _game_task("capturego_num", CaptureGoNum, "capturego, the point named directly",
+                                role="symbol"),
+    "capturego_num_hard": _game_task("capturego_num_hard", CaptureGoNumHard, "capturego_hard, the point named "
+                                     "directly", role="symbol"),
     "grid": _game_task("grid", GridWorld, "grid world 16x16, fully visible: reach the goal, avoid pits"),
     "grid_follow": _game_task("grid_follow", GridFollow, "grid world 32x32, view centred on the player, "
                               "goal out of sight; expert explores with what it has seen", True, seq_len=32),
