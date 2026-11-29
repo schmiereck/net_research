@@ -2,6 +2,7 @@ from ..spec import TaskSpec
 from .base import ControlTask
 from .games.bricks import Bricks, BricksMem
 from .games.crossing import Crossing
+from .games.capturego import CaptureGo, CaptureGoHard, CaptureGoRand
 from .games.gridworld import (GridFollow, GridFollowEasy, GridScroll, GridScrollEasy, GridWorld,
                               GridWorldEasy, GridSmall, GridSmallEgo, Push, PushEasy)
 from .games.maze import Maze
@@ -98,6 +99,11 @@ TASKS = {
     "crossing": _game_task("crossing", Crossing, "cross 10 traffic lanes, +1 per crossing"),
     "racer": _game_task("racer", Racer, "dodge obstacles, +1 per step survived"),
     "maze": _game_task("maze", Maze, "collect pellets, avoid 2 chasers"),
+    "capturego_rand": _game_task("capturego_rand", CaptureGoRand, "5x5 capture-go (first capture wins), cursor "
+                                 "moves; opponent random, takes captures"),
+    "capturego": _game_task("capturego", CaptureGo, "5x5 capture-go, opponent depth-1 search, 20 % random"),
+    "capturego_hard": _game_task("capturego_hard", CaptureGoHard, "5x5 capture-go, opponent depth-2 search, 5 % "
+                                 "random"),
     "grid": _game_task("grid", GridWorld, "grid world 16x16, fully visible: reach the goal, avoid pits"),
     "grid_follow": _game_task("grid_follow", GridFollow, "grid world 32x32, view centred on the player, "
                               "goal out of sight; expert explores with what it has seen", True, seq_len=32),

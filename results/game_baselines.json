@@ -50,5 +50,17 @@
  "grid_small_ego": {
   "random": -0.28125,
   "expert": 1.0
+ },
+ "capturego_rand": {
+  "random": -0.5,
+  "expert": 1.0
+ },
+ "capturego": {
+  "random": -1.0,
+  "expert": 1.0
+ },
+ "capturego_hard": {
+  "random": -0.875,
+  "expert": 0.5
  }
 }

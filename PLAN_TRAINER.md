@@ -1737,7 +1737,13 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     - **Offline-Maße für die Pipeline (2026-11-29, `results/latent_loop2.jsonl`):** „Schritt durch das Gerät, danach
       höchstens eine Zelle“ sagt den ersten Regelkreis-Schritt genau voraus (0,997), „Abstand verkleinert“ die 3
       Schritte nur grob (0,87). Prüfmaß bleibt der Regelkreis auf gespeicherten Bildern (2a). Rand: der Druck-Sensor bleibt draußen; act23 wird nicht berührt.
-  - **Kandidat: 5×5 Capture-Go (Idee Nutzer 2026-11-29), nach Ergänzer und Stufe 2 MuJoCo.** Neue Spiel-Stufe der
+  - **Vorgemerkt (Nutzer 2026-11-29): zwei offene Punkte im erweiterten Setting mit Capture-Go angehen:** das
+    Meta-Training der Wach-Regel auf mehr Aufgaben (bisher nur zwei Kopf-Aufgaben, `loop_w1` überträgt nur auf eine)
+    und eine Wahrnehmung, die gegen Störungen robust ist (live kostet eine Hand neben dem Ziel 0,08–0,12).
+  - **5×5 Capture-Go, in Arbeit (Auftrag Nutzer 2026-11-29).** Entscheidung beim Bau: Züge über einen Cursor
+    (Motorik-Slots links / rechts / hoch / runter, fire setzt), weil DAgger-Trainer, Auswertung und Grundlinien die 8
+    Motorik-Slots voraussetzen; 25 Felder in den Symbol-Slots hätten eine Änderung am Rahmenwerk gebraucht.
+    Ursprünglicher Kandidaten-Text: Neue Spiel-Stufe der
     Aufgaben-Leiter, eigene Umgebung über die gemeinsame Schnittstelle (Brett im 16×16×3-Bild; Züge über einen
     Cursor mit den Motorik-Slots oder 25 Felder + Passen in den Symbol-Slots, zu entscheiden beim Bau); Experte für
     DAgger per Alpha-Beta-Suche. Zweck in Phase F: Prüfstand für „Handlungen im Traum bewerten“. Bisher werden

@@ -5922,5 +5922,19 @@ Kopf-Aufgaben.
 
 ## Laufend / offen
 
+- Capture-Go, erste Leiter-Messung (Auftrag Nutzer 2026-11-29). Neu (Commit nach diesem Eintrag):
+  `netresearch/tasks/games/capturego.py`, 5 × 5, erster Fang gewinnt, Selbstmord verboten, ohne legalen Zug
+  verloren, volles Brett unentschieden; Züge über einen Cursor (links / rechts / hoch / runter, fire setzt; keine
+  Änderung am Rahmenwerk); Experte Alpha-Beta Tiefe 3 auf Bitbrettern (Fang an jedem Knoten geprüft), läuft den
+  Cursor zum Ziel. Drei Sprossen nach Gegner: `capturego_rand` (zufällig, nimmt Fänge), `capturego` (Tiefe 1, 20 %
+  zufällig), `capturego_hard` (Tiefe 2, 5 % zufällig). Grundlinien (32 Partien, Rendite): zufällig −0,50 / −1,00 /
+  −0,88, Experte 1,00 / 1,00 / 0,50 (in 100 Partien: Experte gewinnt 100 % / 99 % / 67 %). Lauf (Worker): mlp,
+  cnn, gru, vit, layer_s, hier_s auf den drei Sprossen, Startnetze 0–1, 1500 Updates (Standard der Spiele), DAgger.
+  Vorher gesehen (offengelegt): cnn auf `capturego_rand` nach 200 Updates Score 0,35.
+  **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Leiter ist gestuft: das beste Netz erreicht auf
+  `capturego_rand` ≥ 0,70 (Score, 0 = zufällig, 1 = Experte), auf `capturego` mindestens 0,20 weniger, auf
+  `capturego_hard` ≤ 0,40. (2) cnn liegt auf allen drei Sprossen über mlp (räumliche Muster: Gruppen, Freiheiten).
+  (3) Kein Netz erreicht auf `capturego` den Experten (alle ≤ 0,80).
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
