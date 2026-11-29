@@ -1753,6 +1753,39 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     besser als aus denselben echten Partien allein, vor allem in nie gespielten Stellungen? Für die Vorhersage des
     Roboter-Erfolgs zählt die Stufe wenig (diskret, rundenbasiert, Gegner). Tic-Tac-Toe nur als Rauchtest
     (auswendig lernbar), Mini-Dame als mögliche Zwischenstufe.
+  - **Erste Leiter-Messung (2026-11-29, `results/capturego.jsonl`):** Mit Cursor verlieren die Netze selten, bleiben
+    aber hängen (bis 81 % Zeitüberschreitungen); die Leiter ist dadurch umgedreht. Darum für Phase F die Variante mit
+    nummerierten Stellen (`capturego_num*`, Vorschlag Nutzer); die Cursor-Sprossen bleiben als Verbindung zum Roboter.
+  - **Plan Phase F auf Capture-Go: Handlungen im Traum bewerten (2026-11-29, Auftrag Nutzer).** Bisher bekamen
+    Träume ihre Beschriftung von außen (waches Netz, Folge-Modell + Abbildung). Hier soll das System Traum-Folgen
+    selbst BEWERTEN, mit einem gelernten Bewertungs-Netz, dessen einzige Quelle das späte Ergebnis echter Partien
+    ist (Sieg / Niederlage). Alles im Latent-Space des eingefrorenen Netzes, keine Bilder (Vorgabe Nutzer). Prüfmaß
+    ist immer das echte Spielen (Lehre aus 2a / 2b: der Regelkreis, nicht der Einzelschritt). Bausteine, jeder mit
+    eigener Vorhersage und eigenem LOGBUCH-Eintrag:
+    - **G0, Grundnetz und Latent.** Ein Netz auf `capturego_num_rand` per DAgger trainiert und eingefroren; das
+      Latent h ist der Kopf-Eingang. Prüfung: Lässt sich das Brett (25 Stellen × leer / eigen / fremd) linear aus h
+      lesen, und die Zahl der Freiheiten der schwächsten Gruppe? Ohne das trägt nichts Weiteres.
+    - **G1, Weltmodell im Latent.** Ein Prädiktor P(h, Zug, Seite) → h' für eigene UND gegnerische Züge, gelernt aus
+      den Übergängen echter Partien (ohne Ergebnis, ohne Experte; die Umgebung rendert die Stellung auch nach dem
+      eigenen Zug, wie ein Roboter den gegnerischen Zug sieht). Prüfung wie beim Blick: Liest der eingefrorene
+      Brett-Leser aus dem vorhergesagten Latent dasselbe Brett, nach 1–4 Halbzügen?
+    - **G2, Bewertungs-Netz.** V(h) → erwartetes Ergebnis, gelernt nur aus Ergebnissen echter Partien (Monte Carlo
+      über die Stellungen einer Partie). Prüfung: Korrelation mit dem Wert der Alpha-Beta-Suche auf zurückgehaltenen
+      Stellungen; als Spieler: Zug = argmax über legale Züge von V(P(h, Zug)) (ein Halbzug Vorausschau im Latent).
+    - **G3, Schlaf mit Bewertung.** Träume = Latent-Folgen aus erinnerten Stellungen, abwechselnd eigene und
+      gegnerische Züge (vom wachen Netz gezogen, mit Zufall). (i) V lernt im Traum weiter, durch Bootstrapping
+      entlang der Traum-Folgen (TD im Latent), wobei ein im Traum erkannter Fang (Brett-Leser) als Ende zählt.
+      (ii) Ein zweites Modul S am Kopf lernt im Schlaf die Züge, die V im Traum am besten bewertet (Destillation
+      der Bewertung statt einer Beschriftung von außen). Tagsüber spielt W + S.
+    - **G4, die Leitfrage.** Wenige echte Partien (z. B. 20 / 50 / 200 je „Tag“) gegen `capturego_num` und
+      `capturego_num_rand`: (A) mit Experten-Beschriftung der echten Züge (Nachahmung) plus Träume gegen dieselben
+      Partien allein; (B) nur mit Ergebnissen, ohne Experten (das eigentliche „Bewerten“). Kontrollen: ohne Träume
+      (V nur auf echten Stellungen), vom wachen Netz beschriftete Träume (bisher nutzlos), Orakel-Bewertung (Wert
+      der Suche) als Obergrenze. Gegenstück zu den zurückgehaltenen Lagen: Eröffnungen, die in den echten Partien
+      nie vorkamen (Gegner, der im Test anders eröffnet).
+    Reihenfolge: G0 → G1 → G2 → G3 → G4, jeweils nur weiter, wenn der Baustein davor trägt. G0–G2 lokal in Minuten
+    bis Stunden; G4 mit mehreren Partie-Zahlen und Startnetzen auf dem Worker. Danach, im selben Setting
+    (vorgemerkt): Meta-Training der Wach-Regel auf mehr Aufgaben und eine gegen Störungen robuste Wahrnehmung.
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen
