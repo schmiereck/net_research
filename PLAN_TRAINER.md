@@ -1693,6 +1693,16 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     schlechter, an Tag 8 gleichauf (0,74). Der Gewinn ist vor allem eine Wach-Regel, die nicht mehr zerfällt (nur
     wach Tag 8: xm0F 0,88, pos_map 0,22); ein Vorteil des Kreislaufs selbst ist nicht gezeigt. Offen: Meta-Training
     auf mehr Kopf-Aufgaben; Kontrolle „wach mit Schalter, ohne Schlaf“.
+  - **Kandidat: 5×5 Capture-Go (Idee Nutzer 2026-11-29), nach Ergänzer und Stufe 2 MuJoCo.** Neue Spiel-Stufe der
+    Aufgaben-Leiter, eigene Umgebung über die gemeinsame Schnittstelle (Brett im 16×16×3-Bild; Züge über einen
+    Cursor mit den Motorik-Slots oder 25 Felder + Passen in den Symbol-Slots, zu entscheiden beim Bau); Experte für
+    DAgger per Alpha-Beta-Suche. Zweck in Phase F: Prüfstand für „Handlungen im Traum bewerten“. Bisher werden
+    Träume nur über Beschriftungen bewertet; ein Spiel mit „erster Fang gewinnt“ liefert ein spätes, natürliches
+    Ergebnis-Signal für ein gelerntes Bewertungs-Netz, das Traum-Folgen im Latent-Space beurteilt (Regeln nicht
+    vorgegeben, sondern im Latent gelernt). Leitfrage: lernt ein Agent aus wenigen echten Partien plus Träumen
+    besser als aus denselben echten Partien allein, vor allem in nie gespielten Stellungen? Für die Vorhersage des
+    Roboter-Erfolgs zählt die Stufe wenig (diskret, rundenbasiert, Gegner). Tic-Tac-Toe nur als Rauchtest
+    (auswendig lernbar), Mini-Dame als mögliche Zwischenstufe.
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen
