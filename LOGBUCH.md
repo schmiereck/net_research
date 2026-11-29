@@ -5678,5 +5678,19 @@ Anteil des Schlafs zu messen.
 
 ## Laufend / offen
 
+- Phase F, gelernter Tabellen-Ergänzer länger trainiert (Auftrag Nutzer 2026-11-29). Neu (Commit nach diesem
+  Eintrag): `label_map.py train --tag --eval-every` (eigener Checkpoint `label_map<tag>.pt`, Lernkurve als Zeilen
+  `label_map_curve`), `--workers` = Torch-Threads; `latent_sleep.py` wählt den Ergänzer über die Umgebungsvariable
+  `NETRESEARCH_LABEL_MAP_TAG`. Lauf `lm_long`: dieselbe Architektur und Familie wie bisher (Test-Geräte
+  ausgeschlossen), 48 000 statt 4000 Schritte (Kosinus über die ganze Länge), Lernkurve alle 6000 Schritte, Worker
+  über Nacht. Danach lokal: Schlaf-Lauf `--holdout` mit learn1_meta und Prädiktor `_h512hw1`, verglichen mit
+  learn1_fam (0,78) und dem bisherigen Ergänzer. Bezug nach 4000 Schritten: Familien-Validierung zurückgehalten
+  0,26 / gesehen 0,47; Test-Geräte zurückgehalten 0,33–0,42; Träume learn1_meta zurückgehalten 0,29 (mit `_roll8`).
+  **Vorhersage vor dem Lauf (2026-11-29):** (1) Die Familien-Validierung der zurückgehaltenen Hälfte steigt auf
+  ≥ 0,50 und ist bei Schritt 48 000 noch nicht flach (letzter Abschnitt der Lernkurve + ≥ 0,02). (2) Auf den sechs
+  Test-Geräten erreicht der Ergänzer zurückgehalten im Mittel ≥ 0,55, bleibt aber unter der Hypothesen-Suche
+  (≥ 0,15 Abstand). (3) Träume mit dem neuen Ergänzer erreichen in der nie gesehenen Hälfte an Tag 4 ≥ 0,45, unter
+  learn1_fam (0,78).
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

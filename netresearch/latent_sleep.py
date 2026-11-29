@@ -79,7 +79,8 @@ def cell_label_map(c, y, kind):
     if kind == "meta":                                      # table completer learned over many calibrations
         from .label_map import completer_map, load
         if not _completer:
-            _completer.append(load())
+            import os                                       # which completer: label_map<tag>.pt
+            _completer.append(load(os.environ.get("NETRESEARCH_LABEL_MAP_TAG", "")))
         return completer_map(_completer[0], c, y)
     if kind == "knn":
         def g(q):

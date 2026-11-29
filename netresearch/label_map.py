@@ -1,6 +1,6 @@
 """A transferable label map without the affine assumption (PLAN_TRAINER Phase F): learned over MANY tasks.
 
-    python -m netresearch.label_map train [--steps 4000] [--threads 4]     # -> checkpoint + report
+    python -m netresearch.label_map train [--steps 4000] [--threads 4] [--tag _long] [--eval-every 6000]
 
 The dream labels of latent_sleep.py need a map "place of the red cube -> command" that carries over to places the
 robot has not met the task in. So far it was an affine least-squares fit (fails where a calibration saturates).
@@ -14,6 +14,7 @@ calibration that equals one of them on the whole field is drawn again (the famil
 """
 import argparse
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +22,7 @@ import torch
 import torch.nn as nn
 
 ROOT = Path(__file__).resolve().parents[1]
-CKPT = ROOT / "results" / "checkpoints" / "label_map.pt"
+CKPT_DIR = Path(os.environ.get("NETRESEARCH_CKPT_DIR", ROOT / "results" / "checkpoints"))
 OUT = ROOT / "results" / "label_map.jsonl"
 TEST_DEVICES = ["flipx", "swap", "rot90", "strong", "weak", "offx"]
 GRID = np.stack(np.meshgrid(np.arange(-8, 8), np.arange(-8, 8), indexing="xy"), -1).reshape(-1, 2)   # [256, (dx, dy)]
@@ -185,8 +186,17 @@ def evaluate(model, seeds=range(20)):
     return res
 
 
-def train(steps=4000, batch=256, seed=0, out=OUT, threads=4):
-    """Every step a fresh batch of random calibrations (no task is seen twice)."""
+def val_family(model, exclude, seed):
+    Kv, Mv, Yv = make_batch(np.random.default_rng(seed + 1), 2000, exclude)
+    with torch.no_grad():
+        ok = (model(Kv, Mv).argmax(-1) == Yv).all(-1).float()
+    held = torch.from_numpy(GRID[:, 0] < 0)
+    return round(float(ok[:, held].mean()), 4), round(float(ok[:, ~held].mean()), 4)
+
+
+def train(steps=4000, batch=256, seed=0, out=OUT, threads=4, tag="", eval_every=0):
+    """Every step a fresh batch of random calibrations (no task is seen twice). eval_every > 0: a report row with
+    the family validation every that many steps (learning curve)."""
     import time
     torch.set_num_threads(threads)
     torch.manual_seed(seed)
@@ -205,25 +215,30 @@ def train(steps=4000, batch=256, seed=0, out=OUT, threads=4):
         sched.step()
         if st % 250 == 0:
             print(f"step {st} loss {loss.item():.3f} t={time.time() - t0:.0f}s", flush=True)
+        if eval_every and st and st % eval_every == 0:
+            model.eval()
+            vh, vs = val_family(model, exclude, seed)
+            model.train()
+            with open(out, "a") as f:
+                f.write(json.dumps({"what": "label_map_curve", "tag": tag, "step": st, "steps": steps,
+                                    "loss": round(loss.item(), 4), "val_family_held": vh, "val_family_seen": vs,
+                                    "time": round(time.time() - t0)}) + "\n")
     model.eval()
-    Kv, Mv, Yv = make_batch(np.random.default_rng(seed + 1), 2000, exclude)
-    with torch.no_grad():
-        ok = (model(Kv, Mv).argmax(-1) == Yv).all(-1).float()
-    held = torch.from_numpy(GRID[:, 0] < 0)
-    rep = {"what": "label_map", "steps": steps, "batch": batch, "seed": seed,
-           "val_family_held": round(float(ok[:, held].mean()), 4), "val_family_seen": round(float(ok[:, ~held].mean()), 4),
+    vh, vs = val_family(model, exclude, seed)
+    rep = {"what": "label_map", "tag": tag, "steps": steps, "batch": batch, "seed": seed,
+           "val_family_held": vh, "val_family_seen": vs, "time": round(time.time() - t0),
            "devices": evaluate(model)}
-    CKPT.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"state": model.state_dict(), "report": rep}, CKPT)
+    CKPT_DIR.mkdir(parents=True, exist_ok=True)
+    torch.save({"state": model.state_dict(), "report": rep}, CKPT_DIR / f"label_map{tag}.pt")
     with open(out, "a") as f:
         f.write(json.dumps(rep) + "\n")
     print(json.dumps(rep))
     return model
 
 
-def load():
+def load(tag=""):
     m = Completer()
-    m.load_state_dict(torch.load(CKPT, weights_only=False)["state"])
+    m.load_state_dict(torch.load(CKPT_DIR / f"label_map{tag}.pt", weights_only=False)["state"])
     return m.eval()
 
 
@@ -244,9 +259,12 @@ def main():
     ap.add_argument("cmd", choices=["train"])
     ap.add_argument("--steps", type=int, default=4000)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=None, help="worker convention: torch threads (overrides --threads)")
+    ap.add_argument("--tag", default="", help="checkpoint label_map<tag>.pt ('' = the first completer)")
+    ap.add_argument("--eval-every", type=int, default=0)
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
-    train(a.steps, out=a.out, threads=a.threads)
+    train(a.steps, out=a.out, threads=a.workers or a.threads, tag=a.tag, eval_every=a.eval_every)
 
 
 if __name__ == "__main__":
