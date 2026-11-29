@@ -5789,5 +5789,23 @@ Ein offline-Maß „Schritt verkleinert den Abstand“ wäre näher am Regelkrei
 
 ## Laufend / offen
 
+- Phase F, Stufe 2b: die Köpfe aus dem Wach-Schlaf-Kreislauf live in MuJoCo (Plan PLAN_TRAINER; Bedingung aus 2a
+  erfüllt). Neu (Commits nach diesem Eintrag): NetResearch `scripts/policy_server.py` Operationen `load_sleep`
+  (rechnet die Episode von `latent_sleep.py` für Gerät, Startnetz, Ziehung und Quelle nach und behält W + S nach der
+  letzten Nacht; `base` = Grundnetz, `oracle` = Gerät auf den wahren Schritt; dazu 2a für dasselbe Netz) und
+  `eye_step` (Kommando und Blickbewegung durch das Gerät als Strecke); `latent_sleep.episode(keep_nets=...)`.
+  rdf_thalamus_sml `src/pc_cvnn/netresearch_live_eye.py`: frische gazemulti-Szenen (eigene Saat 88000), live
+  gerendert, Fovea je Schritt neu (bitgleich zu `tasks/fovea.py`, im Lauf geprüft), 3 Schritte, Bedingungen
+  `static` (Arm steht), `away` (nach Schritt 1 Hand 5 cm über einer freien Stelle im Blickfeld), `near` (nach
+  Schritt 1 Hand 5 cm über dem dem roten nächsten Würfel). Lauf: 300 Szenen, 6 Geräte, Startnetze 5–6, Ziehung 0,
+  Quellen oracle, base, rls_direct, learn1_fam, learn1_meta (`_long`), Prädiktor `_h512hw1`, `--holdout`.
+  Vorher gesehen (offengelegt): Probe mit 10 Szenen, flipx, Startnetz 5: Orakel 1,00; learn1_fam zurückgehalten
+  nach 3 Schritten static 1,00, near 0,80 (2a desselben Netzes 0,96); Grundnetz 0,40; Fovea 10 von 10 bitgleich.
+  **Vorhersage vor dem Lauf (2026-11-29):** (1) `static`: learn1_fam zurückgehalten nach 3 Schritten im Mittel
+  ≥ 0,90 und höchstens 0,05 von 2a derselben Netze entfernt; rls_direct ≤ 0,70. (2) `away` kostet learn1_fam
+  zurückgehalten nach 3 Schritten höchstens 0,05 gegenüber `static`. (3) `near` kostet mehr: ≥ 0,05 gegenüber
+  `static`, bleibt aber über rls_direct unter `static`. (4) Die Reihenfolge der Quellen (zurückgehalten nach 3
+  Schritten) ist in 2a und live `static` dieselbe.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

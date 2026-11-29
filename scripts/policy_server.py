@@ -9,6 +9,16 @@ Requests:
     {"op": "load", "task": ..., "model": ..., "ckpt": ..., "seed": ...}       -> {"ok": true}
     {"op": "cue", "arrays": [["refs", "uint8", [G, n, 3, 16, 16]]]}        G cue steps with the goal pictures
     {"op": "step", "arrays": [["views", "uint8", [n, 3, 32, 32]]]}         -> arrays [["steps", "int64", [n, 2]]]
+    {"op": "load_sleep", "case": "robot_eye_<device>", "seed": ..., "draw": ..., "source": ..., "pred_tag": ...,
+     "holdout": true, "loop": 0}                                            -> {"ok": true, "row": ..., "loop2a": ...}
+        stage 2b of Phase F (PLAN_TRAINER): the net of a latent sleep episode (latent_sleep.episode, W + S after
+        the last night) for the gaze calibration <device>; source "base" = the base net without adaptation,
+        "oracle" = the device applied to the true step. Recomputed here (deterministic up to thread order), so no
+        hooked net has to be pickled. With loop > 0 also the closed loop of stage 2a on that many stored images
+        (latent_loop.py) for the same net, as a cross-check offline vs live.
+    {"op": "eye_step", "arrays": [["views", "uint8", [n, 3, 16, 16]], (oracle: ["true", "int64", [n, 2]])]}
+        -> arrays [["cmd", "int64", [n, 2]], ["move", "int64", [n, 2]]]: the command and the gaze move it causes
+        through the device as a plant (latent_loop.plant)
     {"op": "quit"}
 The steps follow scripts/finds_loop_eval.py exactly: cue steps with a blank image and the picture of goal k, then
 every view with a blank picture and the kept state; the answer is decode_step of the step output.
@@ -49,7 +59,7 @@ def main():
     ap.add_argument("--port", type=int, default=6071)
     a = ap.parse_args()
     torch.set_num_threads(2)
-    model, task, state = None, None, None
+    model, task, state, eye = None, None, None, None
     with Listener(("127.0.0.1", a.port), authkey=b"netresearch-live") as lst:
         print(f"policy server on port {a.port}", flush=True)
         with lst.accept() as conn:
@@ -85,6 +95,45 @@ def main():
                     state = st if model.stateful else None
                     steps = np.asarray(decode_step(lg[0][:, task.spec.out_slice].numpy(), task.spec), np.int64)
                     send(conn, {"ok": True}, {"steps": steps})
+                elif op == "load_sleep":
+                    import os
+                    from netresearch import latent_loop as ll
+                    from netresearch import latent_sleep as ls
+                    from netresearch.adapt import CASES, spec_of
+                    if head.get("label_map_tag") is not None:
+                        os.environ["NETRESEARCH_LABEL_MAP_TAG"] = head["label_map_tag"]
+                        ls._completer.clear()
+                    case, src = head["case"], head["source"]
+                    device = case.split("robot_eye_")[-1]
+                    base = CASES[case][0]
+                    eye = {"device": device, "spec": spec_of(base), "plant": ll.plant(device), "source": src}
+                    info = {"ok": True}
+                    if src == "oracle":
+                        eye["net"] = None
+                    elif src == "base":
+                        eye["net"] = ls.net(head.get("model", "layer_s"), base, int(head["seed"]))
+                    else:
+                        keep = {}
+                        row = ls.episode(case, int(head["seed"]), int(head["draw"]), head.get("model", "layer_s"),
+                                         sources=[src], pred_tag=head.get("pred_tag", ""),
+                                         holdout=bool(head.get("holdout", True)), keep_nets=keep)
+                        eye["net"] = keep[src]
+                        info["row"] = row[src]
+                    if head.get("loop") and eye["net"] is not None:
+                        info["loop2a"] = ll.run(ll.net_policy(eye["net"], eye["spec"]), device, int(head["loop"]))
+                    model = None
+                    send(conn, info)
+                elif op == "eye_step":
+                    from netresearch import latent_loop as ll
+                    from netresearch.tasks.servo import DEVICES
+                    if eye["net"] is None:
+                        t = arr["true"]
+                        cx, cy = DEVICES[eye["device"]](t[:, 0], t[:, 1])
+                        cmd = np.stack([ll.wrap(cx), ll.wrap(cy)], -1)
+                    else:
+                        cmd = np.asarray(ll.net_policy(eye["net"], eye["spec"])(np.asarray(arr["views"])), np.int64)
+                    move = eye["plant"][cmd[:, 0] + 8, cmd[:, 1] + 8]
+                    send(conn, {"ok": True}, {"cmd": cmd.astype(np.int64), "move": move.astype(np.int64)})
                 else:
                     send(conn, {"ok": False, "error": f"unknown op {op}"})
 

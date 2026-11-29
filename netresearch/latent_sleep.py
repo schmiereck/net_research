@@ -193,7 +193,9 @@ def subset(b, keep):
 
 
 def episode(case, seed, draw, model_name="layer_s", days=DAYS, gate="surprise", sources=None, pred_tag="",
-            conseq_tag="_all", holdout=False, loop=0):
+            conseq_tag="_all", holdout=False, loop=0, keep_nets=None):
+    """One episode over `days` days for every source; keep_nets (a dict): the adapted nets per source are put there
+    (W + S after the last night, F off; used by the policy server for the live loop, stage 2b)."""
     sources = sources or SOURCES + ["rls_direct"]
     base, maker = CASES[case][0], CASES[case][1]
     spec = spec_of(base)
@@ -334,6 +336,8 @@ def episode(case, seed, draw, model_name="layer_s", days=DAYS, gate="surprise", 
             score(m, cur)                                                    # W + S
         if loop:
             cur["loop"] = ll.run(ll.net_policy(m, spec), device, loop)
+        if keep_nets is not None:
+            keep_nets[src] = m
         row[src] = cur
     return row
 

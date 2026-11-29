@@ -102,6 +102,7 @@ def net_policy(model, spec):
     from .tasks.servo import decode_step
     from .train import run_sequence
 
+    @torch.no_grad()
     def pol(views):
         x = torch.from_numpy(views.astype(np.float32) / 255.0)[None]
         was = model.training
