@@ -42,6 +42,9 @@ Held-out places (--holdout): the robot meets the task only with the red cube in 
 seen half and the held-out left half (dx < 0). Dreams can carry the cube there by an imagined gaze step. The world
 knowledge learned before (encoder, latent predictor, consequence model, all task-free from eye movements over the
 whole field) is not restricted.
+Closed loop (--loop N, stage 2a, latent_loop.py): after the last day, W + S (or rls_direct) steers the gaze over 3
+steps on N stored test camera images through the device as a plant; also the base net without adaptation
+(loop_base) and the oracle (loop_oracle).
 Controls: `unlab_true` (sleep on the unlabelled latents with their TRUE labels: what the dream labels cost) and
 `rls_direct` (rls_rf at the head trained directly on every day's labelled images, kept over the days).
 """
@@ -190,7 +193,7 @@ def subset(b, keep):
 
 
 def episode(case, seed, draw, model_name="layer_s", days=DAYS, gate="surprise", sources=None, pred_tag="",
-            conseq_tag="_all", holdout=False):
+            conseq_tag="_all", holdout=False, loop=0):
     sources = sources or SOURCES + ["rls_direct"]
     base, maker = CASES[case][0], CASES[case][1]
     spec = spec_of(base)
@@ -231,6 +234,10 @@ def episode(case, seed, draw, model_name="layer_s", days=DAYS, gate="surprise", 
         row["holdout"] = "dx<0"
     if any(s in LEGIT for s in sources):
         row["conseq_tag"] = conseq_tag
+    if loop:
+        from . import latent_loop as ll
+        row["loop_base"] = ll.run(ll.net_policy(net(model_name, base, seed), spec), device, loop)
+        row["loop_oracle"] = ll.run("oracle", device, loop)
     eta = default_eta("rls_rf@task")
     conseq = None
     if any(LEGIT.get(s, (None,))[0] == "learn" for s in sources):
@@ -325,6 +332,8 @@ def episode(case, seed, draw, model_name="layer_s", days=DAYS, gate="surprise", 
                 for i in range(0, len(z), BATCH):
                     rls(S, m, z[i:i + BATCH], y[i:i + BATCH], spec)
             score(m, cur)                                                    # W + S
+        if loop:
+            cur["loop"] = ll.run(ll.net_policy(m, spec), device, loop)
         row[src] = cur
     return row
 
@@ -347,16 +356,17 @@ def main():
     ap.add_argument("--sources", nargs="+", default=None, help="default: all but the predictor sources")
     ap.add_argument("--pred-tag", default="", help="predictor variant (latent_pred.py --tag)")
     ap.add_argument("--holdout", action="store_true", help="task met only with the cube at dx >= 0 (see above)")
+    ap.add_argument("--loop", type=int, default=0, help="closed gaze loop on that many test camera images (2a)")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
-    jobs = [(c, s, d, a.model, a.days, a.gate, a.sources, a.pred_tag, "_all", a.holdout) for c in a.cases for s in a.seeds for d in range(a.draws)]
+    jobs = [(c, s, d, a.model, a.days, a.gate, a.sources, a.pred_tag, "_all", a.holdout, a.loop) for c in a.cases for s in a.seeds for d in range(a.draws)]
     with mp.get_context("spawn").Pool(a.workers) as pool, open(a.out, "a") as f:
         for row in pool.imap(_job, jobs):
             f.write(json.dumps(row) + "\n")
             f.flush()
             print(row["case"], row["seed"], row["draw"],
-                  {s: row[s]["sleep"] for s in row if isinstance(row[s], dict)}, flush=True)
+                  {s: row[s]["sleep"] for s in row if isinstance(row[s], dict) and "sleep" in row[s]}, flush=True)
 
 
 if __name__ == "__main__":

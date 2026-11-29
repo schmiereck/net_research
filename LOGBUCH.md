@@ -5692,5 +5692,23 @@ Anteil des Schlafs zu messen.
   (≥ 0,15 Abstand). (3) Träume mit dem neuen Ergänzer erreichen in der nie gesehenen Hälfte an Tag 4 ≥ 0,45, unter
   learn1_fam (0,78).
 
+- Phase F, Stufe 2a: geschlossener Blick-Regelkreis auf gespeicherten Kamerabildern (Auftrag Nutzer 2026-11-29,
+  Plan PLAN_TRAINER). Neu (Commit nach diesem Eintrag): `netresearch/latent_loop.py` (Gerät als Strecke: ein
+  Kommando bewegt den Blick um das kleinste d mit Gerät(d) = Kommando, sonst um das kleinste d mit dem nächsten
+  Gerät(d); 3 Schritte, Fovea je Schritt neu aus dem Kamerabild, nahe = höchstens eine Zelle vom roten Würfel,
+  Blick aus dem Bild beendet den Lauf), `latent_sleep.py --loop N` (nach dem letzten Tag steuert W + S bzw.
+  rls_direct den Blick auf N Testbildern; dazu Grundnetz ohne Anpassung und Orakel). Lauf: `--holdout --pred-tag
+  _h512hw1 --loop 400`, Quellen rls_direct, learn1_fam, learn1_meta (Ergänzer `_long`, über
+  `NETRESEARCH_LABEL_MAP_TAG`), unlab_all_fam; 6 Geräte, Startnetze 5–6, je 2 Ziehungen (24 Episoden), lokal.
+  Vorher gesehen (offengelegt): das Orakel (1,00 nach 3 Schritten, weak 0,95, strong 1,00; nach einem Schritt weak
+  0,50, strong 0,73) und eine Probe-Episode flipx / Startnetz 5 / Ziehung 0: learn1_fam zurückgehalten nach 1 / 2 /
+  3 Schritten 0,82 / 0,94 / 0,97 (Einzelschritt offline 0,79), rls_direct 0,05 / 0,13 / 0,30, Grundnetz ebenso
+  0,05 / 0,14 / 0,30; außerdem die Lernkurve des Ergänzers bis Schritt 42 000 (zurückgehalten 0,57).
+  **Vorhersage vor dem Lauf (2026-11-29):** (1) Der Regelkreis verstärkt: learn1_fam zurückgehalten nach 3
+  Schritten im Mittel ≥ 0,88 (Einzelschritt offline 0,78); rls_direct dort ≤ 0,35. (2) Die Einzelschritt-Genauigkeit
+  offline (zurückgehalten, Tag 4) sagt die Reihenfolge der vier Quellen im Regelkreis (zurückgehalten, nach 3
+  Schritten) richtig voraus. (3) In der gesehenen Hälfte erreichen alle vier Quellen nach 3 Schritten ≥ 0,95.
+  (4) Auf weak bleibt learn1_fam zurückgehalten nach 3 Schritten zwischen 0,80 und dem Orakel.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
