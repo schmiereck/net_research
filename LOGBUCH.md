@@ -5902,6 +5902,24 @@ taugen als Vorsieb (near1 für den ersten Schritt, closer für die grobe Reihenf
 
 **Belege.** `results/latent_loop2.jsonl` (24 Zeilen, mit `near1_*`, `closer_*` je Quelle und `base_*`).
 
+## 2026-11-29 — KORREKTUR zum Eintrag „Wach-Regel per ES im Kreislauf geformt“ (gleicher Tag): die Kontrolle `wake_only` lernt MIT Überraschungs-Schalter; der Schlaf trägt auf xmFF +0,20, auf xm0F kostet er 0,03
+
+**Was falsch war.** Im Eintrag zu `loop_w1` habe ich `wake_only` als „Wach-Regel ohne Schalter und ohne Schlaf“
+beschrieben, daraus geschlossen, „der Schalter kostet dort sogar 0,03“, und als offen notiert: „die Kontrolle ‚nur
+wach mit Schalter, ohne Schlaf‘“. Laut `sleep.py` (`loop_episode`, `wake_step`) lernt `wake_only` aber mit
+demselben Schalter wie der Kreislauf (`--gates surprise`); es hat keinen Schlaf, und F bleibt über alle Tage
+erhalten statt nachts gelöscht zu werden. Die Zahl der Wach-Updates von `wake_only` (meist alle 20 je Tag) kommt
+daher, dass mehr als 10 % der Beispiele falsch bleiben, nicht von einem fehlenden Schalter. Bemerkt beim Lesen des
+Codes für die nächste Kontrolle.
+
+**Richtig gelesen** (Zahlen unverändert, `results/sleep_loop_w1.jsonl`, Tag 8): `wake_only` IST die Kontrolle „wach
+mit Schalter, ohne Schlaf“. xm0F: Kreislauf 0,85, `wake_only` 0,88 – der Schlaf kostet 0,03, der ganze Gewinn liegt
+in der Wach-Regel. xmFF: Kreislauf 0,74, `wake_only` 0,54 – der Schlaf trägt +0,20. Mit `pos_map` zerfiel
+`wake_only` auch mit Schalter (0,18 / 0,22), mit `loop_w1` nicht. Die Schlüsse (a) „die neue Regel zerfällt nicht
+mehr“ und (c) „ein Vorteil des Kreislaufs über direktes Training ist nicht gezeigt“ bleiben; (a) ist zu lesen als
+„zerfällt auch ohne Schlaf nicht mehr“. Die offene Kontrolle ist erledigt; offen bleibt das Meta-Training auf mehr
+Kopf-Aufgaben.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:

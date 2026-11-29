@@ -1692,7 +1692,8 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     0,55 → 0,78. Meta-Test: xm0F Kreislauf 0,85 an Tag 8 (pos_map 0,76, direktes Training 0,74), xmFF anfangs
     schlechter, an Tag 8 gleichauf (0,74). Der Gewinn ist vor allem eine Wach-Regel, die nicht mehr zerfällt (nur
     wach Tag 8: xm0F 0,88, pos_map 0,22); ein Vorteil des Kreislaufs selbst ist nicht gezeigt. Offen: Meta-Training
-    auf mehr Kopf-Aufgaben; Kontrolle „wach mit Schalter, ohne Schlaf“.
+    auf mehr Kopf-Aufgaben. KORREKTUR (LOGBUCH 2026-11-29): „nur wach“ (`wake_only`) lernt mit Schalter, ohne
+    Schlaf; der Schlaf kostet auf xm0F 0,03 und trägt auf xmFF +0,20.
   - **Plan Stufe 2: Träume im geschlossenen Blick-Regelkreis und live in MuJoCo (2026-11-29, Auftrag Nutzer).**
     Bisher ist alles offline gemessen: Anteil richtiger EINZELNER Blick-Kommandos auf festen Bildern. Stufe 2 fragt,
     ob das, was Träume in die nie gesehene Hälfte tragen, auch im geschlossenen Regelkreis trägt: Der Blick wird
