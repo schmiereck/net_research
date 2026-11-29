@@ -5610,27 +5610,73 @@ der Engpass. (d) Weiterhin mit der Hypothesen-Suche, die die Art der Aufgabe ken
 **Belege.** `results/latent_pred.jsonl` (+4 Zeilen: `_h512`, `_hw1`, `_h512hw1` auf Startnetz 5, `_h512hw1_12k`
 auf 12 000 Szenen, `_h512hw1` Startnetz 6), `results/latent_sleep_holdout3.jsonl` (24 Zeilen).
 
-## Laufend / offen
+## 2026-11-29 — Phase F, Wach-Regel per ES im Kreislauf geformt: Validierung 0,55 → 0,78; im Meta-Test auf xm0F klar über allem (0,85 gegen direktes Training 0,74), auf xmFF schlechter am Anfang und gleichauf an Tag 8; der Gewinn steckt vor allem in einer Wach-Regel, die nicht mehr zerfällt
 
-- Phase F, Wach-Regel per ES im Kreislauf geformt (Auftrag Nutzer 2026-11-27, Weg 1). Neu (Commit nach
-  diesem Eintrag): `teacher.py run --fitness loop`; eine Fitness-Episode ist ein Kreislauf über 4 Tage
-  (`sleep.loop_fitness`: θ ist die Wach-Regel unter dem Überraschungs-Schalter je Update, rls_rf lernt im
-  Schlaf auf Träumen aus Erinnerungen, je Tag 64 neue Beispiele), Fitness = Mittel von W + S nach jeder der 4
-  Nächte. `loop_fitness` rechnet für `pos_map` dieselben Werte wie `sleep.py loop` (geprüft an einer Episode im
-  selben Prozess; zwischen einem und mehreren Threads weichen einzelne Episoden ab, wie in Phase D). Lauf
-  `loop_w1`: `--fitness loop --pos map --init pos_map --cases lib_xmA5 lib_xm33 --seeds 0 1 2`, layer_s@25k,
-  600 Generationen, σ 0,1, lr 0,05, Population 48, 8 Episoden, Worker mit 14 Prozessen (lokal 5,7 s je
-  Episode, also etwa 3 min je Generation, etwa 30 h). Nur Kopf-Aufgaben im Meta-Training, weil rls_rf im
-  Schlaf nur den Kopf tragen kann; ausgelassen für den Meta-Test: xmFF und xm0F (Aufgaben) und Startnetze 5–6.
-  Meta-Test danach: `sleep.py loop --rule loop_w1 --cases lib_xmFF lib_xm0F --learners rls_rf --gates surprise
-  --controls --cycles 8 --seeds 5 6 --draws 6`, verglichen mit demselben Lauf für `pos_map` (`results/sleep_ctl.jsonl`:
-  Kreislauf nach Tag 1 / 4 / 8 xmFF 0,49 / 0,68 / 0,75, xm0F 0,66 / 0,74 / 0,76; `rls_direct` 0,55 / 0,70 / 0,74
-  und 0,62 / 0,71 / 0,74; Wach-Updates je Tag 2–6).
-  **Vorhersage vor dem Lauf (2026-11-27):** (1) Die Validierung (Fitness auf xmA5 / xm33, Startnetze 0–2)
-  steigt um ≥ 0,05 gegenüber Generation 0. (2) ES macht den Kreislauf schneller, nicht höher: auf xmFF und xm0F
-  liegt das Mittel von W + S über die Tage 1–4 um ≥ 0,05 über `pos_map`, an Tag 8 aber höchstens 0,03 über
-  `rls_direct`. (3) Die neue Regel wacht mehr: Wach-Updates an den Tagen 2–4 im Mittel mindestens doppelt so
-  viele wie bei `pos_map`.
+**Frage.** Formt ES über den ganzen Wach-Schlaf-Kreislauf (Fitness = W + S nach 4 Nächten) eine Wach-Regel, mit der
+der Kreislauf auf neuen Kopf-Aufgaben besser wird als mit der Phase-D-Regel `pos_map` und als direktes Training?
+
+**Gemacht.** Commit vor dem Eintrag in „Laufend“; Job `20261127-121148-loop_w1` (Worker, 14 Prozesse, 600
+Generationen, 51 h); Meta-Test Job `20261129-151222-loop_w1_meta` (12 Prozesse, 3 min, 24 Episoden: xmFF und xm0F,
+Startnetze 5–6, je 6 Ziehungen). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - Phase F, Wach-Regel per ES im Kreislauf geformt (Auftrag Nutzer 2026-11-27, Weg 1). Neu (Commit nach
+>   diesem Eintrag): `teacher.py run --fitness loop`; eine Fitness-Episode ist ein Kreislauf über 4 Tage
+>   (`sleep.loop_fitness`: θ ist die Wach-Regel unter dem Überraschungs-Schalter je Update, rls_rf lernt im
+>   Schlaf auf Träumen aus Erinnerungen, je Tag 64 neue Beispiele), Fitness = Mittel von W + S nach jeder der 4
+>   Nächte. `loop_fitness` rechnet für `pos_map` dieselben Werte wie `sleep.py loop` (geprüft an einer Episode im
+>   selben Prozess; zwischen einem und mehreren Threads weichen einzelne Episoden ab, wie in Phase D). Lauf
+>   `loop_w1`: `--fitness loop --pos map --init pos_map --cases lib_xmA5 lib_xm33 --seeds 0 1 2`, layer_s@25k,
+>   600 Generationen, σ 0,1, lr 0,05, Population 48, 8 Episoden, Worker mit 14 Prozessen (lokal 5,7 s je
+>   Episode, also etwa 3 min je Generation, etwa 30 h). Nur Kopf-Aufgaben im Meta-Training, weil rls_rf im
+>   Schlaf nur den Kopf tragen kann; ausgelassen für den Meta-Test: xmFF und xm0F (Aufgaben) und Startnetze 5–6.
+>   Meta-Test danach: `sleep.py loop --rule loop_w1 --cases lib_xmFF lib_xm0F --learners rls_rf --gates surprise
+>   --controls --cycles 8 --seeds 5 6 --draws 6`, verglichen mit demselben Lauf für `pos_map` (`results/sleep_ctl.jsonl`:
+>   Kreislauf nach Tag 1 / 4 / 8 xmFF 0,49 / 0,68 / 0,75, xm0F 0,66 / 0,74 / 0,76; `rls_direct` 0,55 / 0,70 / 0,74
+>   und 0,62 / 0,71 / 0,74; Wach-Updates je Tag 2–6).
+>   **Vorhersage vor dem Lauf (2026-11-27):** (1) Die Validierung (Fitness auf xmA5 / xm33, Startnetze 0–2)
+>   steigt um ≥ 0,05 gegenüber Generation 0. (2) ES macht den Kreislauf schneller, nicht höher: auf xmFF und xm0F
+>   liegt das Mittel von W + S über die Tage 1–4 um ≥ 0,05 über `pos_map`, an Tag 8 aber höchstens 0,03 über
+>   `rls_direct`. (3) Die neue Regel wacht mehr: Wach-Updates an den Tagen 2–4 im Mittel mindestens doppelt so
+>   viele wie bei `pos_map`.
+
+**Ergebnis.** ES: Validierung (xmA5 / xm33, Startnetze 0–2) Generation 0 0,55, 60 0,73, 120 0,75, 300 0,78, 600
+0,78 (beste 0,79); ab etwa Generation 300 flach. Meta-Test, Mittel über je 12 Episoden (W + S ist der Wert nach der
+Nacht; „nur wach“ = Wach-Regel ohne Schalter und ohne Schlaf):
+
+| Aufgabe, Regel | W + S Tag 1 / 2 / 4 / 8 | Mittel Tag 1–4 | nur wach (ohne Schalter) Tag 8 | Wach-Updates Tag 2–4 |
+|---|---|---|---|---|
+| xmFF, `pos_map` | 0,49 / 0,60 / 0,68 / 0,75 | 0,60 | 0,18 | 3,1 |
+| xmFF, **`loop_w1`** | 0,30 / 0,35 / 0,52 / 0,74 | 0,40 | 0,54 | 3,6 |
+| xmFF, *rls_direct* | 0,55 / 0,62 / 0,70 / 0,74 | 0,64 | | |
+| xm0F, `pos_map` | 0,66 / 0,71 / 0,74 / 0,76 | 0,71 | 0,22 | 2,6 |
+| xm0F, **`loop_w1`** | **0,76 / 0,79 / 0,82 / 0,85** | **0,80** | **0,88** | 3,7 |
+| xm0F, *rls_direct* | 0,62 / 0,64 / 0,71 / 0,74 | 0,66 | | |
+
+Gepaart `loop_w1` − `pos_map` (Anteil positiv): xm0F Mittel Tag 1–4 +0,09 (12 von 12), Tag 8 +0,09 (12 von 12);
+xmFF Mittel Tag 1–4 −0,20 (5 von 12; Startnetz 5 −0,28, 6 −0,12), Tag 8 −0,02 (5 von 12). `loop_w1` Tag 8 −
+rls_direct: xm0F +0,11 ± 0,01 (12 von 12), xmFF −0,01 ± 0,03. Der wache Kopf an Tag 1 (vor der ersten Nacht): xm0F
+0,84 (pos_map 0,72), xmFF 0,32 (pos_map 0,50); auf xmFF fordert der Schalter an Tag 1 im Mittel 13 Updates statt 6.
+Nur wach an Tag 8 − rls_direct: xm0F +0,13 ± 0,01 (12 von 12).
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: +0,23. (2) Nicht getroffen, in beide Richtungen: auf xm0F ist der
+Kreislauf schneller UND höher (Tag 8 0,11 über rls_direct), auf xmFF langsamer (−0,20). (3) Nicht getroffen:
+Wach-Updates an den Tagen 2–4 3,6 / 3,7 gegen 3,1 / 2,6, nicht doppelt. Bilanz: 1 von 3 getroffen.
+
+**Schluss.** (a) **ES im Kreislauf formt eine Regel, die nicht mehr zerfällt:** Ohne Schalter und Schlaf brach
+`pos_map` über 8 Tage zusammen (0,18 / 0,22), `loop_w1` nicht (0,54 / 0,88). Auf xm0F schlägt diese Wach-Regel
+allein direktes Training (0,88 gegen 0,74), besser als der Kreislauf mit ihr (0,85). Der Gewinn auf xm0F ist also
+vor allem eine bessere Wach-Regel, nicht ein besserer Kreislauf; der Schalter kostet dort sogar 0,03. (b) **Auf
+xmFF überträgt die Regel nicht:** Der wache Kopf beginnt schlechter (0,32 gegen 0,50), und S holt erst an Tag 8 auf.
+Meta-Training war nur auf xmA5 / xm33; die Regel ist auf diese Art Aufgabe zugeschnitten, xm0F liegt ihr offenbar
+näher als xmFF. (c) **Ein Vorteil des Kreislaufs über direktes Training ist damit nicht gezeigt**: Wo die Regel
+überträgt, trägt sie es schon allein; wo nicht, ist der Kreislauf gleichauf. (d) Nächstes, wenn weiter: Meta-Training
+auf mehr Kopf-Aufgaben (gegen die Spezialisierung) und die Kontrolle „nur wach mit Schalter, ohne Schlaf“, um den
+Anteil des Schlafs zu messen.
+
+**Belege.** `results/teacher.jsonl` (+601 Zeilen `loop_w1`), `results/sleep_loop_w1.jsonl` (24 Zeilen), Bezug
+`results/sleep_ctl.jsonl`.
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

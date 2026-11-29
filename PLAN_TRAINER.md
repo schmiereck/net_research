@@ -1688,7 +1688,11 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     darüber. Schlaf allein, ohne neue Beschriftungen, hebt S in allen 24 Episoden um etwa 0,10
     (Selbst-Destillation). Das Wachen trägt auf xmFF +0,16 bei, auf xm0F nichts. Nächster Schritt für einen
     echten Vorteil: die Wach-Regel per ES im Kreislauf formen (Fitness = W + S nach mehreren Tagen).
-  - **ES der Wach-Regel im Kreislauf gestartet (2026-11-27, Lauf `loop_w1`, LOGBUCH „Laufend“).**
+  - **ES der Wach-Regel im Kreislauf erledigt (2026-11-29, `loop_w1`, `results/sleep_loop_w1.jsonl`):** Validierung
+    0,55 → 0,78. Meta-Test: xm0F Kreislauf 0,85 an Tag 8 (pos_map 0,76, direktes Training 0,74), xmFF anfangs
+    schlechter, an Tag 8 gleichauf (0,74). Der Gewinn ist vor allem eine Wach-Regel, die nicht mehr zerfällt (nur
+    wach Tag 8: xm0F 0,88, pos_map 0,22); ein Vorteil des Kreislaufs selbst ist nicht gezeigt. Offen: Meta-Training
+    auf mehr Kopf-Aufgaben; Kontrolle „wach mit Schalter, ohne Schlaf“.
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen
