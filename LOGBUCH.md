@@ -5850,22 +5850,59 @@ Neues bringen: Die Erinnerungen wären wieder Bilder desselben Simulators, und 2
 **Belege.** `results/robot_live_eye.jsonl` (162 Zeilen: je Netz und Bedingung, mit `loop2a` derselben Netze und
 Einzelschritt offline).
 
-## Laufend / offen
+## 2026-11-29 — Vorhersage-Pipeline, Blick-Regelkreis: „Schritt verkleinert den Abstand“ sagt den Regelkreis nach 3 Schritten besser voraus als der exakte Einzelschritt (Korrelation 0,87 gegen 0,69), aber nicht genau; was fehlt, ist das Zusammenspiel der Schritte
 
-- Phase F, Vorhersage-Pipeline: ein offline-Maß näher am Regelkreis (aus Eintrag 2a, Schluss c). Neu (Commit nach
-  diesem Eintrag): `latent_sleep.step_metrics` auf den einzelnen Testbildern der Episode: das Kommando bewegt den
-  Blick durch das Gerät als Strecke, die Zelle des Würfels danach aus der Fovea-Geometrie; `near1` = danach
-  höchstens eine Zelle entfernt, `closer` = near1 oder der größte Zellen-Abstand schrumpft. Mit `--loop` für alle
-  Quellen und das Grundnetz. Lauf: derselbe wie 2a (24 Episoden, Quellen rls_direct, learn1_fam, learn1_meta,
-  unlab_all_fam, `--loop 400`), Ausgabe `results/latent_loop2.jsonl`.
-  Vorher gesehen (offengelegt): Probe strong / Startnetz 5 / rls_direct: zurückgehalten near1 0,14, closer 0,43,
-  exakter Einzelschritt 0,00, Regelkreis nach 1 / 2 / 3 Schritten 0,10 / 0,77 / 0,92 – der erste Schritt bringt den
-  Würfel offenbar oft in die gesehene Hälfte, wo der Kopf ihn kann.
-  **Vorhersage vor dem Lauf (2026-11-29):** (1) near1 (zurückgehalten) sagt den Regelkreis nach 1 Schritt voraus:
-  Korrelation über Quellen und Episoden ≥ 0,95. (2) closer sagt den Regelkreis nach 3 Schritten besser voraus als
-  der exakte Einzelschritt (dort 0,69), aber nicht gut: Korrelation zwischen 0,69 und 0,90. (3) Auf strong und weak
-  liegt rls_direct im Regelkreis nach 3 Schritten deutlich über closer (≥ 0,20), weil der erste Schritt den Würfel
-  in die gesehene Hälfte bringt.
+**Frage.** Gibt es ein Maß auf einzelnen Bildern, das den geschlossenen Regelkreis (und damit nach 2b auch live)
+vorhersagt, ohne ihn zu rechnen?
+
+**Gemacht.** Commit vor dem Lauf (in „Laufend“); lokal mit 2 Prozessen, derselbe Lauf wie 2a (24 Episoden, 9 min;
+der Regelkreis kommt bitgleich wieder heraus). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - Phase F, Vorhersage-Pipeline: ein offline-Maß näher am Regelkreis (aus Eintrag 2a, Schluss c). Neu (Commit nach
+>   diesem Eintrag): `latent_sleep.step_metrics` auf den einzelnen Testbildern der Episode: das Kommando bewegt den
+>   Blick durch das Gerät als Strecke, die Zelle des Würfels danach aus der Fovea-Geometrie; `near1` = danach
+>   höchstens eine Zelle entfernt, `closer` = near1 oder der größte Zellen-Abstand schrumpft. Mit `--loop` für alle
+>   Quellen und das Grundnetz. Lauf: derselbe wie 2a (24 Episoden, Quellen rls_direct, learn1_fam, learn1_meta,
+>   unlab_all_fam, `--loop 400`), Ausgabe `results/latent_loop2.jsonl`.
+>   Vorher gesehen (offengelegt): Probe strong / Startnetz 5 / rls_direct: zurückgehalten near1 0,14, closer 0,43,
+>   exakter Einzelschritt 0,00, Regelkreis nach 1 / 2 / 3 Schritten 0,10 / 0,77 / 0,92 – der erste Schritt bringt den
+>   Würfel offenbar oft in die gesehene Hälfte, wo der Kopf ihn kann.
+>   **Vorhersage vor dem Lauf (2026-11-29):** (1) near1 (zurückgehalten) sagt den Regelkreis nach 1 Schritt voraus:
+>   Korrelation über Quellen und Episoden ≥ 0,95. (2) closer sagt den Regelkreis nach 3 Schritten besser voraus als
+>   der exakte Einzelschritt (dort 0,69), aber nicht gut: Korrelation zwischen 0,69 und 0,90. (3) Auf strong und weak
+>   liegt rls_direct im Regelkreis nach 3 Schritten deutlich über closer (≥ 0,20), weil der erste Schritt den Würfel
+>   in die gesehene Hälfte bringt.
+
+**Ergebnis.** Zurückgehaltene Hälfte, Mittel über 24 Episoden:
+
+| Quelle | exakter Einzelschritt | near1 | closer | Regelkreis nach 1 / 3 Schritten |
+|---|---|---|---|---|
+| Grundnetz | | 0,19 | 0,50 | 0,19 / 0,34 |
+| rls_direct | 0,03 | 0,25 | 0,55 | 0,26 / 0,60 |
+| learn1_fam | 0,78 | 0,75 | 0,95 | 0,76 / 0,96 |
+| learn1_meta | 0,71 | 0,73 | 0,94 | 0,74 / 0,95 |
+| unlab_all_fam | 0,97 | 0,84 | 1,00 | 0,85 / 0,99 |
+
+Korrelation über Quellen und Episoden (ohne Grundnetz, 96 Punkte; mit Grundnetz 120): exakter Einzelschritt mit
+Regelkreis nach 1 Schritt 0,76, nach 3 Schritten 0,69; near1 nach 1 Schritt 0,997 (mit Grundnetz), nach 3
+Schritten 0,77; closer nach 3 Schritten 0,87 (mit Grundnetz 0,88, mittlere Abweichung 0,085). rls_direct je Gerät,
+closer / Regelkreis nach 3: flipx 0,29 / 0,35, swap 0,49 / 0,30, rot90 0,09 / 0,24, strong 0,49 / 0,97, weak 0,93 /
+0,71, offx 1,00 / 1,00.
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: 0,997. (2) Getroffen: 0,87 bzw. 0,88. (3) Nicht getroffen: auf
+strong liegt der Regelkreis 0,48 über closer, auf weak aber 0,22 darunter. Bilanz: 2 von 3 getroffen.
+
+**Schluss.** (a) Ein Schritt auf einem gespeicherten Bild, durch das Gerät als Strecke bewegt, sagt den ersten
+Schritt im Regelkreis genau voraus (near1, 0,997): Das Offline-Maß war nicht falsch, es maß nur das Falsche (exakte
+Zelle statt Wirkung). (b) Für mehrere Schritte reicht kein Einzelbild-Maß: closer überschätzt weak (Schritte, die
+den Abstand verkleinern, aber nach dem Sättigen nicht weiterkommen) und unterschätzt strong (ein erster Schritt,
+der den Würfel in die gesehene Hälfte trägt, wo der Kopf ihn kann). (c) Für die Pipeline heißt das: Der Regelkreis
+auf gespeicherten Bildern (2a, Minuten) ist das richtige Prüfmaß, weil er live bis auf 0,02 trifft; Einzelbild-Maße
+taugen als Vorsieb (near1 für den ersten Schritt, closer für die grobe Reihenfolge).
+
+**Belege.** `results/latent_loop2.jsonl` (24 Zeilen, mit `near1_*`, `closer_*` je Quelle und `base_*`).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

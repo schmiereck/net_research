@@ -1732,8 +1732,10 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
       in frischen MuJoCo-Szenen zurückgehalten nach 3 Schritten Träume 0,93 / 0,92 (Suche / Ergänzer), rls_direct
       0,57, Orakel 0,99; 2a sagt live bis auf 0,02 voraus (Korrelation 0,997). Eine Hand neben dem Ziel kostet alle
       Netze 0,08–0,12 (Grenze der eingefrorenen Wahrnehmung). 2c zurückgestellt: Erinnerungen aus demselben
-      Simulator, und 2a sagt live schon genau voraus. Offen für die Pipeline: ein offline-Maß näher am Regelkreis
-      (der Einzelschritt sagt nur die Reihenfolge voraus). Rand: der Druck-Sensor bleibt draußen; act23 wird nicht berührt.
+      Simulator, und 2a sagt live schon genau voraus.
+    - **Offline-Maße für die Pipeline (2026-11-29, `results/latent_loop2.jsonl`):** „Schritt durch das Gerät, danach
+      höchstens eine Zelle“ sagt den ersten Regelkreis-Schritt genau voraus (0,997), „Abstand verkleinert“ die 3
+      Schritte nur grob (0,87). Prüfmaß bleibt der Regelkreis auf gespeicherten Bildern (2a). Rand: der Druck-Sensor bleibt draußen; act23 wird nicht berührt.
   - **Kandidat: 5×5 Capture-Go (Idee Nutzer 2026-11-29), nach Ergänzer und Stufe 2 MuJoCo.** Neue Spiel-Stufe der
     Aufgaben-Leiter, eigene Umgebung über die gemeinsame Schnittstelle (Brett im 16×16×3-Bild; Züge über einen
     Cursor mit den Motorik-Slots oder 25 Felder + Passen in den Symbol-Slots, zu entscheiden beim Bau); Experte für
