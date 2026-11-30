@@ -6382,16 +6382,47 @@ Grundlage für R1: layer_s Startnetz 0, mit den Lesern dieses Eintrags als Prüf
 
 **Belege.** `results/robot_reachdir.jsonl` (10 Zeilen), `results/arm_latent.jsonl` (3 Zeilen).
 
-## Laufend / offen
+## 2026-11-30 — R1 Arm: ein Weltmodell im Latent sagt die Lage der Hand über 4 Arm-Schritte voraus (höchstens eine Zelle daneben 0,79 mit Abrollen, echtes Latent 0,88, ohne Modell 0,22); „Hand über dem Würfel“ bleibt bei 0,95 lesbar
 
-- R1, Phase F am Arm: Weltmodell im Latent (2026-11-30). `arm_latent.py r1`: P(h, a) → h' (MLP 2 × 1024, residual,
-  standardisiertes Latent von layer_s Startnetz 0 aus R0), nur aus den Übergängen der 20 000 Trainingsfolgen;
-  Varianten `one` und `unroll` (3 Schritte), Seeds 0–1, 4000 Schritte. Prüfung: die eingefrorenen R0-Leser auf der
-  Vorhersage nach k = 1–4 Schritten (echte Aktionen), Bezug `copy` und `true`. Vorher gesehen: nichts aus R1.
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Nach einem Schritt liest der Leser die Hand aus der Vorhersage fast
-  wie aus dem echten Latent (höchstens eine Zelle daneben: höchstens 0,05 unter `true`) und mindestens 0,10 besser
-  als `copy`. (2) Nach 4 Schritten ist `unroll` um ≥ 0,03 besser als `one` (Zelle ±1). (3) „Hand über dem Würfel“
-  liest der Leser nach 4 Schritten aus der Vorhersage mit ≥ 0,93.
+**Frage.** Lässt sich aus den Arm-Folgen ohne Beschriftung ein Prädiktor P(h, a) lernen, dessen Vorhersagen die Lage
+der Hand mehrere Schritte weit tragen?
+
+**Gemacht.** Commit a59c7b4, lokal, ~20 min (alle vier Läufe nacheinander). Vorhersage vor dem Lauf (wörtlich aus
+„Laufend / offen“):
+
+> - R1, Phase F am Arm: Weltmodell im Latent (2026-11-30). `arm_latent.py r1`: P(h, a) → h' (MLP 2 × 1024, residual,
+>   standardisiertes Latent von layer_s Startnetz 0 aus R0), nur aus den Übergängen der 20 000 Trainingsfolgen;
+>   Varianten `one` und `unroll` (3 Schritte), Seeds 0–1, 4000 Schritte. Prüfung: die eingefrorenen R0-Leser auf der
+>   Vorhersage nach k = 1–4 Schritten (echte Aktionen), Bezug `copy` und `true`. Vorher gesehen: nichts aus R1.
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Nach einem Schritt liest der Leser die Hand aus der Vorhersage fast
+>   wie aus dem echten Latent (höchstens eine Zelle daneben: höchstens 0,05 unter `true`) und mindestens 0,10 besser
+>   als `copy`. (2) Nach 4 Schritten ist `unroll` um ≥ 0,03 besser als `one` (Zelle ±1). (3) „Hand über dem Würfel“
+>   liest der Leser nach 4 Schritten aus der Vorhersage mit ≥ 0,93.
+
+**Ergebnis.** R0-Leser auf dem vorhergesagten Latent, Test, Mittel der Seeds (Seeds um ≤ 0,01 verschieden):
+
+| k | `one`: Hand ±1 / über dem Würfel | `unroll` | `copy` | `true` |
+|---|---|---|---|---|
+| 1 | 0,81 / 0,97 | 0,80 / 0,97 | 0,50 / 0,89 | 0,86 / 0,98 |
+| 2 | 0,79 / 0,97 | 0,80 / 0,97 | 0,38 / 0,85 | 0,87 / 0,97 |
+| 4 | 0,75 / 0,94 | 0,79 / 0,95 | 0,22 / 0,77 | 0,88 / 0,97 |
+
+Abstand (R²) auf der Vorhersage: 0,85 bei k = 1, 0,82 (`unroll`) / 0,80 (`one`) bei k = 4.
+
+**Vergleich mit der Vorhersage.** (1) Getroffen, knapp: k = 1 0,81 / 0,80 gegen `true` 0,86 (−0,05; `unroll` mit
+−0,052 eine Spur darüber), +0,30 über `copy`. (2) Getroffen: k = 4 `unroll` 0,79 gegen `one` 0,75 (+0,05). (3)
+Getroffen: 0,94 / 0,95. Bilanz: 3 von 3 getroffen.
+
+**Schluss.** (a) **Das Weltmodell für den Arm trägt:** Aus 160 000 unbeschrifteten Übergängen sagt P die Lage der
+Hand 4 Schritte weit fast so gut voraus, wie der Leser sie aus dem echten Latent liest. (b) **Abrollen im Training
+hält die Vorhersage stabil** (`unroll` verliert über 4 Schritte nur 0,01, `one` 0,06), wie bei Capture-Go und beim
+Blick. (c) Der Abstand zum echten Latent (0,05–0,09) liegt eher an der Grenze der Leser als an P: exakt liest
+schon das echte Latent nur 0,40. (d) Nächster Schritt R2: Bewertung und Vorausschau im Latent, geprüft im
+geschlossenen Regelkreis live in MuJoCo.
+
+**Belege.** `results/arm_world.jsonl` (4 Zeilen).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

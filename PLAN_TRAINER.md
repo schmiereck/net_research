@@ -1825,6 +1825,8 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     - **R3, die Leitfrage.** Zurückgehaltene Lagen: Training nur mit Startpunkten auf einer Seite des Würfels, Test
       von der anderen. Trägt die Vorausschau im Latent (und Träume im Schlaf) dorthin, wo das wache Netz keine
       Erfahrung hat?
+    **R0 / R1 erledigt (2026-11-30):** Richtung lernbar (0,86–0,94), Hand im layer_s-Latent linear lesbar (±1 Zelle
+    0,84, Pixel 0,55); P(h, a) mit Abrollen trägt die Hand 4 Schritte (0,79, echtes Latent 0,88, ohne Modell 0,22).
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen
