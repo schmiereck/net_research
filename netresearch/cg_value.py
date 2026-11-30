@@ -48,6 +48,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "cg_value.jsonl"
 STEPS, BATCH, LR, HID = 3000, 256, 1e-3, 512
 WD, EVAL_EVERY = 1e-2, 250
+P_GAMES = 8000
 NP = N * N
 
 
@@ -296,7 +297,8 @@ def job(a):
     H = {k: cl.latents(m, [(g["obs"], g["lab"]) for g in v]) for k, v in D.items()}
     mu, sd = H["train"].mean(0), H["train"].std(0) + 1e-6
     # P (G1, unrolled) from the training rounds
-    Hs, A, B, M = cw.windows(to_rounds(D["train"], H["train"]), cw.UNROLL)
+    n_p = sum(len(g["obs"]) for g in D["train"][:P_GAMES])                  # P from the first P_GAMES games (memory)
+    Hs, A, B, M = cw.windows(to_rounds(D["train"][:P_GAMES], H["train"][:n_p]), cw.UNROLL)
     Zw = (Hs - torch.from_numpy(mu.astype(np.float32))) / torch.from_numpy(sd.astype(np.float32))
     P = cw.Pred(Zw.shape[-1])
     cw.train(P, Zw, A, B, M, cw.UNROLL, cw.STEPS, seed)

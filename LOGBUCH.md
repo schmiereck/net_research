@@ -6231,7 +6231,9 @@ und als Bezug, wie weit Vorausschau mit idealem C / E trägt.
   nach den Regeln, O = Regel des Zufallsgegners; V und P gelernt). Lauf: 30 000 Partien (10 % Validierung), 6000
   Schritte, eps 0,4 und 0,15, Seeds 0–1; Spieler `wake`, `look`, `look_rules`, je 300 Partien gegen Zufalls- und
   Tiefe-1-Gegner. Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien (eps 0,15: Siege im Training 0,97;
-  sonst nicht aussagekräftig).
+  sonst nicht aussagekräftig). Erster Start mit Speicherfehler abgebrochen (Abroll-Fenster für P aus 30 000
+  Partien); P lernt daher aus den ersten 8000 Partien (wie G1). Aus dem abgebrochenen Start gesehen: nur der beste
+  Validierungs-Schritt (750) und die Rendite des Experten (0,98) einer Zeile; die Zeile ist verworfen.
   **Vorhersage vor dem Lauf (2026-11-30):** (1) Das Auswendiglernen ist behoben: bei eps 0,4 AUC Sieg im Test
   höchstens 0,05 unter der des Suchwerts, Spearman mit dem Suchwert ≥ 0,5. (2) Bei eps 0,15 ist der Spearman mit
   dem Suchwert um ≥ 0,1 höher als bei eps 0,4 (weniger verrauschte Ziele). (3) `look` erreicht gegen den
