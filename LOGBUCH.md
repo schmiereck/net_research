@@ -6337,20 +6337,61 @@ Regel-Modell ersetzen (C, E, O), um den Engpass zu finden; dazu die Masse, die O
 
 **Belege.** `results/cg_value_c.jsonl` (8 Zeilen).
 
+## 2026-11-30 — R0 Arm: die Richtung zum Würfel lernen alle Netze (0,86–0,94), und im eingefrorenen Latent liegt die Hand linear lesbar (höchstens eine Zelle daneben 0,84, aus Pixeln 0,55); anders als bei Capture-Go fügt das Training hier viel hinzu
+
+**Frage.** Trägt das Latent eines Netzes, das nur die Richtung zum Würfel lernt, die Lage der Hand, auf der ein
+Weltmodell für Arm-Schritte aufbauen kann?
+
+**Gemacht.** Commit c19e2bd; Job `20261130-211643-r0_reachdir` (Worker, 10 Prozesse, 3 min); danach lokal die Leser
+auf layer_s Startnetz 0 (180 000 Trainings-, 36 000 Testbilder). Beim ersten Leser-Start ein Klammerfehler im
+Abstands-Leser (Absturz vor jedem Ergebnis), behoben. Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - R0, Phase F am Arm: waches Netz und Latent (Auftrag Nutzer 2026-11-30, Plan in PLAN_TRAINER). Neu: Export-Aufgabe
+>   `reachseq` im Roboter-Projekt (Commit ff3c04b dort; 20 000 / 4000 Folgen à 8 Schritte), Aufgabe
+>   `robot_reachdir` (jedes Bild → Experten-Richtung des nächsten Schritts, 9 Klassen), `netresearch/arm_latent.py`
+>   (Leser wie G0, Weltmodell wie G1). Lauf: Worker, `robot_reachdir` mit layer_s, hier_s, cnn, vit, mlp, Startnetze
+>   0–1, 6000 Updates; danach lineare Leser auf dem eingefrorenen layer_s (Startnetz 0): Zelle der Hand, Hand über
+>   dem Würfel (< 1,5 cm), Richtung, Abstand; Kontrollen Pixel und untrainiertes Netz.
+>   Vorher gesehen (offengelegt): 50 Probe-Folgen (Hand in 96 % der Bilder im Blickfeld, am Ende 38 % unter 1,5 cm,
+>   ein Schritt bewegt die Hand um 0–3 Zellen; der Würfel liegt immer in Zelle 7 / 7).
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Die Richtung ist lernbar: layer_s und cnn ≥ 0,80 Genauigkeit im Test
+>   (Zufall 0,11), mlp darunter. (2) Die Zelle der Hand ist aus dem layer_s-Latent linear lesbar: höchstens eine Zelle
+>   daneben in ≥ 0,80 der Bilder, mindestens 0,10 besser als aus den Pixeln. (3) „Hand über dem Würfel“ ist linear
+>   lesbar mit ≥ 0,90.
+
+**Ergebnis.** `robot_reachdir`, Genauigkeit im Test (Startnetze 0 / 1): cnn 0,94 / 0,93, layer_s 0,90 / 0,91, vit
+0,91 / 0,91, hier_s 0,90 / 0,90, mlp 0,86 / 0,86.
+
+Lineare Leser (Test, layer_s Startnetz 0):
+
+| Quelle | Hand-Zelle exakt | höchstens 1 Zelle daneben | Hand über dem Würfel | Richtung | Abstand R² |
+|---|---|---|---|---|---|
+| trainiertes Latent | 0,39 | 0,84 | 0,98 | 0,90 | 0,85 |
+| untrainiertes Netz | 0,24 | 0,59 | 0,95 | 0,76 | 0,65 |
+| Pixel | 0,22 | 0,55 | 0,94 | 0,74 | 0,62 |
+| Mehrheit | – | – | 0,86 | 0,13 | – |
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: layer_s 0,90–0,91, cnn 0,93–0,94, mlp 0,86 darunter. (2) Getroffen:
+0,84, +0,29 über Pixeln. (3) Getroffen: 0,98 (Mehrheit 0,86). Bilanz: 3 von 3 getroffen.
+
+**Schluss.** (a) **Das wache Netz für den Arm steht:** Die Richtung des nächsten Schritts lernen alle Bauarten,
+cnn am besten. (b) **Die Hand liegt im Latent:** Ihre Zelle ist auf eine Zelle genau linear lesbar, ebenso der
+Abstand (R² 0,85) und „Hand über dem Würfel“. (c) **Anders als bei Capture-Go fügt das Training viel hinzu**
+(Zelle ±1: 0,84 gegen 0,59 untrainiert): Die Aufgabe verlangt genau die Größe, die das Weltmodell tragen soll. (d)
+Grundlage für R1: layer_s Startnetz 0, mit den Lesern dieses Eintrags als Prüfwerkzeug.
+
+**Belege.** `results/robot_reachdir.jsonl` (10 Zeilen), `results/arm_latent.jsonl` (3 Zeilen).
+
 ## Laufend / offen
 
-- R0, Phase F am Arm: waches Netz und Latent (Auftrag Nutzer 2026-11-30, Plan in PLAN_TRAINER). Neu: Export-Aufgabe
-  `reachseq` im Roboter-Projekt (Commit ff3c04b dort; 20 000 / 4000 Folgen à 8 Schritte), Aufgabe
-  `robot_reachdir` (jedes Bild → Experten-Richtung des nächsten Schritts, 9 Klassen), `netresearch/arm_latent.py`
-  (Leser wie G0, Weltmodell wie G1). Lauf: Worker, `robot_reachdir` mit layer_s, hier_s, cnn, vit, mlp, Startnetze
-  0–1, 6000 Updates; danach lineare Leser auf dem eingefrorenen layer_s (Startnetz 0): Zelle der Hand, Hand über
-  dem Würfel (< 1,5 cm), Richtung, Abstand; Kontrollen Pixel und untrainiertes Netz.
-  Vorher gesehen (offengelegt): 50 Probe-Folgen (Hand in 96 % der Bilder im Blickfeld, am Ende 38 % unter 1,5 cm,
-  ein Schritt bewegt die Hand um 0–3 Zellen; der Würfel liegt immer in Zelle 7 / 7).
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Die Richtung ist lernbar: layer_s und cnn ≥ 0,80 Genauigkeit im Test
-  (Zufall 0,11), mlp darunter. (2) Die Zelle der Hand ist aus dem layer_s-Latent linear lesbar: höchstens eine Zelle
-  daneben in ≥ 0,80 der Bilder, mindestens 0,10 besser als aus den Pixeln. (3) „Hand über dem Würfel“ ist linear
-  lesbar mit ≥ 0,90.
+- R1, Phase F am Arm: Weltmodell im Latent (2026-11-30). `arm_latent.py r1`: P(h, a) → h' (MLP 2 × 1024, residual,
+  standardisiertes Latent von layer_s Startnetz 0 aus R0), nur aus den Übergängen der 20 000 Trainingsfolgen;
+  Varianten `one` und `unroll` (3 Schritte), Seeds 0–1, 4000 Schritte. Prüfung: die eingefrorenen R0-Leser auf der
+  Vorhersage nach k = 1–4 Schritten (echte Aktionen), Bezug `copy` und `true`. Vorher gesehen: nichts aus R1.
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Nach einem Schritt liest der Leser die Hand aus der Vorhersage fast
+  wie aus dem echten Latent (höchstens eine Zelle daneben: höchstens 0,05 unter `true`) und mindestens 0,10 besser
+  als `copy`. (2) Nach 4 Schritten ist `unroll` um ≥ 0,03 besser als `one` (Zelle ±1). (3) „Hand über dem Würfel“
+  liest der Leser nach 4 Schritten aus der Vorhersage mit ≥ 0,93.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

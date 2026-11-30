@@ -67,8 +67,8 @@ def fit_readers(Z, y, val):
         lam = max(cl.LAMBDAS, key=lambda l: float(((Z[val] @ cl.ridge(Z[~val], T[~val], l)).argmax(-1)
                                                     == y[k][val]).mean()))
         W[k] = cl.ridge(Z, T, lam)
-    lam = max(cl.LAMBDAS, key=lambda l: -float(((Z[val] @ cl.ridge(Z[~val], y["dist"][~val, None], l))[:, 0]
-                                                 - y["dist"][val]) ** 2).mean())
+    lam = max(cl.LAMBDAS, key=lambda l: -float((((Z[val] @ cl.ridge(Z[~val], y["dist"][~val, None], l))[:, 0]
+                                                  - y["dist"][val]) ** 2).mean()))
     W["dist"] = cl.ridge(Z, y["dist"][:, None], lam)
     return W
 
