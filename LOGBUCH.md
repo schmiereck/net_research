@@ -6223,22 +6223,66 @@ und als Bezug, wie weit Vorausschau mit idealem C / E trägt.
 
 **Belege.** `results/cg_value.jsonl` (2 Zeilen).
 
-## Laufend / offen
+## 2026-11-30 — G2b Capture-Go: gegen das Auswendiglernen erreicht V die Obergrenze der Ziele (AUC Sieg 0,59, Suchwert 0,61) und liest vorhergesagte Latents fast wie echte (0,78); mit regelgenauer Taktik spielt die Vorausschau wie das wache Netz (0,89–0,94), mit gelernter nur 0,17–0,45: der Engpass sind die Taktik-Modelle
 
-- G2b, Capture-Go: Bewertungs-Netz gegen Auswendiglernen und verrauschte Ziele (2026-11-30, Folge von G2). Neu in
-  `cg_value.py`: `--eps` (Zufallsanteil der eigenen Politik), `--val` (Anteil Validierungspartien; Modelle beim
-  besten Validierungs-Verlust, alle 250 Schritte geprüft; AdamW-Gewichtsabfall 0,01), Spieler `look_rules` (C, E, O
-  nach den Regeln, O = Regel des Zufallsgegners; V und P gelernt). Lauf: 30 000 Partien (10 % Validierung), 6000
-  Schritte, eps 0,4 und 0,15, Seeds 0–1; Spieler `wake`, `look`, `look_rules`, je 300 Partien gegen Zufalls- und
-  Tiefe-1-Gegner. Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien (eps 0,15: Siege im Training 0,97;
-  sonst nicht aussagekräftig). Erster Start mit Speicherfehler abgebrochen (Abroll-Fenster für P aus 30 000
-  Partien); P lernt daher aus den ersten 8000 Partien (wie G1). Aus dem abgebrochenen Start gesehen: nur der beste
-  Validierungs-Schritt (750) und die Rendite des Experten (0,98) einer Zeile; die Zeile ist verworfen.
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Das Auswendiglernen ist behoben: bei eps 0,4 AUC Sieg im Test
-  höchstens 0,05 unter der des Suchwerts, Spearman mit dem Suchwert ≥ 0,5. (2) Bei eps 0,15 ist der Spearman mit
-  dem Suchwert um ≥ 0,1 höher als bei eps 0,4 (weniger verrauschte Ziele). (3) `look` erreicht gegen den
-  Zufallsgegner in der besseren Variante eine Rendite ≥ 0,5, bleibt aber unter `wake`. (4) `look_rules` erreicht
-  in der besseren Variante ≥ 0,85: Mit regelgenauer Taktik trägt die eine Runde Vorausschau fast ganz.
+**Frage.** Behebt Regularisierung das Auswendiglernen von G2, helfen weniger verrauschte Ziele, und wo liegt der
+Engpass des Vorausschau-Spielers?
+
+**Gemacht.** Commits fbe67ec und Nachtrag zum Speicher (P aus den ersten 8000 Partien), lokal, 2 Prozesse,
+~70 min. Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - G2b, Capture-Go: Bewertungs-Netz gegen Auswendiglernen und verrauschte Ziele (2026-11-30, Folge von G2). Neu in
+>   `cg_value.py`: `--eps` (Zufallsanteil der eigenen Politik), `--val` (Anteil Validierungspartien; Modelle beim
+>   besten Validierungs-Verlust, alle 250 Schritte geprüft; AdamW-Gewichtsabfall 0,01), Spieler `look_rules` (C, E, O
+>   nach den Regeln, O = Regel des Zufallsgegners; V und P gelernt). Lauf: 30 000 Partien (10 % Validierung), 6000
+>   Schritte, eps 0,4 und 0,15, Seeds 0–1; Spieler `wake`, `look`, `look_rules`, je 300 Partien gegen Zufalls- und
+>   Tiefe-1-Gegner. Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien (eps 0,15: Siege im Training 0,97;
+>   sonst nicht aussagekräftig). Erster Start mit Speicherfehler abgebrochen (Abroll-Fenster für P aus 30 000
+>   Partien); P lernt daher aus den ersten 8000 Partien (wie G1). Aus dem abgebrochenen Start gesehen: nur der beste
+>   Validierungs-Schritt (750) und die Rendite des Experten (0,98) einer Zeile; die Zeile ist verworfen.
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Das Auswendiglernen ist behoben: bei eps 0,4 AUC Sieg im Test
+>   höchstens 0,05 unter der des Suchwerts, Spearman mit dem Suchwert ≥ 0,5. (2) Bei eps 0,15 ist der Spearman mit
+>   dem Suchwert um ≥ 0,1 höher als bei eps 0,4 (weniger verrauschte Ziele). (3) `look` erreicht gegen den
+>   Zufallsgegner in der besseren Variante eine Rendite ≥ 0,5, bleibt aber unter `wake`. (4) `look_rules` erreicht
+>   in der besseren Variante ≥ 0,85: Mit regelgenauer Taktik trägt die eine Runde Vorausschau fast ganz.
+
+**Ergebnis.** Mittel der Seeds 0–1 (V-Werte je Seed ±0,03), Test gegen den Zufallsgegner:
+
+| | eps 0,4 | eps 0,15 | G2 (eps 0,4, ohne Regularisierung) |
+|---|---|---|---|
+| Siege der Trainingspartien | 0,77 | 0,93 | 0,77 |
+| bester Validierungs-Schritt | 750 | 500 | – |
+| V: AUC Sieg (Suchwert als Bezug) | 0,59 (0,61) | 0,58 (0,66) | 0,55 (0,60) |
+| V: Spearman mit dem Suchwert | 0,52 | 0,39 | 0,44 |
+| V(vorhergesagt) gegen V(echt): Pearson | 0,79 | 0,78 | 0,45 |
+| `look` Rendite | 0,35 | 0,24 | −0,02 |
+| `look_rules` Rendite | 0,89 | 0,94 | – |
+| `wake` / Experte | 0,90 / 1,00 | 0,90 / 1,00 | 0,90 / 1,00 |
+
+Gegen den Tiefe-1-Gegner: `wake` −0,02, `look` −0,70 / −0,64, `look_rules` −0,37 / −0,30 (eps 0,4 / 0,15),
+Spearman mit dem Suchwert 0,38 / 0,20.
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: AUC 0,59 gegen 0,61 des Suchwerts, Spearman 0,52. (2) Nicht
+getroffen: Bei eps 0,15 ist der Spearman niedriger (0,39 gegen 0,52). (3) Nicht getroffen: `look` 0,35 (unter `wake`
+ja, aber unter 0,5). (4) Getroffen: `look_rules` 0,94 (eps 0,15) bzw. 0,89. Bilanz: 2 von 4 getroffen.
+
+**Schluss.** (a) **Regularisierung behebt das Auswendiglernen:** Mit Validierungs-Abbruch (nach 500–750 von 6000
+Schritten) und fünfmal mehr Partien sagt V den Sieg so gut voraus, wie es diese Ziele überhaupt zulassen. V liest
+vorhergesagte Latents jetzt fast wie echte (0,79 statt 0,45). (b) **Weniger Zufall in der eigenen Politik hilft
+nicht:** Bei 93 % Siegen tragen die Ziele kaum noch Unterschiede. Die vielfältigere Politik ist das bessere
+Lehrmaterial, obwohl ihre Ziele verrauschter sind. (c) **Der Engpass ist die Taktik, nicht V oder P:** Mit
+regelgenauen C / E / O spielt dieselbe Vorausschau mit dem gelernten V und P wie das wache Netz (0,89–0,94 gegen
+0,90). Mit den gelernten Taktik-Modellen sind es 0,24–0,35. Die gelernten Modelle sehen den Fang nur an
+tatsächlich gespielten Zügen (G2: fangender Zug nur in 58 % gewählt). (d) **Gegen den Tiefe-1-Gegner trägt nichts
+davon:** Auch mit Regel-Taktik liegt die Vorausschau unter dem wachen Netz. V und O kennen nur den Zufallsgegner;
+das ist die erwartete Lücke für G4. (e) Für G3 heißt das: Träume, die nur V weiterlernen, setzen nicht am Engpass
+an. Zuerst müssen die Taktik-Modelle (eigener Fang, Fang durch den Gegner) aus echten Partien lernbar werden;
+mögliche Wege sind Gegenbeispiele aus der eigenen Erkundung, ausgeglichene Klassen, oder ein Fang-Erkenner auf dem
+vorhergesagten Latent statt auf (h, a).
+
+**Belege.** `results/cg_value_b.jsonl` (4 Zeilen).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
