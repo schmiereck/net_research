@@ -1837,6 +1837,9 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     einseitig, V im Schlaf per Wert-Iteration auf Träumen.
     **R3c (2026-11-30):** P aus beiden Seiten + V aus Träumen: nie erlebte Seite offline 0,80 näher, live 0,40
     (Abstand 3,3 cm); der einseitige Erfolgs-Kopf erkennt das Ziel von links nicht. R3d: auch S aus beiden Seiten.
+    **R3d (2026-12-01):** nur die Fertigkeit einseitig, Bewegung und Erfolg überall erlebt, Wert aus Träumen: live auf
+    der nie geübten Seite 0,98–1,00 (wach 0,27). Offen: Kontrolle Monte-Carlo-Wert statt Träume; reines
+    Zufalls-Bewegen; weitere Seeds.
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen

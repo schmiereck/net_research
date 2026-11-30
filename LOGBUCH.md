@@ -6624,15 +6624,54 @@ einseitig bleibt nur der wache Kopf, also die eingeübte Fertigkeit. Das ist das
 **Belege.** `results/arm_plan.jsonl` (+1 Zeile), `results/robot_live_arm.jsonl` (6 + 2 Zeilen, Tags `r3c_babble`,
 `r3c_babble_t20`).
 
-## Laufend / offen
+## 2026-12-01 — R3d Arm: ist nur die eingeübte Fertigkeit einseitig, während Bewegung und Erfolg überall erlebt wurden, führt die Vorausschau mit dem im Schlaf aus Träumen gelernten Wert die Hand live auch auf der nie geübten Seite zum Würfel (0,98–1,00; das wache Netz 0,27)
 
-- R3d, Phase F am Arm: Erfolg und Bewegung überall erlebt, Fertigkeit nur rechts (2026-11-30). Wie R3c, aber auch
-  S (Hand über dem Würfel) aus den Folgen beider Seiten (`--babble-success`); einseitig bleibt nur der wache Kopf W.
-  V wie R3c im Schlaf (Wert-Iteration auf Träumen). Prüfung wie R3c (offline, live 100 + 100 Szenen, 10 Schritte,
-  Tag `r3d_babble_s`). Vorher gesehen: nichts aus R3d.
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Live, zurückgehaltene Seite: `look3` ≥ 0,80 am Ende über dem Würfel
-  (R3c 0,40), W unverändert ≤ 0,35. (2) Offline, zurückgehaltene Seite: `look3` ≥ 0,85. (3) Live, gesehene Seite:
-  `look3` ≥ 0,90.
+**Frage.** Trägt die Vorausschau auf die nie geübte Seite, wenn Weltmodell und Erfolgs-Kopf aus Erfahrung beider
+Seiten stammen, der Wert im Schlaf aus Träumen gelernt ist und nur der wache Kopf einseitig bleibt?
+
+**Gemacht.** Commit 83eab11 (Lauf am 2026-11-30 spät begonnen), lokal (~15 min; S bester Validierungs-Schritt 2250),
+Offline-Prüfung, live 100 + 100 Szenen (Tag `r3d_babble_s`). Vorhersage vor dem Lauf (wörtlich aus „Laufend /
+offen“):
+
+> - R3d, Phase F am Arm: Erfolg und Bewegung überall erlebt, Fertigkeit nur rechts (2026-11-30). Wie R3c, aber auch
+>   S (Hand über dem Würfel) aus den Folgen beider Seiten (`--babble-success`); einseitig bleibt nur der wache Kopf W.
+>   V wie R3c im Schlaf (Wert-Iteration auf Träumen). Prüfung wie R3c (offline, live 100 + 100 Szenen, 10 Schritte,
+>   Tag `r3d_babble_s`). Vorher gesehen: nichts aus R3d.
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Live, zurückgehaltene Seite: `look3` ≥ 0,80 am Ende über dem Würfel
+>   (R3c 0,40), W unverändert ≤ 0,35. (2) Offline, zurückgehaltene Seite: `look3` ≥ 0,85. (3) Live, gesehene Seite:
+>   `look3` ≥ 0,90.
+
+**Ergebnis.**
+
+| Spieler | offline `closer` gesehen / zurückgehalten | live gesehen / zurückgehalten | Abstand am Ende (zurückgehalten) | Schritte bis erreicht (zurückgehalten) |
+|---|---|---|---|---|
+| W (einseitig) | 0,997 / 0,68 | 0,98 / 0,27 | 9,3 cm | 9,3 |
+| `look1` | – | 0,99 / 1,00 | 0,8 cm | 4,8 |
+| `look2` | – | 0,97 / 1,00 | 0,7 cm | 4,8 |
+| `look3` | 0,99 / 0,99 | 0,99 / 0,98 | 0,9 cm | 4,8 |
+| Experte | 1,00 / 1,00 | 0,99 / 1,00 | 0,5 cm | 4,7 |
+| random | 0,29 / 0,28 | 0,01 / 0,02 | 7,7 cm | 10,7 |
+
+(Offline-Werte für `look1` / `look2` stehen in `results/arm_plan.jsonl`; hier nur `look3` gezeigt.)
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: `look3` 0,98, W 0,27. (2) Getroffen: 0,99. (3) Getroffen: 0,99.
+Bilanz: 3 von 3 getroffen.
+
+**Schluss.** (a) **Planen im Latent ersetzt fehlende Übung:** Hat das System Bewegung und Erfolg auf beiden Seiten
+erlebt, aber die Fertigkeit nur auf einer Seite eingeübt, kommt die Vorausschau auf der nie geübten Seite so gut an
+wie der Experte (0,98–1,00, 4,8 Schritte), während das eingeübte wache Netz dort scheitert (0,27). Das ist das
+Gegenstück zur Blick-Studie am Arm. (b) **Die Reihe R3–R3d zeigt, was wo gebraucht wird:** einseitiges Netz für
+alles 0,50; breite Wahrnehmung allein 0,23; dazu Weltmodell aus beiden Seiten und Wert aus Träumen 0,40 (der Weg
+stimmt, das Ziel wird von links nicht erkannt); dazu der Erfolg auf beiden Seiten 0,98. (c) **Einschränkungen:** Die
+Bewegungen der Daten stammen aus einer halb zielgerichteten Politik, auch links; P und S sehen davon nur Aktion,
+nächstes Bild und das Erfolgs-Ereignis, keine Richtung. Ein Seed, eine Wahrnehmung. Offen: ob der Wert aus Träumen
+nötig ist oder ein Monte-Carlo-Wert aus beiden Seiten dasselbe leistet (Kontrolle), und dasselbe mit reinem
+Zufalls-Bewegen. (d) Für den Roboter heißt das: Aufgabenfreies Bewegen mit Erfolgs-Ereignissen plus Planen im Latent
+deckt Lagen ab, in denen die eingeübte Fertigkeit fehlt.
+
+**Belege.** `results/arm_plan.jsonl` (+1 Zeile), `results/robot_live_arm.jsonl` (6 Zeilen, Tag `r3d_babble_s`).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
