@@ -6097,5 +6097,22 @@ für G1–G4:** layer_s, Startnetz 0 (Brett 0,995 / 0,985, bester Fang, Score 0,
 
 ## Laufend / offen
 
+- G1, Capture-Go: Weltmodell im Latent (2026-11-30). Neu: `netresearch/cg_world.py`. Grundnetz layer_s Startnetz 0
+  (G0), eingefroren. Das Netz sieht das Brett nur am eigenen Zug, also ist ein Übergang eine ganze Runde: h_t →
+  eigener Zug a → Gegnerzug b → h_t+1. Prädiktor P(h, a, b) → h' (MLP, 2 × 1024, residual, auf standardisiertem
+  Latent), nur aus Übergängen echter Partien (6000 Partien gegen den Zufallsgegner, gemischte eigene Politik wie G0;
+  kein Ergebnis, kein Experte), 4000 Schritte. Varianten `one` (Verlust nur auf h_t+1) und `unroll` (3 Runden,
+  P mit eigener Vorhersage gefüttert, wie im Traum); Seeds 0–1. Prüfung: der eingefrorene lineare Brett-Leser aus
+  G0 (auf echten Latents) liest die Vorhersage nach k = 1–4 Runden (echte Züge); Genauigkeit über alle Stellen und
+  über die seit h_t veränderten Stellen; Bezug `copy` (Leser auf h_t: Brett bleibt wie es ist) und `true` (Leser
+  auf dem echten h_t+k). Test: 1000 Partien gegen den Zufallsgegner, 1000 gegen den Tiefe-1-Gegner.
+  Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien und 50 Schritten (Vorhersage schlechter als `copy`,
+  k = 1: 0,87 gegen 0,89; veränderte Stellen 0,11; `true` 0,94 / 0,87).
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Nach einer Runde liest der Leser aus der Vorhersage (Zufallsgegner,
+  Mittel der Seeds) mindestens 0,04 mehr als `copy` über alle Stellen, und auf den veränderten Stellen ≥ 0,70.
+  (2) Nach 4 Runden ist `unroll` über alle Stellen um ≥ 0,02 besser als `one`, mit ≥ 0,50 auf den veränderten
+  Stellen. (3) Gegen den Tiefe-1-Gegner ist der Abstand zwischen Vorhersage und `true` bei k = 1 höchstens 0,03
+  größer als gegen den Zufallsgegner.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
