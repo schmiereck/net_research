@@ -6530,5 +6530,18 @@ Handlungs-Erfahrung (wacher Kopf, P, S, V) nur von einer Seite.
 
 ## Laufend / offen
 
+- R3b, Phase F am Arm: breite Wahrnehmung, einseitige Handlungs-Erfahrung (Auftrag Nutzer 2026-11-30). Wahrnehmung:
+  layer_s (100k) lernt auf allen Bildern beider Seiten nur, WO die Hand ist (Zelle, Spalte und Zeile je 17
+  Klassen; `arm_plan.py encoder`, 6000 Updates, Adam), ohne Richtungs- oder Handlungs-Etikett; eingefroren.
+  (Verworfen vor jedem Lauf: das voll auf die Richtung trainierte Netz als Wahrnehmung, denn sein Latent enthielte
+  die Fähigkeit für beide Seiten schon.) Handlungs-Erfahrung nur rechts (Filter wie R3): ein neuer wacher Kopf
+  W(h) → Richtung (MLP, Validierungs-Abbruch) sowie P, S, V (`arm_plan.py fit --side right --encoder full`).
+  Prüfung wie R3: offline getrennt nach Startseite, live 100 + 100 Szenen (Saat 77000) mit random, expert, wake (= W),
+  look1–3. Vorher gesehen: nichts aus R3b.
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Die Wahrnehmung trägt: Zelle der Hand höchstens eine Zelle daneben
+  ≥ 0,85 im Test (beide Seiten). (2) Offline, zurückgehaltene Seite: W bringt die Hand in ≤ 0,60 der fernen Bilder
+  näher, `look3` um ≥ 0,15 mehr. (3) Live, zurückgehaltene Seite: W ≤ 0,50 am Ende über dem Würfel, `look3` ≥ 0,70
+  und ≥ W + 0,20. (4) Live, gesehene Seite: W und `look3` je ≥ 0,90.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

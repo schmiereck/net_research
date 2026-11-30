@@ -20,6 +20,10 @@ and the nominal step (1.5 cm in direction a; the kinematic step of the robot is 
 R3 (--side right): wake net from robot_reachdir_side, and P, S, V only from the training sequences with the hand never
 clearly left of the cube (tasks/robot.py load_reachseq side); the check is split by the start side of the test
 sequence (seen: hand starts right of the cube, held: left). Output arm_plan_side_s<seed>.pt.
+R3b (--side right --encoder full): the latent comes from a net with BROAD PERCEPTION, frozen: layer_s trained on all
+frames of both sides to say where the hand is (its fovea cell, 16 + out of view per axis; `arm_plan.py encoder`), with
+no direction or action labels. The action experience is one-sided: a new wake head W(h) -> direction (MLP, early stopping) and P, S, V are learned
+only from the filtered sequences. The player `wake` is then W. Output arm_plan_side_full_s<seed>.pt.
 The real test is live in MuJoCo (rdf_thalamus_sml/src/pc_cvnn/netresearch_live_arm.py via scripts/policy_server.py).
 """
 import argparse
@@ -86,11 +90,81 @@ def fit_heads(Z, S_y, V_y, val, seed):
     return S.eval(), V.eval(), best_step
 
 
+def train_encoder(a):
+    """Broad perception for R3b: layer_s (100k) learns the hand's fovea cell (column and row, 17 classes each, logits
+    0-16 and 17-33 of its 64 outputs) on all frames of all training sequences, Adam, a.updates updates."""
+    from .models import construct
+    from .train import make_opt
+    torch.set_num_threads(a.threads)
+    torch.manual_seed(a.seed)
+    tr = load_reachseq("train")
+    y = al.labels(tr)
+    X = tr["obs"].reshape(-1, *tr["obs"].shape[2:])
+    col, row = y["col"].reshape(-1), y["row"].reshape(-1)
+    from .models import matched_width
+    width = matched_width("layer_s", 100_000)
+    m = construct("layer_s", width)
+    opt, sched = make_opt(m, a.updates, 2e-3)
+    g = np.random.default_rng(a.seed)
+    for k in range(a.updates):
+        i = g.integers(0, len(X), 64)
+        x = torch.from_numpy(X[i].astype(np.float32) / 255.0)
+        lg, _ = m(x, m.init_state(len(x)))
+        loss = (nn.functional.cross_entropy(lg[:, :17], torch.from_numpy(col[i]))
+                + nn.functional.cross_entropy(lg[:, 17:34], torch.from_numpy(row[i])))
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        sched.step()
+        if (k + 1) % 1000 == 0:
+            print("update", k + 1, "loss", round(loss.item(), 3), flush=True)
+    m.eval()
+    te = load_reachseq("test")
+    Xt = te["obs"].reshape(-1, *te["obs"].shape[2:])[:8000]
+    yt = al.labels(te)
+    with torch.no_grad():
+        lg = torch.cat([m(torch.from_numpy(Xt[i:i + 1024].astype(np.float32) / 255.0), m.init_state(len(Xt[i:i + 1024])))[0]
+                        for i in range(0, len(Xt), 1024)])
+    pc, pr = lg[:, :17].argmax(-1).numpy(), lg[:, 17:34].argmax(-1).numpy()
+    tc, trw = yt["col"].reshape(-1)[:8000], yt["row"].reshape(-1)[:8000]
+    acc = {"col": float((pc == tc).mean()), "row": float((pr == trw).mean()),
+           "near1": float(((np.abs(pc - tc) <= 1) & (np.abs(pr - trw) <= 1)).mean())}
+    out = CK / "robot_handcell" / f"layer_s_s{a.seed}.pt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({"model": "layer_s", "task": "robot_handcell", "seed": a.seed, "width": width, "score": acc,
+                "state_dict": m.state_dict()}, out)
+    print("saved", out, acc, flush=True)
+
+
+def fit_wake(Z, y, val, seed):
+    """One-sided wake head W(h) -> 9 directions (cross-entropy, early stopping on the validation frames)."""
+    torch.manual_seed(seed)
+    W = mlp(Z.shape[1], REACH_DIRS)
+    opt = torch.optim.AdamW(W.parameters(), lr=LR, weight_decay=WD)
+    Zt, yt = torch.from_numpy(Z.astype(np.float32)), torch.from_numpy(y.astype(np.int64))
+    tr, va = np.flatnonzero(~val), torch.from_numpy(np.flatnonzero(val))
+    g = torch.Generator().manual_seed(seed)
+    best, best_state, best_step = float("inf"), None, 0
+    for k in range(STEPS):
+        i = torch.from_numpy(tr[torch.randint(len(tr), (BATCH,), generator=g).numpy()])
+        loss = nn.functional.cross_entropy(W(Zt[i]), yt[i])
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        if (k + 1) % 250 == 0:
+            with torch.no_grad():
+                lv = nn.functional.cross_entropy(W(Zt[va]), yt[va]).item()
+            if lv < best:
+                best, best_step, best_state = lv, k + 1, copy.deepcopy(W.state_dict())
+    W.load_state_dict(best_state)
+    return W.eval(), best_step
+
+
 def fit(a):
     from .train import load_checkpoint
     torch.set_num_threads(a.threads)
     tr = load_reachseq("train", a.side)
-    task = "robot_reachdir_side" if a.side else "robot_reachdir"
+    task = {"side": "robot_reachdir_side", "full": "robot_handcell"}[a.encoder] if a.side else "robot_reachdir"
     m = load_checkpoint("layer_s", task, 0, path=a.ckpt)
     H, _ = al.prepare(m, tr)
     mu, sd = H.reshape(-1, H.shape[-1]).mean(0), H.reshape(-1, H.shape[-1]).std(0) + 1e-6
@@ -100,10 +174,16 @@ def fit(a):
     val = np.repeat(np.arange(len(Z)) >= 0.9 * len(Z), Z.shape[1])
     S, V, best = fit_heads(Z.reshape(-1, Z.shape[-1]), near.reshape(-1).astype(np.float32),
                            mc_value(near).reshape(-1), val, a.seed)
-    out = CK / f"arm_plan{'_side' if a.side else ''}_s{a.seed}.pt"
+    extra = {}
+    if a.side and a.encoder == "full":                      # R3b: one-sided wake head on the broad latent
+        Wh, best_w = fit_wake(Z.reshape(-1, Z.shape[-1]), reach_dir(tr["dxy"]).reshape(-1), val, a.seed)
+        extra = {"W": Wh.state_dict(), "best_step_w": best_w}
+    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "")
+    out = CK / f"arm_plan{tag}_s{a.seed}.pt"
     out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"ckpt": str(a.ckpt), "task": task, "side": a.side, "n_seq": int(len(Z)), "mu": mu, "sd": sd, "P": P.state_dict(), "S": S.state_dict(),
-                "V": V.state_dict(), "d": Z.shape[-1], "best_step": best, "seed": a.seed}, out)
+    torch.save({"ckpt": str(a.ckpt), "task": task, "side": a.side, "encoder": a.encoder, "n_seq": int(len(Z)),
+                "mu": mu, "sd": sd, "P": P.state_dict(), "S": S.state_dict(),
+                "V": V.state_dict(), "d": Z.shape[-1], "best_step": best, "seed": a.seed, **extra}, out)
     print("saved", out, "best step", best, flush=True)
 
 
@@ -117,6 +197,11 @@ class Planner:
         self.P.load_state_dict(ck["P"])
         self.S, self.V = mlp(ck["d"], 1), mlp(ck["d"], 1)
         self.S.load_state_dict(ck["S"])
+        self.W = None
+        if "W" in ck:
+            self.W = mlp(ck["d"], REACH_DIRS)
+            self.W.load_state_dict(ck["W"])
+            self.W.eval()
         self.V.load_state_dict(ck["V"])
         for x in (self.P, self.S, self.V):
             x.eval()
@@ -129,7 +214,10 @@ class Planner:
         if kind == "random":
             return (rng or np.random.default_rng()).integers(0, REACH_DIRS, size=len(frames))
         x = torch.from_numpy(frames.astype(np.float32) / 255.0)
-        if kind == "wake":
+        if kind == "wake" and self.W is not None:
+            h = al.latents(self.net, frames)
+            return self.W(torch.from_numpy(((h - self.mu) / self.sd).astype(np.float32))).argmax(-1).numpy()
+        if kind in ("wake", "wakenet"):                   # wakenet: the encoder net's own head (R3b reference)
             lg, _ = self.net(x, self.net.init_state(len(x)) if self.net.stateful else ())
             return lg[:, self.spec.out_slice].argmax(-1).numpy()
         d = int(kind[4:])
@@ -152,7 +240,8 @@ def check(a):
     torch.set_num_threads(a.threads)
     from .tasks.robot import start_side
     te = load_reachseq("test")
-    pl = Planner(CK / f"arm_plan{'_side' if a.side else ''}_s{a.seed}.pt")
+    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "")
+    pl = Planner(CK / f"arm_plan{tag}_s{a.seed}.pt")
     rng = np.random.default_rng(0)
     frames = te["obs"].reshape(-1, *te["obs"].shape[2:])
     dxy = te["dxy"].reshape(-1, 2)
@@ -160,11 +249,12 @@ def check(a):
     idx = rng.choice(len(frames), min(a.n, len(frames)), replace=False)
     frames, dxy, side = frames[idx], dxy[idx], side[idx]
     dist = np.linalg.norm(dxy, axis=-1)
-    row = {"seed": a.seed, "side": a.side, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
+    row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
     groups = {"all": np.ones(len(idx), bool)}
     if a.side:
         groups.update(seen=side == "seen", held=side == "held")
-    for kind in ["random", "expert", "wake", "look1", "look2", "look3"]:
+    kinds = ["random", "expert", "wake", "look1", "look2", "look3"]
+    for kind in kinds:
         if kind == "expert":
             act = reach_dir(dxy)
         else:
@@ -184,14 +274,17 @@ def check(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["fit", "check"])
+    ap.add_argument("cmd", choices=["fit", "check", "encoder"])
+    ap.add_argument("--updates", type=int, default=6000)
     ap.add_argument("--ckpt")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--n", type=int, default=6000)
     ap.add_argument("--side", default=None, choices=[None, "right"])
+    ap.add_argument("--encoder", default="side", choices=["side", "full"],
+                    help="with --side: latent of the one-sided net (R3) or of the fully trained net (R3b)")
     a = ap.parse_args()
-    {"fit": fit, "check": check}[a.cmd](a)
+    {"fit": fit, "check": check, "encoder": train_encoder}[a.cmd](a)
 
 
 if __name__ == "__main__":
