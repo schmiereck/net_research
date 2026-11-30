@@ -31,7 +31,8 @@ learned in SLEEP: fitted value iteration on dreams, V(z) <- max_a [s' + gamma (1
 s' = sigmoid(S(z')), from the latents of all frames (both sides), DREAM_ROUNDS rounds with a frozen target V.
 Output arm_plan_side_full_babble_s<seed>.pt. R3d (--babble-success, with --babble): S too from the sequences of both
 sides (success is a perceptual event the arm meets wherever it moves); only W stays one-sided.
-Output arm_plan_side_full_babble_succ_s<seed>.pt.
+Output arm_plan_side_full_babble_succ_s<seed>.pt. Control (--v-source mc): V stays the Monte Carlo value of the real
+sequences (with --babble-success from both sides) instead of value iteration on dreams; suffix _mcv.
 The real test is live in MuJoCo (rdf_thalamus_sml/src/pc_cvnn/netresearch_live_arm.py via scripts/policy_server.py).
 """
 import argparse
@@ -222,13 +223,13 @@ def fit(a):
         S, V, best = fit_heads(Z.reshape(-1, Z.shape[-1]), near.reshape(-1).astype(np.float32),
                                mc_value(near).reshape(-1), val, a.seed)
     extra = {}
-    if a.babble:                                            # R3c: V learned in sleep on dreams from all latents
+    if a.babble and a.v_source == "dream":                  # R3c: V learned in sleep on dreams from all latents
         V = dream_value(P, S, Zf.reshape(-1, Zf.shape[-1]), a.seed)
         extra["v_source"] = "dream"
     if a.side and a.encoder == "full":                      # R3b: one-sided wake head on the broad latent
         Wh, best_w = fit_wake(Z.reshape(-1, Z.shape[-1]), reach_dir(tr["dxy"]).reshape(-1), val, a.seed)
         extra = {"W": Wh.state_dict(), "best_step_w": best_w}
-    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "") + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "")
+    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "") + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "") + ("_mcv" if a.v_source == "mc" else "")
     out = CK / f"arm_plan{tag}_s{a.seed}.pt"
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"ckpt": str(a.ckpt), "task": task, "side": a.side, "encoder": a.encoder, "n_seq": int(len(Z)),
@@ -290,7 +291,7 @@ def check(a):
     torch.set_num_threads(a.threads)
     from .tasks.robot import start_side
     te = load_reachseq("test")
-    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "") + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "")
+    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "") + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "") + ("_mcv" if a.v_source == "mc" else "")
     pl = Planner(CK / f"arm_plan{tag}_s{a.seed}.pt")
     rng = np.random.default_rng(0)
     frames = te["obs"].reshape(-1, *te["obs"].shape[2:])
@@ -299,7 +300,7 @@ def check(a):
     idx = rng.choice(len(frames), min(a.n, len(frames)), replace=False)
     frames, dxy, side = frames[idx], dxy[idx], side[idx]
     dist = np.linalg.norm(dxy, axis=-1)
-    row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "babble": a.babble, "babble_success": a.babble_success, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
+    row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "babble": a.babble, "babble_success": a.babble_success, "v_source": a.v_source, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
     groups = {"all": np.ones(len(idx), bool)}
     if a.side:
         groups.update(seen=side == "seen", held=side == "held")
@@ -328,6 +329,7 @@ def main():
     ap.add_argument("--updates", type=int, default=6000)
     ap.add_argument("--babble", action="store_true", help="R3c: P from both sides, V by value iteration on dreams")
     ap.add_argument("--babble-success", action="store_true", help="R3d (with --babble): S from both sides too")
+    ap.add_argument("--v-source", default="dream", choices=["dream", "mc"], help="with --babble: V from dreams or MC")
     ap.add_argument("--ckpt")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=8)

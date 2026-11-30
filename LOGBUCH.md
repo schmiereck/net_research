@@ -6673,5 +6673,12 @@ deckt Lagen ab, in denen die eingeübte Fertigkeit fehlt.
 
 ## Laufend / offen
 
+- R3e, Kontrollen zu R3d (2026-12-01): (A) Wert aus echten Folgen statt aus Träumen: wie R3d, aber V = Monte-Carlo-Wert
+  der realen Folgen beider Seiten (`--v-source mc`); (B) R3d mit Seed 1 (P, S, W, Träume; dieselbe Wahrnehmung).
+  Offline und live wie R3d (Tags `r3e_mcv`, `r3d_babble_s_seed1`). Vorher gesehen: nichts aus R3e.
+  **Vorhersage vor dem Lauf (2026-12-01):** (1) Der Monte-Carlo-Wert trägt auch: Die Daten-Politik geht auf beiden
+  Seiten oft zum Würfel, also kennt er links den Weg; `look3` live auf der nie geübten Seite ≥ 0,90, aber höchstens so
+  gut wie mit Träumen (R3d 0,98). (2) Seed 1 bestätigt R3d: `look3` live zurückgehalten ≥ 0,90, W ≤ 0,40.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
