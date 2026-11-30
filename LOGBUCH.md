@@ -6225,5 +6225,18 @@ und als Bezug, wie weit Vorausschau mit idealem C / E trägt.
 
 ## Laufend / offen
 
+- G2b, Capture-Go: Bewertungs-Netz gegen Auswendiglernen und verrauschte Ziele (2026-11-30, Folge von G2). Neu in
+  `cg_value.py`: `--eps` (Zufallsanteil der eigenen Politik), `--val` (Anteil Validierungspartien; Modelle beim
+  besten Validierungs-Verlust, alle 250 Schritte geprüft; AdamW-Gewichtsabfall 0,01), Spieler `look_rules` (C, E, O
+  nach den Regeln, O = Regel des Zufallsgegners; V und P gelernt). Lauf: 30 000 Partien (10 % Validierung), 6000
+  Schritte, eps 0,4 und 0,15, Seeds 0–1; Spieler `wake`, `look`, `look_rules`, je 300 Partien gegen Zufalls- und
+  Tiefe-1-Gegner. Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien (eps 0,15: Siege im Training 0,97;
+  sonst nicht aussagekräftig).
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Das Auswendiglernen ist behoben: bei eps 0,4 AUC Sieg im Test
+  höchstens 0,05 unter der des Suchwerts, Spearman mit dem Suchwert ≥ 0,5. (2) Bei eps 0,15 ist der Spearman mit
+  dem Suchwert um ≥ 0,1 höher als bei eps 0,4 (weniger verrauschte Ziele). (3) `look` erreicht gegen den
+  Zufallsgegner in der besseren Variante eine Rendite ≥ 0,5, bleibt aber unter `wake`. (4) `look_rules` erreicht
+  in der besseren Variante ≥ 0,85: Mit regelgenauer Taktik trägt die eine Runde Vorausschau fast ganz.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

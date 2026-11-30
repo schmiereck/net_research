@@ -22,7 +22,13 @@ Checks on positions of held-out games (random opponent; depth-1 opponent as anot
                       Q(a) = C + (1 - C) * sum_b O(b) * [E * (-1) + (1 - E) * V(P(h, a, b))]
               look_true  the same, but V on the TRUE next latent (the frozen net run on the real board after a, b
                          from its current state): what a perfect P would give
+              look_rules  the same with C, E and O from the rules (O: the random opponent's rule: a capture if
+                          there is one, else a uniform legal point) and V on the predicted latent: how far V carries
+                          with ideal tactics models
               value0  V alone without look-ahead is not a player; random (legal) and the expert as references
+G2b (after G2, 2026-11-30): --eps sets the own policy's random share (outcome targets less noisy at small eps);
+--val > 0 holds out that share of the training games and keeps the models at their best validation loss (checked
+every EVAL_EVERY steps), with AdamW weight decay WD (against the memorizing seen in G2).
 """
 import argparse
 import json
@@ -41,6 +47,7 @@ from .tasks.games.capturego import (EXPERT_DEPTH, WIN, N, CaptureGoNum, CaptureG
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "cg_value.jsonl"
 STEPS, BATCH, LR, HID = 3000, 256, 1e-3, 512
+WD, EVAL_EVERY = 1e-2, 250
 NP = N * N
 
 
@@ -106,25 +113,41 @@ class Models(nn.Module):
         return self.E(torch.cat([z, OH[a], OH[b]], -1))[:, 0]
 
 
-def fit(Mo, Z, tr, steps, seed):
-    """tr: dict of training arrays (all from real games)."""
-    g = torch.Generator().manual_seed(seed)
-    opt = torch.optim.Adam(Mo.parameters(), lr=LR)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps)
+def losses(Mo, Z, tr, i, j):
     bce = nn.functional.binary_cross_entropy_with_logits
+    zi, zj = Z[i], Z[tr["zi_b"][j]]
+    return (((Mo.v(zi) - tr["ret"][i]) ** 2).mean() + bce(Mo.c(zi, tr["a"][i]), tr["cap_a"][i]),
+            nn.functional.cross_entropy(Mo.o(zj, tr["a_b"][j]), tr["b"][j])
+            + bce(Mo.e(zj, tr["a_b"][j], tr["b"][j]), tr["cap_b"][j]))
+
+
+def fit(Mo, Z, tr, steps, seed, val=None):
+    """tr: dict of training arrays (all from real games). val = (Z, tr) of held-out games: keep the best state."""
+    import copy
+    g = torch.Generator().manual_seed(seed)
+    opt = torch.optim.AdamW(Mo.parameters(), lr=LR, weight_decay=WD if val is not None else 0.0)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps)
     n, nb = len(Z), len(tr["zi_b"])
-    for _ in range(steps):
+    best, best_state, best_step = float("inf"), None, 0
+    for k in range(steps):
         i = torch.randint(n, (BATCH,), generator=g)
         j = torch.randint(nb, (BATCH,), generator=g)
-        zi, zj = Z[i], Z[tr["zi_b"][j]]
-        loss = ((Mo.v(zi) - tr["ret"][i]) ** 2).mean()
-        loss = loss + bce(Mo.c(zi, tr["a"][i]), tr["cap_a"][i])
-        loss = loss + nn.functional.cross_entropy(Mo.o(zj, tr["a_b"][j]), tr["b"][j])
-        loss = loss + bce(Mo.e(zj, tr["a_b"][j], tr["b"][j]), tr["cap_b"][j])
+        loss = sum(losses(Mo, Z, tr, i, j))
         opt.zero_grad()
         loss.backward()
         opt.step()
         sched.step()
+        if val is not None and ((k + 1) % EVAL_EVERY == 0 or k + 1 == steps):
+            Mo.eval()
+            with torch.no_grad():
+                Zv, tv = val
+                lv = sum(losses(Mo, Zv, tv, torch.arange(len(Zv)), torch.arange(len(tv["zi_b"])))).item()
+            Mo.train()
+            if lv < best:
+                best, best_state, best_step = lv, copy.deepcopy(Mo.state_dict()), k + 1
+    if best_state is not None:
+        Mo.load_state_dict(best_state)
+    return best_step
 
 
 def flat(gs, H, mu, sd):
@@ -216,7 +239,18 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed):
                 zab = z.expand(len(lg) * NP, -1)
                 Aab, Bab = A.repeat_interleave(NP), torch.arange(NP).repeat(len(lg))
                 e = torch.sigmoid(Mo.e(zab, Aab, Bab)).view(len(lg), NP)
-                if kind == "look":
+                if kind == "look_rules":
+                    c, ob, e = torch.zeros(len(lg)), torch.zeros(len(lg), NP), torch.zeros(len(lg), NP)
+                    for ia, a in enumerate(lg):
+                        me1, op1, ca = play(g.me, g.op, a)
+                        c[ia] = float(ca)
+                        bs = [b for b in range(NP) if play(op1, me1, b) is not None]
+                        capb = [b for b in bs if play(op1, me1, b)[2]]
+                        for b in (capb[:1] or bs):
+                            ob[ia, b] = 1.0 / len(capb[:1] or bs)
+                        for b in capb:
+                            e[ia, b] = 1.0
+                if kind in ("look", "look_rules"):
                     vn = Mo.v(P(zab, Aab, Bab)).view(len(lg), NP)
                 else:                                                       # look_true
                     vn = torch.zeros(len(lg), NP)
@@ -251,7 +285,8 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed):
 
 # ------------------------------------------------------------------------------------------------- run
 def job(a):
-    seed, n_games, n_play, ckpt_dir, threads, steps = a
+    seed, n_games, n_play, ckpt_dir, threads, steps, eps, val, players = a
+    cl.EPS = eps
     torch.set_num_threads(threads)
     torch.manual_seed(seed)
     from .train import load_checkpoint
@@ -266,18 +301,23 @@ def job(a):
     P = cw.Pred(Zw.shape[-1])
     cw.train(P, Zw, A, B, M, cw.UNROLL, cw.STEPS, seed)
     P.eval()
-    Z, tr = flat(D["train"], H["train"], mu, sd)
+    n_val = int(round(val * n_games))
+    n_tr = n_games - n_val
+    n_pos = sum(len(g["obs"]) for g in D["train"][:n_tr])
+    Z, tr = flat(D["train"][:n_tr], H["train"][:n_pos], mu, sd)
+    vset = flat(D["train"][n_tr:], H["train"][n_pos:], mu, sd) if n_val else None
     Mo = Models(Z.shape[1])
-    fit(Mo, Z, tr, steps, seed)
+    best_step = fit(Mo, Z, tr, steps, seed, vset)
     Mo.eval()
-    res = {"seed": seed, "games": n_games, "steps": steps, "eps": cl.EPS,
+    res = {"seed": seed, "games": n_games, "steps": steps, "eps": cl.EPS, "val": val, "best_step": best_step,
+           "wd": WD if n_val else 0.0,
            "train_win": round(float(np.mean([g["ret"] > 0 for g in D["train"]])), 4),
            "train_loss": round(float(np.mean([g["ret"] < 0 for g in D["train"]])), 4)}
     for t in ("rand", "mid"):
         res["value_" + t] = check_value(Mo, P, D[t], H[t], mu, sd)
     for t, cls in (("rand", CaptureGoNumRand), ("mid", CaptureGoNum)):
         res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed)
-                            for k in ("random", "wake", "look", "look_true", "expert")}
+                            for k in players}
     return res
 
 
@@ -291,9 +331,12 @@ def main():
     ap.add_argument("--steps", type=int, default=STEPS)
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--eps", nargs="+", type=float, default=[0.4])
+    ap.add_argument("--val", type=float, default=0.0)
+    ap.add_argument("--players", nargs="+", default=["random", "wake", "look", "look_true", "expert"])
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
-    jobs = [(s, a.games, a.play, a.ckpt_dir, a.threads, a.steps) for s in a.seeds]
+    jobs = [(s, a.games, a.play, a.ckpt_dir, a.threads, a.steps, e, a.val, a.players) for e in a.eps for s in a.seeds]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(a.workers) as ex:
