@@ -6153,5 +6153,24 @@ kostet wenig (≤ 0,03 bei k = 4 mit `unroll`). Für G2–G4 also P = `unroll`.
 
 ## Laufend / offen
 
+- G2, Capture-Go: Bewertungs-Netz nur aus Ergebnissen (Auftrag Nutzer 2026-11-30). Neu: `netresearch/cg_value.py`.
+  Grundnetz layer_s Startnetz 0, eingefroren. Aus 6000 echten Partien (gemischte eigene Politik wie G0, Zufallsgegner;
+  Siege ~0,8) lernt das System im Latent, nur aus Beobachtetem: V(h) → Ergebnis der Partie (Monte Carlo), P (G1,
+  abgerollt), C(h, a) → eigener Zug fängt, O(h, a) → Antwort des Gegners, E(h, a, b) → Antwort fängt. Keine
+  Experten-Beschriftung, keine Suche in den Modellen. Prüfungen auf zurückgehaltenen Partien: (i) V gegen das
+  Ergebnis (AUC Sieg) und gegen den Wert der Alpha-Beta-Suche Tiefe 3 (Spearman, 1500 Stellungen); (ii) V auf dem
+  VORHERGESAGTEN Latent P(h, a, b) gegen V auf dem echten nächsten Latent (Pearson); (iii) Spieler, je 300 Partien
+  gegen Zufalls- und Tiefe-1-Gegner: `wake` (eingefrorenes Netz, argmax über legale Stellen), `look` (eine Runde
+  Vorausschau im Latent: Q(a) = C + (1 − C) Σ_b O(b) [−E + (1 − E) V(P(h, a, b))]), `look_true` (dasselbe mit V auf
+  dem echten nächsten Latent), dazu zufällig und Experte. Seeds 0–1.
+  Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien, 30 Lernschritten, 4 Partien je Spieler (alle Werte
+  um den Zufall, nicht aussagekräftig).
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) V trägt: AUC Sieg ≥ 0,80 und Spearman mit dem Suchwert ≥ 0,5
+  (Zufallsgegner, Mittel der Seeds). (2) V liest vorhergesagte Latents fast wie echte: Pearson ≥ 0,9, AUC Sieg auf
+  dem vorhergesagten Latent höchstens 0,03 unter dem auf dem echten. (3) Als Spieler gegen den Zufallsgegner
+  erreicht `look` eine mittlere Rendite ≥ 0,6, aber unter `wake`; `look_true` ist höchstens 0,10 besser als `look`.
+  (4) Gegen den Tiefe-1-Gegner fällt `look` um ≥ 0,2 hinter `wake` zurück (V kennt nur Partien gegen den
+  Zufallsgegner).
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
