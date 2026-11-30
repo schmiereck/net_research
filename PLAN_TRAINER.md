@@ -1791,6 +1791,9 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     **G0 erledigt (2026-11-30):** Brett linear lesbar (layer_s / hier_s 0,99–1,00, auch gegen den Tiefe-1-Gegner),
     Taktik (Fang, Freiheiten) nur teilweise und beim Gegnerwechsel brüchig; Grundnetz layer_s Startnetz 0; V und P
     brauchen nichtlineare Köpfe auf h.
+    **G1 erledigt (2026-11-30):** P(h, a, b) je Runde, mit Abrollen gelernt, liest sich nach 4 Runden zu 0,98 als
+    richtiges Brett (veränderte Stellen 0,96), auch gegen den Tiefe-1-Gegner (0,95); das Latent selbst nur zur
+    Hälfte (1 − R² ≈ 0,5). Offen für G2: liest V vorhergesagte Latents wie echte?
     Reihenfolge: G0 → G1 → G2 → G3 → G4, jeweils nur weiter, wenn der Baustein davor trägt. G0–G2 lokal in Minuten
     bis Stunden; G4 mit mehreren Partie-Zahlen und Startnetzen auf dem Worker. Danach, im selben Setting
     (vorgemerkt): Meta-Training der Wach-Regel auf mehr Aufgaben und eine gegen Störungen robuste Wahrnehmung.

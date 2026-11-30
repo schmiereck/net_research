@@ -6095,24 +6095,63 @@ für G1–G4:** layer_s, Startnetz 0 (Brett 0,995 / 0,985, bester Fang, Score 0,
 
 **Belege.** `results/cg_latent.jsonl` (19 Zeilen), `results/cg_latent_auc.jsonl` (19 Zeilen, zusätzlich AUC).
 
-## Laufend / offen
+## 2026-11-30 — G1 Capture-Go: ein Weltmodell im Latent sagt das Brett über 4 Runden fast fehlerfrei voraus (0,98 mit Abrollen im Training, veränderte Stellen 0,96; ohne Modell 0,68), auch gegen einen anderen Gegner; das Latent selbst nur zur Hälfte
 
-- G1, Capture-Go: Weltmodell im Latent (2026-11-30). Neu: `netresearch/cg_world.py`. Grundnetz layer_s Startnetz 0
-  (G0), eingefroren. Das Netz sieht das Brett nur am eigenen Zug, also ist ein Übergang eine ganze Runde: h_t →
-  eigener Zug a → Gegnerzug b → h_t+1. Prädiktor P(h, a, b) → h' (MLP, 2 × 1024, residual, auf standardisiertem
-  Latent), nur aus Übergängen echter Partien (6000 Partien gegen den Zufallsgegner, gemischte eigene Politik wie G0;
-  kein Ergebnis, kein Experte), 4000 Schritte. Varianten `one` (Verlust nur auf h_t+1) und `unroll` (3 Runden,
-  P mit eigener Vorhersage gefüttert, wie im Traum); Seeds 0–1. Prüfung: der eingefrorene lineare Brett-Leser aus
-  G0 (auf echten Latents) liest die Vorhersage nach k = 1–4 Runden (echte Züge); Genauigkeit über alle Stellen und
-  über die seit h_t veränderten Stellen; Bezug `copy` (Leser auf h_t: Brett bleibt wie es ist) und `true` (Leser
-  auf dem echten h_t+k). Test: 1000 Partien gegen den Zufallsgegner, 1000 gegen den Tiefe-1-Gegner.
-  Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien und 50 Schritten (Vorhersage schlechter als `copy`,
-  k = 1: 0,87 gegen 0,89; veränderte Stellen 0,11; `true` 0,94 / 0,87).
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Nach einer Runde liest der Leser aus der Vorhersage (Zufallsgegner,
-  Mittel der Seeds) mindestens 0,04 mehr als `copy` über alle Stellen, und auf den veränderten Stellen ≥ 0,70.
-  (2) Nach 4 Runden ist `unroll` über alle Stellen um ≥ 0,02 besser als `one`, mit ≥ 0,50 auf den veränderten
-  Stellen. (3) Gegen den Tiefe-1-Gegner ist der Abstand zwischen Vorhersage und `true` bei k = 1 höchstens 0,03
-  größer als gegen den Zufallsgegner.
+**Frage.** Lässt sich aus den Übergängen echter Partien ein Prädiktor im Latent lernen, dessen Vorhersagen mehrere
+Runden weit dieselbe Stellung tragen wie das echte Latent?
+
+**Gemacht.** Commit cac89f5 (`netresearch/cg_world.py`), lokal, 4 Prozesse, ~15 min; 34 000 Übergänge.
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - G1, Capture-Go: Weltmodell im Latent (2026-11-30). Neu: `netresearch/cg_world.py`. Grundnetz layer_s Startnetz 0
+>   (G0), eingefroren. Das Netz sieht das Brett nur am eigenen Zug, also ist ein Übergang eine ganze Runde: h_t →
+>   eigener Zug a → Gegnerzug b → h_t+1. Prädiktor P(h, a, b) → h' (MLP, 2 × 1024, residual, auf standardisiertem
+>   Latent), nur aus Übergängen echter Partien (6000 Partien gegen den Zufallsgegner, gemischte eigene Politik wie G0;
+>   kein Ergebnis, kein Experte), 4000 Schritte. Varianten `one` (Verlust nur auf h_t+1) und `unroll` (3 Runden,
+>   P mit eigener Vorhersage gefüttert, wie im Traum); Seeds 0–1. Prüfung: der eingefrorene lineare Brett-Leser aus
+>   G0 (auf echten Latents) liest die Vorhersage nach k = 1–4 Runden (echte Züge); Genauigkeit über alle Stellen und
+>   über die seit h_t veränderten Stellen; Bezug `copy` (Leser auf h_t: Brett bleibt wie es ist) und `true` (Leser
+>   auf dem echten h_t+k). Test: 1000 Partien gegen den Zufallsgegner, 1000 gegen den Tiefe-1-Gegner.
+>   Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien und 50 Schritten (Vorhersage schlechter als `copy`,
+>   k = 1: 0,87 gegen 0,89; veränderte Stellen 0,11; `true` 0,94 / 0,87).
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Nach einer Runde liest der Leser aus der Vorhersage (Zufallsgegner,
+>   Mittel der Seeds) mindestens 0,04 mehr als `copy` über alle Stellen, und auf den veränderten Stellen ≥ 0,70.
+>   (2) Nach 4 Runden ist `unroll` über alle Stellen um ≥ 0,02 besser als `one`, mit ≥ 0,50 auf den veränderten
+>   Stellen. (3) Gegen den Tiefe-1-Gegner ist der Abstand zwischen Vorhersage und `true` bei k = 1 höchstens 0,03
+>   größer als gegen den Zufallsgegner.
+
+**Ergebnis.** Leser-Genauigkeit über alle Stellen / auf den veränderten Stellen, Mittel der Seeds 0–1 (die Seeds
+unterscheiden sich um ≤ 0,002):
+
+| Test | k | `one` | `unroll` | `copy` | `true` |
+|---|---|---|---|---|---|
+| Zufallsgegner | 1 | 0,991 / 0,97 | 0,994 / 0,99 | 0,917 / 0,00 | 0,995 / 0,98 |
+| | 2 | 0,981 / 0,94 | 0,990 / 0,98 | 0,838 / 0,00 | 0,994 / 0,98 |
+| | 4 | 0,953 / 0,89 | 0,979 / 0,96 | 0,679 / 0,00 | 0,990 / 0,98 |
+| Tiefe-1-Gegner | 1 | 0,978 / 0,93 | 0,982 / 0,97 | 0,912 / 0,00 | 0,988 / 0,97 |
+| | 4 | 0,910 / 0,82 | 0,952 / 0,92 | 0,678 / 0,00 | 0,980 / 0,97 |
+
+Normierter Fehler des vorhergesagten Latents (1 − R²): k = 1 0,43–0,44, k = 4 0,55 (`unroll`) / 0,66 (`one`);
+gegen den Tiefe-1-Gegner 0,50 / 0,63.
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: k = 1 0,991 gegen `copy` 0,917 (+0,074), veränderte Stellen 0,97.
+(2) Getroffen: k = 4 `unroll` 0,979 gegen `one` 0,953 (+0,026), veränderte Stellen 0,96. (3) Getroffen: Abstand
+zu `true` bei k = 1 gegen den Tiefe-1-Gegner 0,010 / 0,006, gegen den Zufallsgegner 0,004 / 0,001. Bilanz: 3 von 3
+getroffen.
+
+**Schluss.** (a) **Das Weltmodell trägt die Stellung:** Aus 34 000 echten Runden, ohne Ergebnis und ohne Experte,
+sagt P das Brett nach 4 Runden mit 0,98 voraus, die veränderten Stellen mit 0,96; ohne Modell wären es 0,68 / 0. (b)
+**Abrollen im Training hilft genau dort, wo Träume hinwollen:** Der Vorteil von `unroll` wächst mit k
+(+0,003 → +0,026; gegen den Tiefe-1-Gegner +0,04) – wie bei den Blick-Prädiktoren. (c) **Das Latent wird nur zur
+Hälfte vorhergesagt** (1 − R² ≈ 0,43–0,55), das Brett aber fast ganz: Der Rest ist entweder Zustand des
+rekurrenten Netzes, der nicht im Brett steht, oder genau die schwer lesbare Taktik aus G0. Für G2 ist das die
+offene Stelle: Ein Bewertungs-Netz, das auf echten Latents gelernt ist, liest vorhergesagte Latents; ob es dort
+noch dasselbe sagt, ist die nächste Prüfung (V auf P(h, a, b) gegen V auf dem echten h'). (d) Der Gegnerwechsel
+kostet wenig (≤ 0,03 bei k = 4 mit `unroll`). Für G2–G4 also P = `unroll`.
+
+**Belege.** `results/cg_world.jsonl` (4 Zeilen).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
