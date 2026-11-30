@@ -19,6 +19,10 @@ Requests:
     {"op": "eye_step", "arrays": [["views", "uint8", [n, 3, 16, 16]], (oracle: ["true", "int64", [n, 2]])]}
         -> arrays [["cmd", "int64", [n, 2]], ["move", "int64", [n, 2]]]: the command and the gaze move it causes
         through the device as a plant (latent_loop.plant)
+    {"op": "load_arm", "plan": <path of arm_plan_s<seed>.pt>}                   -> {"ok": true}
+        Phase F at the arm, R2 (netresearch/arm_plan.py): wake net, latent world model, success and value heads
+    {"op": "arm_act", "kind": "wake" | "look<d>" | "random", "arrays": [["views", "uint8", [n, 3, 16, 16]]]}
+        -> arrays [["act", "int64", [n]]]: 0 = stay, 1..8 = 1.5 cm towards k * 45 degrees (table plane)
     {"op": "quit"}
 The steps follow scripts/finds_loop_eval.py exactly: cue steps with a blank image and the picture of goal k, then
 every view with a blank picture and the kept state; the answer is decode_step of the step output.
@@ -59,7 +63,7 @@ def main():
     ap.add_argument("--port", type=int, default=6071)
     a = ap.parse_args()
     torch.set_num_threads(2)
-    model, task, state, eye = None, None, None, None
+    model, task, state, eye, arm, arm_rng = None, None, None, None, None, None
     with Listener(("127.0.0.1", a.port), authkey=b"netresearch-live") as lst:
         print(f"policy server on port {a.port}", flush=True)
         with lst.accept() as conn:
@@ -134,6 +138,14 @@ def main():
                         cmd = np.asarray(ll.net_policy(eye["net"], eye["spec"])(np.asarray(arr["views"])), np.int64)
                     move = eye["plant"][cmd[:, 0] + 8, cmd[:, 1] + 8]
                     send(conn, {"ok": True}, {"cmd": cmd.astype(np.int64), "move": move.astype(np.int64)})
+                elif op == "load_arm":
+                    from netresearch.arm_plan import Planner
+                    arm = Planner(head["plan"])
+                    arm_rng = np.random.default_rng(int(head.get("seed", 0)))
+                    send(conn, {"ok": True})
+                elif op == "arm_act":
+                    act = arm.act(np.asarray(arr["views"]), head["kind"], arm_rng)
+                    send(conn, {"ok": True}, {"act": np.asarray(act, np.int64)})
                 else:
                     send(conn, {"ok": False, "error": f"unknown op {op}"})
 

@@ -6424,5 +6424,19 @@ geschlossenen Regelkreis live in MuJoCo.
 
 ## Laufend / offen
 
+- R2, Phase F am Arm: Bewertung und Vorausschau im Latent, live in MuJoCo (2026-11-30). Neu: `netresearch/arm_plan.py`
+  (auf den Latenten von layer_s Startnetz 0: P wie R1 mit Abrollen; S(h) = Hand über dem Würfel, das
+  Erfolgssignal; V(h) = diskontierter Erfolg im Rest der Folge, Monte Carlo, γ = 0,8; S und V mit
+  Validierungs-Abbruch; Spieler `look<d>` = Suche über alle Aktionsfolgen der Länge d im Latent mit
+  Σ γ^(j−1) S + γ^d V, erste Aktion ausführen), Policy-Server-Befehle `load_arm` / `arm_act`, im Roboter-Projekt
+  `src/pc_cvnn/netresearch_live_arm.py` (Startlagen wie `reachseq`, eigene Saat 77000, 200 Szenen, 10 Schritte,
+  Fovea je Schritt neu abgetastet). Offline-Prüfung vorab (`arm_plan.py check`, 6000 Testbilder, wahrer Versatz
+  und nominaler Schritt): `closer` (ferne Bilder: Abstand sinkt um > 0,5 cm), `hold` (nahe Bilder: bleibt
+  < 1,5 cm). Spieler random, expert, wake, look1–3. Vorher gesehen: nur der beste Validierungs-Schritt beim Lernen.
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline: `wake` `closer` ≥ 0,85, random ≤ 0,45; `look2` / `look3`
+  ≥ 0,80. (2) Live: Experte am Ende über dem Würfel ≥ 0,95, `wake` ≥ 0,80. (3) Live liegt `look3` höchstens 0,10
+  unter `wake`, und `look3` ist besser als `look1` (mehr Vorausschau hilft, weil S allein fern vom Würfel flach ist).
+  (4) Die Offline-Prüfung ordnet die sechs Spieler wie live (Spearman `closer` gegen Erfolg am Ende ≥ 0,8).
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
