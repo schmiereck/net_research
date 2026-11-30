@@ -6284,5 +6284,20 @@ vorhergesagten Latent statt auf (h, a).
 
 ## Laufend / offen
 
+- G2c, Capture-Go: Taktik-Modelle lernbar machen (Auftrag Nutzer 2026-11-30). Neu in `cg_value.py`: `--tactics`,
+  mehrere Varianten der Taktik-Modelle auf denselben Daten und demselben P: `pair` (wie G2b: C(h, a), E(h, a, b)),
+  `bal` (seltene positive Klasse im Verlust hochgewichtet, Negative / Positive), `map` (Karten-Kopf: C(h) → 25
+  Logits, eine je Stelle, trainiert nur an der gespielten; E(h, a) → 25 Logits über die Antworten), `map_bal`.
+  Neue Prüfung: wählt C in Stellungen mit möglichem Fang einen fangenden Punkt (`c_pick`), wählt E nach dem
+  gespielten Zug eine fangende Antwort, wo es eine gibt (`e_pick`). Lauf wie G2b (30 000 Partien, eps 0,4, 10 %
+  Validierung, 6000 Schritte), Seeds 0–1; Spieler `look` je Variante, dazu `wake` und `look_rules`, je 300 Partien
+  gegen Zufalls- und Tiefe-1-Gegner. Vorher gesehen (offengelegt): ein Rauchtest mit 150 Partien und 300
+  Schritten (`c_pick` `pair` 0,32, `map_bal` 0,74 bei 38 Stellungen; `e_pick` bei 6 Stellungen).
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Der Karten-Kopf löst den eigenen Fang: `c_pick` von `map` ≥ 0,85
+  (Zufallsgegner, Mittel der Seeds), von `pair` ≤ 0,70. (2) Gewichtung allein hilft weniger als der Karten-Kopf:
+  `c_pick` von `bal` unter dem von `map`. (3) Die beste Variante bringt `look` gegen den Zufallsgegner auf ≥ 0,7
+  (G2b 0,35; `look_rules` 0,89). (4) Die Antwort des Gegners bleibt schwerer: `e_pick` liegt in jeder Variante
+  unter `c_pick`.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

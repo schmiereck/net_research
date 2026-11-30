@@ -29,6 +29,15 @@ Checks on positions of held-out games (random opponent; depth-1 opponent as anot
 G2b (after G2, 2026-11-30): --eps sets the own policy's random share (outcome targets less noisy at small eps);
 --val > 0 holds out that share of the training games and keeps the models at their best validation loss (checked
 every EVAL_EVERY steps), with AdamW weight decay WD (against the memorizing seen in G2).
+G2c (2026-11-30): --tactics trains several variants of the tactics models C / E on the same data and P:
+    pair      as G2 / G2b: C(h, a), E(h, a, b) one output for the given move(s)
+    bal       pair, with the rare positive class weighted up in the loss (pos_weight = negatives / positives)
+    map       a map head: C(h) -> 25 logits (one per point; only the played point's entry is trained),
+              E(h, a) -> 25 logits over the answers b, O(h, a) as before
+    map_bal   map with the class weighting
+Tactics checks on the test positions: C picks a capturing point where a capture is available (argmax over the
+empty points), E picks a capturing answer where the opponent can capture after the played a (argmax over the
+empty points).
 """
 import argparse
 import json
@@ -97,29 +106,38 @@ OH = torch.eye(NP)
 
 
 class Models(nn.Module):
-    def __init__(self, d):
+    def __init__(self, d, tactics="pair", pw_c=1.0, pw_e=1.0):
         super().__init__()
-        self.V, self.C, self.O, self.E = mlp(d, 1), mlp(d + NP, 1), mlp(d + NP, NP), mlp(d + 2 * NP, 1)
+        self.map = tactics.startswith("map")
+        self.V, self.O = mlp(d, 1), mlp(d + NP, NP)
+        self.C = mlp(d, NP) if self.map else mlp(d + NP, 1)
+        self.E = mlp(d + NP, NP) if self.map else mlp(d + 2 * NP, 1)
+        self.register_buffer("pw_c", torch.tensor(float(pw_c)))
+        self.register_buffer("pw_e", torch.tensor(float(pw_e)))
 
     def v(self, z):
         return torch.tanh(self.V(z))[:, 0]
 
     def c(self, z, a):
+        if self.map:
+            return self.C(z).gather(1, a[:, None])[:, 0]
         return self.C(torch.cat([z, OH[a]], -1))[:, 0]
 
     def o(self, z, a):
         return self.O(torch.cat([z, OH[a]], -1))
 
     def e(self, z, a, b):
+        if self.map:
+            return self.E(torch.cat([z, OH[a]], -1)).gather(1, b[:, None])[:, 0]
         return self.E(torch.cat([z, OH[a], OH[b]], -1))[:, 0]
 
 
 def losses(Mo, Z, tr, i, j):
     bce = nn.functional.binary_cross_entropy_with_logits
     zi, zj = Z[i], Z[tr["zi_b"][j]]
-    return (((Mo.v(zi) - tr["ret"][i]) ** 2).mean() + bce(Mo.c(zi, tr["a"][i]), tr["cap_a"][i]),
+    return (((Mo.v(zi) - tr["ret"][i]) ** 2).mean() + bce(Mo.c(zi, tr["a"][i]), tr["cap_a"][i], pos_weight=Mo.pw_c),
             nn.functional.cross_entropy(Mo.o(zj, tr["a_b"][j]), tr["b"][j])
-            + bce(Mo.e(zj, tr["a_b"][j], tr["b"][j]), tr["cap_b"][j]))
+            + bce(Mo.e(zj, tr["a_b"][j], tr["b"][j]), tr["cap_b"][j], pos_weight=Mo.pw_e))
 
 
 def fit(Mo, Z, tr, steps, seed, val=None):
@@ -183,6 +201,39 @@ def spearman(x, y):
 
 
 # ------------------------------------------------------------------------------------------------- checks
+@torch.no_grad()
+def check_tactics(Mo, gs, H, mu, sd):
+    """C / E choose a capturing point where one exists (test positions)."""
+    from .tasks.games.capturego import BITS, atari_points
+    Z = torch.from_numpy(((H - mu) / sd).astype(np.float32))
+    hc = nc = he = ne = 0
+    i = 0
+    for g in gs:
+        for t, l in enumerate(g["lab"]):
+            b = l["board"]
+            me = sum(1 << p for p in range(NP) if b[p] == 1)
+            op = sum(1 << p for p in range(NP) if b[p] == 2)
+            emp = [p for p in range(NP) if b[p] == 0]
+            z = Z[i + t:i + t + 1]
+            cap = atari_points(me, op)
+            if cap:
+                cc = Mo.c(z.expand(len(emp), -1), torch.tensor(emp))
+                hc += bool(cap & BITS[emp[int(cc.argmax())]])
+                nc += 1
+            a = int(g["a"][t])
+            res = play(me, op, a)
+            if res is not None and not res[2]:
+                me1, op1, _ = res
+                capb = atari_points(op1, me1)
+                if capb:
+                    emp1 = [p for p in emp if p != a]
+                    ee = Mo.e(z.expand(len(emp1), -1), torch.full((len(emp1),), a), torch.tensor(emp1))
+                    he += bool(capb & BITS[emp1[int(ee.argmax())]])
+                    ne += 1
+        i += len(g["lab"])
+    return {"c_pick": round(hc / max(nc, 1), 4), "n_c": nc, "e_pick": round(he / max(ne, 1), 4), "n_e": ne}
+
+
 @torch.no_grad()
 def check_value(Mo, P, gs, H, mu, sd, n_search=1500):
     Z = torch.from_numpy(((H - mu) / sd).astype(np.float32))
@@ -286,7 +337,7 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed):
 
 # ------------------------------------------------------------------------------------------------- run
 def job(a):
-    seed, n_games, n_play, ckpt_dir, threads, steps, eps, val, players = a
+    seed, n_games, n_play, ckpt_dir, threads, steps, eps, val, players, tactics = a
     cl.EPS = eps
     torch.set_num_threads(threads)
     torch.manual_seed(seed)
@@ -308,19 +359,25 @@ def job(a):
     n_pos = sum(len(g["obs"]) for g in D["train"][:n_tr])
     Z, tr = flat(D["train"][:n_tr], H["train"][:n_pos], mu, sd)
     vset = flat(D["train"][n_tr:], H["train"][n_pos:], mu, sd) if n_val else None
-    Mo = Models(Z.shape[1])
-    best_step = fit(Mo, Z, tr, steps, seed, vset)
-    Mo.eval()
-    res = {"seed": seed, "games": n_games, "steps": steps, "eps": cl.EPS, "val": val, "best_step": best_step,
-           "wd": WD if n_val else 0.0,
-           "train_win": round(float(np.mean([g["ret"] > 0 for g in D["train"]])), 4),
-           "train_loss": round(float(np.mean([g["ret"] < 0 for g in D["train"]])), 4)}
-    for t in ("rand", "mid"):
-        res["value_" + t] = check_value(Mo, P, D[t], H[t], mu, sd)
-    for t, cls in (("rand", CaptureGoNumRand), ("mid", CaptureGoNum)):
-        res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed)
-                            for k in players}
-    return res
+    pc, pe = float(tr["cap_a"].mean()), float(tr["cap_b"].mean())
+    rows = []
+    for tv in tactics:
+        bal = tv.endswith("bal")
+        Mo = Models(Z.shape[1], tv, (1 - pc) / pc if bal else 1.0, (1 - pe) / pe if bal else 1.0)
+        best_step = fit(Mo, Z, tr, steps, seed, vset)
+        Mo.eval()
+        res = {"seed": seed, "tactics": tv, "games": n_games, "steps": steps, "eps": cl.EPS, "val": val,
+               "best_step": best_step, "wd": WD if n_val else 0.0,
+               "train_win": round(float(np.mean([g["ret"] > 0 for g in D["train"]])), 4),
+               "train_loss": round(float(np.mean([g["ret"] < 0 for g in D["train"]])), 4)}
+        for t in ("rand", "mid"):
+            res["value_" + t] = check_value(Mo, P, D[t], H[t], mu, sd)
+            res["tactics_" + t] = check_tactics(Mo, D[t], H[t], mu, sd)
+        pl = players if tv == tactics[0] else [k for k in players if k not in ("random", "wake", "expert")]
+        for t, cls in (("rand", CaptureGoNumRand), ("mid", CaptureGoNum)):
+            res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed) for k in pl}
+        rows.append(res)
+    return rows
 
 
 def main():
@@ -336,16 +393,19 @@ def main():
     ap.add_argument("--eps", nargs="+", type=float, default=[0.4])
     ap.add_argument("--val", type=float, default=0.0)
     ap.add_argument("--players", nargs="+", default=["random", "wake", "look", "look_true", "expert"])
+    ap.add_argument("--tactics", nargs="+", default=["pair"])
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
-    jobs = [(s, a.games, a.play, a.ckpt_dir, a.threads, a.steps, e, a.val, a.players) for e in a.eps for s in a.seeds]
+    jobs = [(s, a.games, a.play, a.ckpt_dir, a.threads, a.steps, e, a.val, a.players, a.tactics)
+            for e in a.eps for s in a.seeds]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(a.workers) as ex:
-        for r in ex.map(job, jobs):
-            with out.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(r) + "\n")
-            print(json.dumps(r), flush=True)
+        for rows in ex.map(job, jobs):
+            for r in rows:
+                with out.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(r) + "\n")
+                print(json.dumps(r), flush=True)
 
 
 if __name__ == "__main__":
