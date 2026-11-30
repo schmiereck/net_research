@@ -6030,23 +6030,72 @@ Bezug. Ein natürliches Gegenstück zu den zurückgehaltenen Lagen: Training geg
 
 **Belege.** `results/capturego.jsonl` (+36 Zeilen `capturego_num*`).
 
-## Laufend / offen
+## 2026-11-30 — G0 Capture-Go: das Brett ist aus dem eingefrorenen Latent linear lesbar (layer_s / hier_s 0,99–1,00, auch gegen einen anderen Gegner); Taktik (Fang, Freiheiten) nur teilweise und kaum mehr als ohne Training, die Freiheiten brechen beim Gegnerwechsel ein
 
-- G0, Capture-Go: Brett im Latent lesbar? (Auftrag Nutzer 2026-11-30). Neu: `netresearch/cg_latent.py`. Eingefroren
-  die 12 Netze aus Job `20261129-223357-cg_num` auf `capturego_num_rand` (6 Netze × Startnetz 0–1); Latent = Eingang
-  der letzten Ausgabe-Schicht. Stellungen aus eigenen Partien (Experte Tiefe 3, mit Wahrscheinlichkeit 0,4 ein
-  zufälliger legaler Zug) gegen den Zufallsgegner (1500 Trainings-, 500 Testpartien, Trennung nach Partie) und gegen
-  den Tiefe-1-Gegner (500 Partien, nur Test). Lineare Leser (Ridge, λ auf einem Fünftel der Trainingspartien):
-  Brett (25 Stellen × leer / eigen / fremd), Freiheiten der schwächsten eigenen / fremden Gruppe (1 / 2 / 3 / ≥ 4 /
-  keine Steine), Fang jetzt möglich, Gegner droht zu fangen; Kontrollen: Pixel und untrainiertes Netz.
-  Vorher gesehen (offengelegt): nur Klassenhäufigkeiten (60 Partien: Fang möglich 21 %, Drohung 4 %, ~5,6 Stellungen
-  je Partie) und die Latent-Größen (mlp 106, cnn 92, gru 71, vit 60, layer_s 552, hier_s 472), keine Leser-Ergebnisse.
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Das Brett ist lesbar: bestes trainiertes Netz ≥ 0,95 mittlere
-  Genauigkeit je Stelle (Testpartien, Zufallsgegner), Mittel der trainierten Netze ≥ 0,90; Pixel ~1,00. (2) „Fang
-  jetzt möglich“ ist aus dem trainierten Latent deutlich besser lesbar als aus Pixeln und untrainiertem Netz
-  (bestes Netz ≥ 0,90 balanciert, mindestens 0,10 über Pixeln); die Freiheiten der schwächsten fremden Gruppe
-  ebenso ≥ 0,10 über Pixeln. (3) Die Drohung (selten, 4 %) ist schlechter lesbar als der Fang (bestes Netz um
-  ≥ 0,05 darunter). (4) Gegen den Tiefe-1-Gegner (nie gesehene Stellungs-Verteilung) fällt das Brett um ≤ 0,05.
+**Frage.** Trägt das Latent eines eingefrorenen Capture-Go-Netzes die Stellung, auf der Weltmodell (G1) und
+Bewertungs-Netz (G2) aufbauen sollen?
+
+**Gemacht.** Commit ffc98a6 (`netresearch/cg_latent.py`), lokal, 6 Prozesse, ~10 min. 8468 Trainings-Stellungen
+(1500 Partien), Test 2840 Stellungen gegen den Zufallsgegner (500 Partien), 3865 gegen den Tiefe-1-Gegner (500
+Partien). Nachträglich (nach dem ersten Lauf, Grund unten): dieselben Leser zusätzlich mit AUC für Fang / Drohung,
+`results/cg_latent_auc.jsonl` (sonst bitgleich). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - G0, Capture-Go: Brett im Latent lesbar? (Auftrag Nutzer 2026-11-30). Neu: `netresearch/cg_latent.py`. Eingefroren
+>   die 12 Netze aus Job `20261129-223357-cg_num` auf `capturego_num_rand` (6 Netze × Startnetz 0–1); Latent = Eingang
+>   der letzten Ausgabe-Schicht. Stellungen aus eigenen Partien (Experte Tiefe 3, mit Wahrscheinlichkeit 0,4 ein
+>   zufälliger legaler Zug) gegen den Zufallsgegner (1500 Trainings-, 500 Testpartien, Trennung nach Partie) und gegen
+>   den Tiefe-1-Gegner (500 Partien, nur Test). Lineare Leser (Ridge, λ auf einem Fünftel der Trainingspartien):
+>   Brett (25 Stellen × leer / eigen / fremd), Freiheiten der schwächsten eigenen / fremden Gruppe (1 / 2 / 3 / ≥ 4 /
+>   keine Steine), Fang jetzt möglich, Gegner droht zu fangen; Kontrollen: Pixel und untrainiertes Netz.
+>   Vorher gesehen (offengelegt): nur Klassenhäufigkeiten (60 Partien: Fang möglich 21 %, Drohung 4 %, ~5,6 Stellungen
+>   je Partie) und die Latent-Größen (mlp 106, cnn 92, gru 71, vit 60, layer_s 552, hier_s 472), keine Leser-Ergebnisse.
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Das Brett ist lesbar: bestes trainiertes Netz ≥ 0,95 mittlere
+>   Genauigkeit je Stelle (Testpartien, Zufallsgegner), Mittel der trainierten Netze ≥ 0,90; Pixel ~1,00. (2) „Fang
+>   jetzt möglich“ ist aus dem trainierten Latent deutlich besser lesbar als aus Pixeln und untrainiertem Netz
+>   (bestes Netz ≥ 0,90 balanciert, mindestens 0,10 über Pixeln); die Freiheiten der schwächsten fremden Gruppe
+>   ebenso ≥ 0,10 über Pixeln. (3) Die Drohung (selten, 4 %) ist schlechter lesbar als der Fang (bestes Netz um
+>   ≥ 0,05 darunter). (4) Gegen den Tiefe-1-Gegner (nie gesehene Stellungs-Verteilung) fällt das Brett um ≤ 0,05.
+
+**Ergebnis.** Lineare Leser, Test Zufallsgegner / Tiefe-1-Gegner (Startnetz 0; Startnetz 1 jeweils ±0,02):
+
+| Quelle | Brett | Freih. eigen | Freih. fremd | Fang (bal.) | Fang AUC | Drohung AUC |
+|---|---|---|---|---|---|---|
+| Pixel | 1,00 / 1,00 | 0,63 / 0,56 | 0,61 / 0,31 | 0,78 / 0,79 | 0,90 / 0,85 | 0,83 / 0,86 |
+| mlp | 0,97 / 0,92 | 0,64 / 0,48 | 0,67 / 0,27 | 0,79 / 0,77 | 0,89 / 0,83 | 0,78 / 0,82 |
+| cnn | 0,94 / 0,87 | 0,66 / 0,52 | 0,70 / 0,34 | 0,84 / 0,83 | 0,93 / 0,89 | 0,81 / 0,81 |
+| gru | 0,94 / 0,88 | 0,62 / 0,50 | 0,64 / 0,26 | 0,79 / 0,77 | 0,88 / 0,82 | 0,79 / 0,84 |
+| vit | 0,85 / 0,77 | 0,62 / 0,50 | 0,64 / 0,27 | 0,79 / 0,74 | 0,89 / 0,80 | 0,81 / 0,77 |
+| layer_s | 1,00 / 0,99 | 0,76 / 0,64 | 0,77 / 0,44 | 0,90 / 0,84 | 0,96 / 0,92 | 0,84 / 0,83 |
+| hier_s | 1,00 / 0,99 | 0,73 / 0,64 | 0,72 / 0,36 | 0,86 / 0,79 | 0,93 / 0,87 | 0,83 / 0,82 |
+| layer_s untrainiert | 1,00 / 1,00 | 0,73 / 0,60 | 0,72 / 0,41 | 0,79 / 0,79 | 0,90 / 0,85 | 0,84 / 0,81 |
+| Mehrheit | 0,77 | 0,32 / 0,17 | 0,33 / 0,14 | 0,50 | 0,50 | 0,50 |
+
+Untrainierte Netze lesen das Brett mit 0,93–1,00 (vit 0,93, sonst 1,00). Mittel der 12 trainierten Netze: Brett
+0,948 / 0,903, Freiheiten fremd 0,69 / 0,32, Fang 0,83 / 0,79. Die Drohung (4 % der Stellungen) liest der
+argmax-Leser bei allen Quellen mit 0,50–0,57 balanciert: Er sagt die seltene Klasse praktisch nie voraus; darum
+nachträglich die AUC.
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: bestes Netz 0,996 (hier_s), Mittel 0,948, Pixel 1,00. (2)
+Getroffen, knapp: Fang bestes Netz 0,900 (layer_s, an der Schwelle), +0,12 über Pixeln; Freiheiten fremd 0,77, +0,16
+über Pixeln. Der Abstand zum untrainierten Netz derselben Bauart ist aber klein (+0,05 Freiheiten, +0,11 Fang).
+(3) Formal getroffen (0,50 gegen 0,90), aber nicht wertbar: Die 0,50 sind eine Schwäche des Lesers. Mit der
+nachträglichen AUC liegt die Drohung tatsächlich unter dem Fang (layer_s 0,84 gegen 0,96). (4) Im Mittel getroffen
+(−0,045), für layer_s / hier_s klar (−0,01); für cnn / gru / vit nicht (−0,06 bis −0,08). Bilanz: 3 von 4 formal,
+davon (3) nicht wertbar, also 2 von 3 wertbaren.
+
+**Schluss.** (a) **Die Stellung trägt:** Für layer_s und hier_s ist das Brett fast fehlerfrei linear lesbar, auch
+in Stellungen eines anderen Gegners. Ein Brett-Leser als Prüfwerkzeug für G1 funktioniert also. (b) **Training
+verdichtet:** Untrainierte Netze (zufällige Merkmale der Pixel) halten das Brett vollständig. Die kleinen
+trainierten Netze (vit, cnn, gru) verlieren einen Teil davon, sie behalten eher, was die Zugwahl braucht. (c)
+**Taktik liegt kaum linear im Latent:** Fang und Freiheiten sind auch im besten Netz nur teilweise linear lesbar.
+Das Training fügt wenig hinzu, und die Freiheiten der fremden Gruppe brechen in den Stellungen des anderen Gegners
+ein (0,77 → 0,44). Für G2 heißt das: Das Bewertungs-Netz muss Taktik selbst nichtlinear aus dem Latent bilden (MLP,
+kein linearer Kopf). Der Gegnerwechsel ist dabei eine echte Lücke, so wie im Plan für G4 gedacht. (d) **Grundnetz
+für G1–G4:** layer_s, Startnetz 0 (Brett 0,995 / 0,985, bester Fang, Score 0,93 auf `capturego_num_rand`).
+
+**Belege.** `results/cg_latent.jsonl` (19 Zeilen), `results/cg_latent_auc.jsonl` (19 Zeilen, zusätzlich AUC).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

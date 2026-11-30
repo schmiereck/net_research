@@ -161,6 +161,13 @@ def majority(kind, ytr, y):
     return float((y == np.bincount(ytr).argmax()).mean())
 
 
+def auc(s, y):
+    """Area under the ROC curve of score s for the rare class 1 (threshold-free; added after the first run)."""
+    r = np.argsort(np.argsort(s)) + 1
+    n1, n0 = (y == 1).sum(), (y == 0).sum()
+    return float((r[y == 1].sum() - n1 * (n1 + 1) / 2) / max(n1 * n0, 1))
+
+
 def readers(H, y, gid, tests):
     """Fit on the training games (lambda on their last fifth), report on the test sets {name: (H, y)}."""
     tr = gid < np.quantile(gid, 0.8)
@@ -176,6 +183,9 @@ def readers(H, y, gid, tests):
             Zt = np.c_[(Ht - mu) / sd, np.ones(len(Ht))]
             out[k][name] = round(score(k, predict(k, Zt, W), yt[k]), 4)
             out[k][name + "_maj"] = round(majority(k, y[k], yt[k]), 4)
+            if k in ("cap", "threat"):
+                o = Zt @ W
+                out[k][name + "_auc"] = round(auc(o[:, 1] - o[:, 0], yt[k]), 4)
     return out
 
 
