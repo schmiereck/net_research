@@ -168,9 +168,34 @@ def latent_loop(out):
     fig.savefig(out / "latent_loop.png", dpi=150)
 
 
+def arm_live(out):
+    """results/robot_live_arm.jsonl: hand above the cube at the end, live in MuJoCo (200 scenes, 10 steps)."""
+    rows = {r["kind"]: r for r in jl("robot_live_arm.jsonl") if not r.get("tag")}
+    items = [("zufällig", "random"), ("Vorausschau 1 Schritt", "look1"), ("Vorausschau 2 Schritte", "look2"),
+             ("Vorausschau 3 Schritte", "look3"), ("waches Netz", "wake"), ("Experte (wahrer Versatz)", "expert")]
+    fig, ax = plt.subplots(figsize=(6.8, 3.2))
+    for sp in ("top", "right", "left"):
+        ax.spines[sp].set_visible(False)
+    ax.tick_params(length=0)
+    ax.xaxis.grid(True, color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    y = np.arange(len(items))[::-1]
+    v = [rows[k]["success_end"] for _, k in items]
+    ax.barh(y, v, 0.6, color=S[0], edgecolor=SURF)
+    for yi, val in zip(y, v):
+        ax.text(val + 0.01, yi, f"{val:.3f}", va="center", fontsize=8, color=INK2)
+    ax.set_yticks(y, [n for n, _ in items])
+    ax.set_xlim(0, 1.12)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0])
+    ax.set_xlabel("Hand am Ende über dem Würfel (< 1,5 cm), 200 frische Szenen")
+    ax.set_title("Arm live in MuJoCo: Planen im Latent", loc="left", fontsize=11, color=INK)
+    fig.tight_layout()
+    fig.savefig(out / "arm_live.png", dpi=150)
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for f in (capturego_ladder, capturego_world, capturego_players, latent_loop):
+    for f in (capturego_ladder, capturego_world, capturego_players, latent_loop, arm_live):
         f(out)
         print("ok", f.__name__)
