@@ -670,19 +670,33 @@ def reach_dir(dxy, stay=0.01):
     return np.where(np.linalg.norm(dxy, axis=-1) < stay, 0, k)
 
 
-def load_reachseq(split):
-    """All parts of the robot export `reachseq` (obs [N, T+1, 3, 16, 16], target [N, T] actions, cells, dist, dxy)."""
+SIDE_MARGIN = 0.015            # R3: the hand counts as on the held (left) side beyond this distance left of the cube
+
+
+def load_reachseq(split, side=None):
+    """All parts of the robot export `reachseq` (obs [N, T+1, 3, 16, 16], target [N, T] actions, cells, dist, dxy).
+    side="right" (PLAN_TRAINER R3): only the sequences in which the hand is never more than SIDE_MARGIN left of the
+    cube (world x; dxy = cube - grasp, so dxy_x <= SIDE_MARGIN in every frame): no experience on the left side."""
     root = data_path(f"reachseq_{split}.npz").parent                     # repository or the workers' share
     parts = sorted(root.glob(f"reachseq_{split}*.npz"))
     ds = [np.load(p) for p in parts]
-    return {k: np.concatenate([d[k] for d in ds]) for k in ("obs", "target", "cells", "dist", "dxy")}
+    d = {k: np.concatenate([x[k] for x in ds]) for k in ("obs", "target", "cells", "dist", "dxy")}
+    if side == "right":
+        keep = (d["dxy"][:, :, 0] <= SIDE_MARGIN).all(1)
+        d = {k: v[keep] for k, v in d.items()}
+    return d
+
+
+def start_side(d):
+    """Per sequence: 'held' if the hand starts left of the cube (dxy_x > 0), else 'seen'."""
+    return np.where(d["dxy"][:, 0, 0] > 0, "held", "seen")
 
 
 class RobotReachDir(SupervisedTask):
     """Arm sequences (export reachseq): the gaze rests on the red cube, the hand somewhere near it; every frame of
     every sequence -> the expert direction of the next 1.5 cm step (9 classes: stay, 8 directions). The wake net of
     Phase F at the arm (PLAN_TRAINER R0)."""
-    name = "robot_reachdir"
+    name, SIDE = "robot_reachdir", None
 
     def __init__(self):
         self.spec = TaskSpec(self.name, "robot", "supervised", "class", REACH_DIRS, seq_len=1, chance=1 / REACH_DIRS,
@@ -691,9 +705,15 @@ class RobotReachDir(SupervisedTask):
 
     def sample(self, batch, rng, split="train"):
         if split not in self._data:
-            d = load_reachseq(split)
+            d = load_reachseq(split, self.SIDE if split == "train" else None)
             self._data[split] = (d["obs"].reshape(-1, *d["obs"].shape[2:]), reach_dir(d["dxy"]).reshape(-1))
         obs, tgt = self._data[split]
         i = rng.integers(0, len(obs), size=batch)
         return {"obs": (obs[i].astype(np.float32) / 255.0)[None], "target": tgt[i][None],
                 "mask": np.ones((1, batch), np.float32)}
+
+
+class RobotReachDirSide(RobotReachDir):
+    """R3: as robot_reachdir, but trained only on sequences with the hand never clearly left of the cube; tested on
+    all sequences (the score mixes both sides; arm_plan.py check splits them)."""
+    name, SIDE = "robot_reachdir_side", "right"

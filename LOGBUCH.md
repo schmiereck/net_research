@@ -6474,5 +6474,19 @@ anderen, wo das wache Netz nichts gelernt hat.
 
 ## Laufend / offen
 
+- R3, Phase F am Arm: Erfahrung nur von einer Seite (Auftrag Nutzer 2026-11-30). Training nur auf den Folgen, in
+  denen die Hand nie mehr als 1,5 cm links vom Würfel ist (Welt-x; 10 300 von 20 000 Folgen; die Richtungen nach
+  rechts kommen dort fast nur als Zufallszüge vor: in einer Stichprobe 57 von 4096 Bildern). Neu: Aufgabe
+  `robot_reachdir_side` (Training gefiltert, Test alle), `arm_plan.py --side right` (P, S, V nur aus den gefilterten
+  Folgen; Prüfung getrennt nach Startseite: `seen` = Hand startet rechts, `held` = links), Live-Skript mit
+  `--side-balance` (je 100 Szenen pro Startseite, Saat 77000). Lauf: Worker `robot_reachdir_side` (layer_s, cnn,
+  vit, Startnetze 0–1, 6000 Updates); dann P, S, V auf layer_s Startnetz 0; Offline-Prüfung; live random, expert,
+  wake, look1–3. Vorher gesehen: Klassenhäufigkeiten der gefilterten Daten (oben), sonst nichts.
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline: Das wache Netz bringt die Hand auf der zurückgehaltenen
+  Seite in ≤ 0,50 der fernen Bilder näher, auf der gesehenen in ≥ 0,95. (2) Offline: `look3` liegt auf der
+  zurückgehaltenen Seite um ≥ 0,20 über dem wachen Netz (P kennt die Wirkung der Schritte nach rechts aus den
+  Zufallszügen). (3) Live, zurückgehaltene Seite: wach ≤ 0,50 am Ende über dem Würfel, `look3` ≥ wach + 0,20.
+  (4) Live, gesehene Seite: wach und `look3` je ≥ 0,90.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

@@ -17,6 +17,9 @@ Offline check (no simulator): on the test frames, does the chosen action bring t
 and the nominal step (1.5 cm in direction a; the kinematic step of the robot is close to it)?
     closer    far frames (>= 1.5 cm): new distance < old - 0.5 cm
     hold      near frames (< 1.5 cm): new distance < 1.5 cm
+R3 (--side right): wake net from robot_reachdir_side, and P, S, V only from the training sequences with the hand never
+clearly left of the cube (tasks/robot.py load_reachseq side); the check is split by the start side of the test
+sequence (seen: hand starts right of the cube, held: left). Output arm_plan_side_s<seed>.pt.
 The real test is live in MuJoCo (rdf_thalamus_sml/src/pc_cvnn/netresearch_live_arm.py via scripts/policy_server.py).
 """
 import argparse
@@ -86,8 +89,9 @@ def fit_heads(Z, S_y, V_y, val, seed):
 def fit(a):
     from .train import load_checkpoint
     torch.set_num_threads(a.threads)
-    tr = load_reachseq("train")
-    m = load_checkpoint("layer_s", "robot_reachdir", 0, path=a.ckpt)
+    tr = load_reachseq("train", a.side)
+    task = "robot_reachdir_side" if a.side else "robot_reachdir"
+    m = load_checkpoint("layer_s", task, 0, path=a.ckpt)
     H, _ = al.prepare(m, tr)
     mu, sd = H.reshape(-1, H.shape[-1]).mean(0), H.reshape(-1, H.shape[-1]).std(0) + 1e-6
     Z = (H - mu) / sd
@@ -96,9 +100,9 @@ def fit(a):
     val = np.repeat(np.arange(len(Z)) >= 0.9 * len(Z), Z.shape[1])
     S, V, best = fit_heads(Z.reshape(-1, Z.shape[-1]), near.reshape(-1).astype(np.float32),
                            mc_value(near).reshape(-1), val, a.seed)
-    out = CK / f"arm_plan_s{a.seed}.pt"
+    out = CK / f"arm_plan{'_side' if a.side else ''}_s{a.seed}.pt"
     out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"ckpt": str(a.ckpt), "mu": mu, "sd": sd, "P": P.state_dict(), "S": S.state_dict(),
+    torch.save({"ckpt": str(a.ckpt), "task": task, "side": a.side, "n_seq": int(len(Z)), "mu": mu, "sd": sd, "P": P.state_dict(), "S": S.state_dict(),
                 "V": V.state_dict(), "d": Z.shape[-1], "best_step": best, "seed": a.seed}, out)
     print("saved", out, "best step", best, flush=True)
 
@@ -107,7 +111,7 @@ class Planner:
     def __init__(self, path):
         from .train import load_checkpoint
         ck = torch.load(path, map_location="cpu", weights_only=False)
-        self.net = load_checkpoint("layer_s", "robot_reachdir", 0, path=ck["ckpt"]).eval()
+        self.net = load_checkpoint("layer_s", ck.get("task", "robot_reachdir"), 0, path=ck["ckpt"]).eval()
         self.mu, self.sd = ck["mu"], ck["sd"]
         self.P = al.Pred(ck["d"])
         self.P.load_state_dict(ck["P"])
@@ -146,15 +150,20 @@ class Planner:
 
 def check(a):
     torch.set_num_threads(a.threads)
+    from .tasks.robot import start_side
     te = load_reachseq("test")
-    pl = Planner(CK / f"arm_plan_s{a.seed}.pt")
+    pl = Planner(CK / f"arm_plan{'_side' if a.side else ''}_s{a.seed}.pt")
     rng = np.random.default_rng(0)
     frames = te["obs"].reshape(-1, *te["obs"].shape[2:])
     dxy = te["dxy"].reshape(-1, 2)
+    side = np.repeat(start_side(te), te["obs"].shape[1])
     idx = rng.choice(len(frames), min(a.n, len(frames)), replace=False)
-    frames, dxy = frames[idx], dxy[idx]
+    frames, dxy, side = frames[idx], dxy[idx], side[idx]
     dist = np.linalg.norm(dxy, axis=-1)
-    row = {"seed": a.seed, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
+    row = {"seed": a.seed, "side": a.side, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
+    groups = {"all": np.ones(len(idx), bool)}
+    if a.side:
+        groups.update(seen=side == "seen", held=side == "held")
     for kind in ["random", "expert", "wake", "look1", "look2", "look3"]:
         if kind == "expert":
             act = reach_dir(dxy)
@@ -162,9 +171,12 @@ def check(a):
             act = np.concatenate([pl.act(frames[i:i + 256], kind, rng) for i in range(0, len(frames), 256)])
         new = np.linalg.norm(dxy - STEP * DIRS[act], axis=-1)
         far = dist >= NEAR
-        row[kind] = {"closer": round(float((new[far] < dist[far] - 0.005).mean()), 4),
-                     "hold": round(float((new[~far] < NEAR).mean()), 4),
-                     "agree_expert": round(float((act == reach_dir(dxy)).mean()), 4)}
+        row[kind] = {}
+        for gname, gm in groups.items():
+            f, n_ = far & gm, ~far & gm
+            row[kind][gname] = {"closer": round(float((new[f] < dist[f] - 0.005).mean()), 4),
+                                "hold": round(float((new[n_] < NEAR).mean()), 4),
+                                "agree_expert": round(float((act[gm] == reach_dir(dxy[gm])).mean()), 4)}
         print(kind, row[kind], flush=True)
     with OUT.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row) + "\n")
@@ -177,6 +189,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--n", type=int, default=6000)
+    ap.add_argument("--side", default=None, choices=[None, "right"])
     a = ap.parse_args()
     {"fit": fit, "check": check}[a.cmd](a)
 
