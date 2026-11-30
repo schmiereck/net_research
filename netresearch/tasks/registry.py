@@ -16,7 +16,7 @@ from .patterns import BitSeq, Count, Cycle, CycleMem, NumSeq
 from .robot import (RobotFind, RobotFindColor, RobotFindImage, RobotFindShape, RobotFindShapeF32,
                     RobotFindShapeParts, RobotFindShapePartsF32, RobotGaze, RobotShapeAt, RobotShapeAtF32, IN_TASKS,
                     RobotLoopBlindF32, RobotLoopCueF32, RobotLoopF32, RobotLoopThreeF32, RobotLoopTwoF32,
-                    RobotLook, RobotLookMem, RobotReach, RobotReachBig, RobotReachParts,
+                    RobotLook, RobotLookMem, RobotReach, RobotReachBig, RobotReachDir, RobotReachParts,
                     RobotReachPartsBig, RobotShape, RobotShapeEdge, RobotShapeEdgeBig,
                     RobotShapeEdgeF32, RobotShapeEdgeF32Big, RobotShapeF32, RobotShapeZ2, RobotShapeZ4)
 from .servo import STEP_SIGMA, Servo, bits_variant, pop_variant
@@ -82,6 +82,7 @@ TASKS = {
     "robot_shape_edge_f32_big": RobotShapeEdgeF32Big,
     "robot_look": RobotLook,
     "robot_lookmem": RobotLookMem,
+    "robot_reachdir": RobotReachDir,
     "shapes": Shapes,
     "digits": Digits,
     "charnext": CharNext,

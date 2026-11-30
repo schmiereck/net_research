@@ -658,3 +658,42 @@ class RobotFindShapePartsF32(RobotFindShapeParts):
         b = super().make(d, i, k, view)
         b["obs"] = (_fine(d)[i].astype(np.float32) / 255.0)[None]
         return b
+
+
+# ------------------------------------------------------------------------------------------------- arm sequences
+REACH_DIRS = 9                  # 0 = stay, 1..8 = 1.5 cm towards k * 45 degrees (world x, y) - robot export reachseq
+
+
+def reach_dir(dxy, stay=0.01):
+    """Expert direction for a cube - grasp offset dxy [..., 2] (m): 0 below `stay`, else the nearest of 8 directions."""
+    k = 1 + np.round(np.arctan2(dxy[..., 1], dxy[..., 0]) / (np.pi / 4)).astype(np.int64) % 8
+    return np.where(np.linalg.norm(dxy, axis=-1) < stay, 0, k)
+
+
+def load_reachseq(split):
+    """All parts of the robot export `reachseq` (obs [N, T+1, 3, 16, 16], target [N, T] actions, cells, dist, dxy)."""
+    root = data_path(f"reachseq_{split}.npz").parent                     # repository or the workers' share
+    parts = sorted(root.glob(f"reachseq_{split}*.npz"))
+    ds = [np.load(p) for p in parts]
+    return {k: np.concatenate([d[k] for d in ds]) for k in ("obs", "target", "cells", "dist", "dxy")}
+
+
+class RobotReachDir(SupervisedTask):
+    """Arm sequences (export reachseq): the gaze rests on the red cube, the hand somewhere near it; every frame of
+    every sequence -> the expert direction of the next 1.5 cm step (9 classes: stay, 8 directions). The wake net of
+    Phase F at the arm (PLAN_TRAINER R0)."""
+    name = "robot_reachdir"
+
+    def __init__(self):
+        self.spec = TaskSpec(self.name, "robot", "supervised", "class", REACH_DIRS, seq_len=1, chance=1 / REACH_DIRS,
+                             description="arm sequence frame (gaze on the cube) -> direction of the hand's next step")
+        self._data = {}
+
+    def sample(self, batch, rng, split="train"):
+        if split not in self._data:
+            d = load_reachseq(split)
+            self._data[split] = (d["obs"].reshape(-1, *d["obs"].shape[2:]), reach_dir(d["dxy"]).reshape(-1))
+        obs, tgt = self._data[split]
+        i = rng.integers(0, len(obs), size=batch)
+        return {"obs": (obs[i].astype(np.float32) / 255.0)[None], "target": tgt[i][None],
+                "mask": np.ones((1, batch), np.float32)}

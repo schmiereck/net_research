@@ -1805,6 +1805,26 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     Reihenfolge: G0 → G1 → G2 → G3 → G4, jeweils nur weiter, wenn der Baustein davor trägt. G0–G2 lokal in Minuten
     bis Stunden; G4 mit mehreren Partie-Zahlen und Startnetzen auf dem Worker. Danach, im selben Setting
     (vorgemerkt): Meta-Training der Wach-Regel auf mehr Aufgaben und eine gegen Störungen robuste Wahrnehmung.
+  - **Plan Phase F am Arm: Hand zum Würfel mit Weltmodell und Bewertung im Latent (2026-11-30, Auftrag Nutzer:
+    „Richtung Arm weitermachen“, grob kompatibel zu `rdf_thalamus_sml`, ohne sich dadurch einzuschränken).** Die
+    Capture-Go-Lehren (G0–G2c) an der offenen Roboter-Aufgabe „Hand zum Würfel“ prüfen. G2d entfällt.
+    Daten: `reachseq` aus `rdf_thalamus_sml/src/pc_cvnn/export_netresearch.py` (MuJoCo, kinematisch). Der Blick
+    ruht auf dem roten Würfel (wie nach dem Zentrieren durch `robot_gaze`), der Greifpunkt startet 4–10 cm daneben in
+    5 cm Höhe und macht 8 Schritte in der Tischebene: Aktion 0 = bleiben, 1–8 = 1,5 cm in Richtung k · 45°.
+    Politik der Daten: halb zufällig, halb Richtung Würfel. Je Schritt Fovea-Bild, Zelle der Hand, Abstand in der
+    Tischebene. Ziel „Hand über dem Würfel“ = Abstand < 1,5 cm. Die Aktionen sind kartesische Schritte, die der
+    Roboter mit seiner kinematischen Führung (`reach_kinematic`) ausführt; live prüfbar wie Stufe 2b.
+    - **R0, waches Netz und Latent.** Ein Netz lernt aus den Folgen die Richtung zum Würfel (Nachahmung der
+      Experten-Richtung, Symbol-Slots), eingefroren. Prüfung wie G0: Zelle der Hand und Abstand linear aus h lesbar?
+    - **R1, Weltmodell P(h, a) → h'**, aus den Übergängen ohne Beschriftung, mit Abrollen (Lehre G1). Prüfung: der
+      eingefrorene Hand-Leser auf dem vorhergesagten Latent nach 1–4 Schritten.
+    - **R2, Bewertung und Vorausschau.** Erfolgs-Modell (Hand über dem Würfel nach dem Schritt) mit Karten-Kopf
+      (eine Ausgabe je Aktion, Lehre G2c) und unverzerrten Wahrscheinlichkeiten; V(h) aus den Ergebnissen der Folgen.
+      Spieler: wach gegen Vorausschau im Latent (1–3 Schritte über P), offline auf Test-Szenen mit dem Simulator
+      als Umgebung (oder Zelle-genaue Ersatz-Umgebung), dann live.
+    - **R3, die Leitfrage.** Zurückgehaltene Lagen: Training nur mit Startpunkten auf einer Seite des Würfels, Test
+      von der anderen. Trägt die Vorausschau im Latent (und Träume im Schlaf) dorthin, wo das wache Netz keine
+      Erfahrung hat?
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen

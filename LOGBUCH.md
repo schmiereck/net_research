@@ -6339,5 +6339,18 @@ Regel-Modell ersetzen (C, E, O), um den Engpass zu finden; dazu die Masse, die O
 
 ## Laufend / offen
 
+- R0, Phase F am Arm: waches Netz und Latent (Auftrag Nutzer 2026-11-30, Plan in PLAN_TRAINER). Neu: Export-Aufgabe
+  `reachseq` im Roboter-Projekt (Commit ff3c04b dort; 20 000 / 4000 Folgen à 8 Schritte), Aufgabe
+  `robot_reachdir` (jedes Bild → Experten-Richtung des nächsten Schritts, 9 Klassen), `netresearch/arm_latent.py`
+  (Leser wie G0, Weltmodell wie G1). Lauf: Worker, `robot_reachdir` mit layer_s, hier_s, cnn, vit, mlp, Startnetze
+  0–1, 6000 Updates; danach lineare Leser auf dem eingefrorenen layer_s (Startnetz 0): Zelle der Hand, Hand über
+  dem Würfel (< 1,5 cm), Richtung, Abstand; Kontrollen Pixel und untrainiertes Netz.
+  Vorher gesehen (offengelegt): 50 Probe-Folgen (Hand in 96 % der Bilder im Blickfeld, am Ende 38 % unter 1,5 cm,
+  ein Schritt bewegt die Hand um 0–3 Zellen; der Würfel liegt immer in Zelle 7 / 7).
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Die Richtung ist lernbar: layer_s und cnn ≥ 0,80 Genauigkeit im Test
+  (Zufall 0,11), mlp darunter. (2) Die Zelle der Hand ist aus dem layer_s-Latent linear lesbar: höchstens eine Zelle
+  daneben in ≥ 0,80 der Bilder, mindestens 0,10 besser als aus den Pixeln. (3) „Hand über dem Würfel“ ist linear
+  lesbar mit ≥ 0,90.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
