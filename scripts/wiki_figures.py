@@ -193,9 +193,30 @@ def arm_live(out):
     fig.savefig(out / "arm_live.png", dpi=150)
 
 
+def arm_heldout(out):
+    """results/robot_live_arm.jsonl: never-practised side (hand starts left of the cube), R3 - R3d, live."""
+    rows = {(r.get("tag"), r["kind"]): r for r in jl("robot_live_arm.jsonl")}
+    tags = [("r3_side", "R3\nalles einseitig"), ("r3b_broad", "R3b\nWahrnehmung breit"),
+            ("r3c_babble", "R3c\n+ Bewegung breit,\nWert aus Träumen"), ("r3d_babble_s", "R3d\n+ Erfolg breit")]
+    wake = [rows[(t, "wake")]["held"]["success_end"] for t, _ in tags]
+    look = [rows[(t, "look3")]["held"]["success_end"] for t, _ in tags]
+    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    style(ax)
+    grouped(ax, [n for _, n in tags], ["waches Netz (nur rechts geübt)", "Vorausschau 3 Schritte im Latent"],
+            [wake, look], S[:2])
+    ax.set_ylim(0, 1.25)
+    ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.set_ylabel("am Ende über dem Würfel")
+    ax.set_title("Nie geübte Seite (Hand startet links), live in MuJoCo", loc="left", fontsize=11, color=INK)
+    ax.legend(frameon=False, loc="upper left", ncol=2, fontsize=8)
+    ax.tick_params(axis="x", labelsize=8)
+    fig.tight_layout()
+    fig.savefig(out / "arm_heldout.png", dpi=150)
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for f in (capturego_ladder, capturego_world, capturego_players, latent_loop, arm_live):
+    for f in (capturego_ladder, capturego_world, capturego_players, latent_loop, arm_live, arm_heldout):
         f(out)
         print("ok", f.__name__)
