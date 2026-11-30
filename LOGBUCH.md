@@ -6472,21 +6472,63 @@ anderen, wo das wache Netz nichts gelernt hat.
 **Belege.** `results/arm_plan.jsonl` (1 Zeile), `results/robot_live_arm.jsonl` (6 Zeilen); Live-Skript
 `rdf_thalamus_sml/src/pc_cvnn/netresearch_live_arm.py`.
 
-## Laufend / offen
+## 2026-11-30 — R3 Arm, Erfahrung nur von einer Seite: auf der nie erlebten Seite scheitern alle gelernten Spieler etwa zur Hälfte (live wach 0,43, Vorausschau 0,50–0,52), die Vorausschau trägt nicht dorthin; schon das Latent des einseitig trainierten Netzes trägt die Hand dort schlechter
 
-- R3, Phase F am Arm: Erfahrung nur von einer Seite (Auftrag Nutzer 2026-11-30). Training nur auf den Folgen, in
-  denen die Hand nie mehr als 1,5 cm links vom Würfel ist (Welt-x; 10 300 von 20 000 Folgen; die Richtungen nach
-  rechts kommen dort fast nur als Zufallszüge vor: in einer Stichprobe 57 von 4096 Bildern). Neu: Aufgabe
-  `robot_reachdir_side` (Training gefiltert, Test alle), `arm_plan.py --side right` (P, S, V nur aus den gefilterten
-  Folgen; Prüfung getrennt nach Startseite: `seen` = Hand startet rechts, `held` = links), Live-Skript mit
-  `--side-balance` (je 100 Szenen pro Startseite, Saat 77000). Lauf: Worker `robot_reachdir_side` (layer_s, cnn,
-  vit, Startnetze 0–1, 6000 Updates); dann P, S, V auf layer_s Startnetz 0; Offline-Prüfung; live random, expert,
-  wake, look1–3. Vorher gesehen: Klassenhäufigkeiten der gefilterten Daten (oben), sonst nichts.
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline: Das wache Netz bringt die Hand auf der zurückgehaltenen
-  Seite in ≤ 0,50 der fernen Bilder näher, auf der gesehenen in ≥ 0,95. (2) Offline: `look3` liegt auf der
-  zurückgehaltenen Seite um ≥ 0,20 über dem wachen Netz (P kennt die Wirkung der Schritte nach rechts aus den
-  Zufallszügen). (3) Live, zurückgehaltene Seite: wach ≤ 0,50 am Ende über dem Würfel, `look3` ≥ wach + 0,20.
-  (4) Live, gesehene Seite: wach und `look3` je ≥ 0,90.
+**Frage.** Trägt die Vorausschau im Latent (Weltmodell, Erfolgs- und Wert-Kopf) dorthin, wo das wache Netz keine
+Erfahrung hat: Hand startet links vom Würfel, gelernt nur mit der Hand rechts davon?
+
+**Gemacht.** Commit d91604b; Job `20261130-222308-r3_reachdir_side` (Worker, 3 min); P, S, V lokal (S / V bester
+Validierungs-Schritt 500 von 6000); Offline-Prüfung; live 100 + 100 Szenen. Danach, nachträglich (nach dem Ergebnis):
+lineare Leser auf beiden Seiten gelernt, auf dem Latent des einseitigen und des vollen Netzes (Skript im
+Notizbereich). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - R3, Phase F am Arm: Erfahrung nur von einer Seite (Auftrag Nutzer 2026-11-30). Training nur auf den Folgen, in
+>   denen die Hand nie mehr als 1,5 cm links vom Würfel ist (Welt-x; 10 300 von 20 000 Folgen; die Richtungen nach
+>   rechts kommen dort fast nur als Zufallszüge vor: in einer Stichprobe 57 von 4096 Bildern). Neu: Aufgabe
+>   `robot_reachdir_side` (Training gefiltert, Test alle), `arm_plan.py --side right` (P, S, V nur aus den gefilterten
+>   Folgen; Prüfung getrennt nach Startseite: `seen` = Hand startet rechts, `held` = links), Live-Skript mit
+>   `--side-balance` (je 100 Szenen pro Startseite, Saat 77000). Lauf: Worker `robot_reachdir_side` (layer_s, cnn,
+>   vit, Startnetze 0–1, 6000 Updates); dann P, S, V auf layer_s Startnetz 0; Offline-Prüfung; live random, expert,
+>   wake, look1–3. Vorher gesehen: Klassenhäufigkeiten der gefilterten Daten (oben), sonst nichts.
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline: Das wache Netz bringt die Hand auf der zurückgehaltenen
+>   Seite in ≤ 0,50 der fernen Bilder näher, auf der gesehenen in ≥ 0,95. (2) Offline: `look3` liegt auf der
+>   zurückgehaltenen Seite um ≥ 0,20 über dem wachen Netz (P kennt die Wirkung der Schritte nach rechts aus den
+>   Zufallszügen). (3) Live, zurückgehaltene Seite: wach ≤ 0,50 am Ende über dem Würfel, `look3` ≥ wach + 0,20.
+>   (4) Live, gesehene Seite: wach und `look3` je ≥ 0,90.
+
+**Ergebnis.** `robot_reachdir_side` (Test beide Seiten gemischt): layer_s 0,70, cnn 0,74, vit 0,68–0,70 (voll
+trainiert 0,90–0,94).
+
+| Spieler | offline `closer` gesehen / zurückgehalten | live am Ende über dem Würfel gesehen / zurückgehalten | Abstand am Ende (zurückgehalten) |
+|---|---|---|---|
+| random | 0,29 / 0,28 | 0,01 / 0,02 | 7,7 cm |
+| wach | 0,997 / 0,68 | 0,99 / 0,43 | 5,8 cm |
+| `look1` | 0,92 / 0,65 | 0,87 / 0,52 | 4,1 cm |
+| `look2` | 0,96 / 0,67 | 0,95 / 0,52 | 4,2 cm |
+| `look3` | 0,98 / 0,67 | 0,90 / 0,50 | 4,4 cm |
+| Experte | 1,00 / 1,00 | 0,99 / 1,00 | 0,5 cm |
+
+Nachträglich, lineare Leser auf Bildern beider Seiten gelernt, Test auf Bildern mit der Hand links vom Würfel:
+einseitiges Netz Zelle ±1 0,60, Richtung 0,81, Abstand R² 0,65; voll trainiertes Netz 0,78 / 0,92 / 0,77 (auf der
+rechten Seite beide 0,87–0,88 / 0,88 / 0,86).
+
+**Vergleich mit der Vorhersage.** (1) Nicht getroffen: wach offline zurückgehalten 0,68 statt ≤ 0,50 (gesehen 0,997
+trifft). (2) Nicht getroffen: `look3` 0,67, nicht über wach. (3) Halb, als nicht getroffen gezählt: wach live 0,43
+≤ 0,50 trifft, `look3` aber nur +0,07 statt +0,20. (4) Getroffen: wach 0,99, `look3` 0,90. Bilanz: 1 von 4.
+
+**Schluss.** (a) **Auf der nie erlebten Seite trägt die Vorausschau nicht weiter als das wache Netz:** Live etwa die
+Hälfte erreicht, mit einem kleinen, bei 100 Szenen nicht gesicherten Vorsprung der Vorausschau (0,50–0,52 gegen
+0,43). (b) **Ein Teil liegt schon in der Wahrnehmung:** Das einseitig trainierte Netz trägt die Hand links vom Würfel
+deutlich schlechter im Latent als das voll trainierte (Zelle ±1 0,60 gegen 0,78). P, S und V lernen dort zudem
+nichts. (c) **Unterschied zur Blick-Studie:** Dort war die Wahrnehmung breit gelernt und nur die Kalibrierung
+zurückgehalten; Träume trugen die Kalibrierung dann in die nie gesehene Hälfte. Hier fehlt beides zugleich. (d)
+Nächster Schritt R3b, um das zu trennen: Wahrnehmung breit (Latent des voll trainierten Netzes eingefroren), aber
+Handlungs-Erfahrung (wacher Kopf, P, S, V) nur von einer Seite.
+
+**Belege.** `results/robot_reachdir.jsonl` (+6 Zeilen `robot_reachdir_side`), `results/arm_plan.jsonl` (+1 Zeile),
+`results/robot_live_arm.jsonl` (6 Zeilen, Tag `r3_side`).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
