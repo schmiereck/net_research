@@ -6151,26 +6151,79 @@ kostet wenig (≤ 0,03 bei k = 4 mit `unroll`). Für G2–G4 also P = `unroll`.
 
 **Belege.** `results/cg_world.jsonl` (4 Zeilen).
 
-## Laufend / offen
+## 2026-11-30 — G2 Capture-Go: das Bewertungs-Netz aus Partie-Ergebnissen trägt nicht (AUC Sieg 0,55, Vorausschau-Spieler Rendite ~0 gegen 0,90 des wachen Netzes); Ursache: Auswendiglernen und verrauschte Ziele, nicht das Weltmodell
 
-- G2, Capture-Go: Bewertungs-Netz nur aus Ergebnissen (Auftrag Nutzer 2026-11-30). Neu: `netresearch/cg_value.py`.
-  Grundnetz layer_s Startnetz 0, eingefroren. Aus 6000 echten Partien (gemischte eigene Politik wie G0, Zufallsgegner;
-  Siege ~0,8) lernt das System im Latent, nur aus Beobachtetem: V(h) → Ergebnis der Partie (Monte Carlo), P (G1,
-  abgerollt), C(h, a) → eigener Zug fängt, O(h, a) → Antwort des Gegners, E(h, a, b) → Antwort fängt. Keine
-  Experten-Beschriftung, keine Suche in den Modellen. Prüfungen auf zurückgehaltenen Partien: (i) V gegen das
-  Ergebnis (AUC Sieg) und gegen den Wert der Alpha-Beta-Suche Tiefe 3 (Spearman, 1500 Stellungen); (ii) V auf dem
-  VORHERGESAGTEN Latent P(h, a, b) gegen V auf dem echten nächsten Latent (Pearson); (iii) Spieler, je 300 Partien
-  gegen Zufalls- und Tiefe-1-Gegner: `wake` (eingefrorenes Netz, argmax über legale Stellen), `look` (eine Runde
-  Vorausschau im Latent: Q(a) = C + (1 − C) Σ_b O(b) [−E + (1 − E) V(P(h, a, b))]), `look_true` (dasselbe mit V auf
-  dem echten nächsten Latent), dazu zufällig und Experte. Seeds 0–1.
-  Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien, 30 Lernschritten, 4 Partien je Spieler (alle Werte
-  um den Zufall, nicht aussagekräftig).
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) V trägt: AUC Sieg ≥ 0,80 und Spearman mit dem Suchwert ≥ 0,5
-  (Zufallsgegner, Mittel der Seeds). (2) V liest vorhergesagte Latents fast wie echte: Pearson ≥ 0,9, AUC Sieg auf
-  dem vorhergesagten Latent höchstens 0,03 unter dem auf dem echten. (3) Als Spieler gegen den Zufallsgegner
-  erreicht `look` eine mittlere Rendite ≥ 0,6, aber unter `wake`; `look_true` ist höchstens 0,10 besser als `look`.
-  (4) Gegen den Tiefe-1-Gegner fällt `look` um ≥ 0,2 hinter `wake` zurück (V kennt nur Partien gegen den
-  Zufallsgegner).
+**Frage.** Lernt ein Bewertungs-Netz V(h) nur aus Ergebnissen echter Partien eine brauchbare Bewertung, und trägt
+eine Runde Vorausschau im Latent damit als Spieler?
+
+**Gemacht.** Commit 53c5bcb (`netresearch/cg_value.py`), lokal, 2 Prozesse, ~30 min; 6000 Trainingspartien,
+Test 1000 gegen den Zufallsgegner, 1000 gegen den Tiefe-1-Gegner. Danach eine Diagnose der Teilmodelle (3000
+Trainingspartien, Seed 0, Skript im Notizbereich, nicht im Repo). Vorhersage vor dem Lauf (wörtlich aus „Laufend /
+offen“):
+
+> - G2, Capture-Go: Bewertungs-Netz nur aus Ergebnissen (Auftrag Nutzer 2026-11-30). Neu: `netresearch/cg_value.py`.
+>   Grundnetz layer_s Startnetz 0, eingefroren. Aus 6000 echten Partien (gemischte eigene Politik wie G0, Zufallsgegner;
+>   Siege ~0,8) lernt das System im Latent, nur aus Beobachtetem: V(h) → Ergebnis der Partie (Monte Carlo), P (G1,
+>   abgerollt), C(h, a) → eigener Zug fängt, O(h, a) → Antwort des Gegners, E(h, a, b) → Antwort fängt. Keine
+>   Experten-Beschriftung, keine Suche in den Modellen. Prüfungen auf zurückgehaltenen Partien: (i) V gegen das
+>   Ergebnis (AUC Sieg) und gegen den Wert der Alpha-Beta-Suche Tiefe 3 (Spearman, 1500 Stellungen); (ii) V auf dem
+>   VORHERGESAGTEN Latent P(h, a, b) gegen V auf dem echten nächsten Latent (Pearson); (iii) Spieler, je 300 Partien
+>   gegen Zufalls- und Tiefe-1-Gegner: `wake` (eingefrorenes Netz, argmax über legale Stellen), `look` (eine Runde
+>   Vorausschau im Latent: Q(a) = C + (1 − C) Σ_b O(b) [−E + (1 − E) V(P(h, a, b))]), `look_true` (dasselbe mit V auf
+>   dem echten nächsten Latent), dazu zufällig und Experte. Seeds 0–1.
+>   Vorher gesehen (offengelegt): ein Rauchtest mit 120 Partien, 30 Lernschritten, 4 Partien je Spieler (alle Werte
+>   um den Zufall, nicht aussagekräftig).
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) V trägt: AUC Sieg ≥ 0,80 und Spearman mit dem Suchwert ≥ 0,5
+>   (Zufallsgegner, Mittel der Seeds). (2) V liest vorhergesagte Latents fast wie echte: Pearson ≥ 0,9, AUC Sieg auf
+>   dem vorhergesagten Latent höchstens 0,03 unter dem auf dem echten. (3) Als Spieler gegen den Zufallsgegner
+>   erreicht `look` eine mittlere Rendite ≥ 0,6, aber unter `wake`; `look_true` ist höchstens 0,10 besser als `look`.
+>   (4) Gegen den Tiefe-1-Gegner fällt `look` um ≥ 0,2 hinter `wake` zurück (V kennt nur Partien gegen den
+>   Zufallsgegner).
+
+**Ergebnis.** Mittel der Seeds 0–1 (Seeds um ≤ 0,02 verschieden):
+
+| | Zufallsgegner | Tiefe-1-Gegner |
+|---|---|---|
+| V: AUC Sieg | 0,55 | 0,56 |
+| V: Spearman mit dem Suchwert | 0,44 | 0,13 |
+| Suchwert: AUC Sieg (Bezug) | 0,60 | 0,74 |
+| V(vorhergesagt) gegen V(echt): Pearson | 0,45 | 0,48 |
+| AUC Sieg auf vorhergesagtem / echtem Latent | 0,57 / 0,56 | 0,56 / 0,56 |
+
+Spieler, mittlere Rendite (Sieg / Niederlage):
+
+| | Zufallsgegner | Tiefe-1-Gegner |
+|---|---|---|
+| zufällig | −0,72 | −0,96 |
+| `wake` | 0,90 (0,95 / 0,05) | −0,02 (0,49 / 0,51) |
+| `look` | −0,02 (0,49 / 0,51) | −0,80 |
+| `look_true` | −0,06 | −0,80 |
+| Experte | 1,00 | 0,99 |
+
+Diagnose der Teilmodelle (Testpartien): V AUC Sieg 0,96 auf den Trainings-, 0,56 auf den Testpositionen; C (eigener
+Zug fängt) AUC 0,94 (Training 1,00), wählt aber in Stellungen mit möglichem Fang nur in 58 % der Fälle einen
+fangenden Punkt; E (Antwort fängt) AUC 0,85; O trifft die Antwort des Zufallsgegners zu 0,06 (≈ gleichverteilt,
+wie der Gegner).
+
+**Vergleich mit der Vorhersage.** (1) Nicht getroffen: AUC 0,55, Spearman 0,44. (2) Nicht getroffen: Pearson
+0,45; der Teil „AUC auf vorhergesagtem höchstens 0,03 unter echtem“ trifft nur, weil beide nahe 0,5 liegen. (3)
+Nicht getroffen: `look` −0,02 (unter `wake` ja, aber weit unter 0,6); `look_true` nicht besser. (4) Getroffen:
+−0,80 gegen −0,02. Bilanz: 1 von 4 getroffen.
+
+**Schluss.** (a) **Das Weltmodell ist nicht der Engpass:** `look_true` (V auf dem echten nächsten Latent) spielt
+so schlecht wie `look`. (b) **V lernt die Trainingspartien auswendig:** 17 000 Stellungen, ein MLP mit 2 × 512 und
+45 Durchgänge ergeben 0,96 auf dem Training und 0,56 im Test. (c) **Die Ziele sind verrauscht:** Mit 40 %
+Zufallszügen der eigenen Politik entscheidet der weitere Verlauf, nicht die Stellung; selbst der Suchwert sagt den
+Sieg nur mit AUC 0,60 voraus. Monte-Carlo-Ziele einer so zufälligen Politik haben eine niedrige Obergrenze. (d)
+**Die Teilmodelle sehen kaum Gegenbeispiele:** C lernt nur an gespielten Zügen; es erkennt Stellungen mit
+möglichem Fang (AUC 0,94), aber nicht zuverlässig den fangenden Zug (58 %). Dadurch verpasst `look` Fänge, die das
+wache Netz nimmt. (e) Nächster Schritt G2b, als eigene Messung mit Vorhersage: mehr Partien, Abbruch nach
+Validierung und Gewichtsabfall gegen das Auswendiglernen; eine weniger zufällige Politik für die Ergebnis-Ziele;
+und als Bezug, wie weit Vorausschau mit idealem C / E trägt.
+
+**Belege.** `results/cg_value.jsonl` (2 Zeilen).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
