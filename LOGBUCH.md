@@ -6528,20 +6528,67 @@ Handlungs-Erfahrung (wacher Kopf, P, S, V) nur von einer Seite.
 **Belege.** `results/robot_reachdir.jsonl` (+6 Zeilen `robot_reachdir_side`), `results/arm_plan.jsonl` (+1 Zeile),
 `results/robot_live_arm.jsonl` (6 Zeilen, Tag `r3_side`).
 
+## 2026-11-30 — R3b Arm: breite Wahrnehmung allein hilft nicht; mit einseitiger Handlungs-Erfahrung (wacher Kopf, Weltmodell, Erfolg und Wert nur rechts) kommen auf der nie erlebten Seite live nur 0,15–0,27 an
+
+**Frage.** Trägt die Vorausschau die Handlungs-Erfahrung auf die andere Seite, wenn die Wahrnehmung (wo ist die Hand)
+auf beiden Seiten gelernt ist?
+
+**Gemacht.** Commit 7a2a193, lokal (Wahrnehmung 6000 Updates, dann W, P, S, V; S / V bester Validierungs-Schritt
+1000), Offline-Prüfung, live 100 + 100 Szenen (Tag `r3b_broad`). Vorhersage vor dem Lauf (wörtlich aus „Laufend /
+offen“):
+
+> - R3b, Phase F am Arm: breite Wahrnehmung, einseitige Handlungs-Erfahrung (Auftrag Nutzer 2026-11-30). Wahrnehmung:
+>   layer_s (100k) lernt auf allen Bildern beider Seiten nur, WO die Hand ist (Zelle, Spalte und Zeile je 17
+>   Klassen; `arm_plan.py encoder`, 6000 Updates, Adam), ohne Richtungs- oder Handlungs-Etikett; eingefroren.
+>   (Verworfen vor jedem Lauf: das voll auf die Richtung trainierte Netz als Wahrnehmung, denn sein Latent enthielte
+>   die Fähigkeit für beide Seiten schon.) Handlungs-Erfahrung nur rechts (Filter wie R3): ein neuer wacher Kopf
+>   W(h) → Richtung (MLP, Validierungs-Abbruch) sowie P, S, V (`arm_plan.py fit --side right --encoder full`).
+>   Prüfung wie R3: offline getrennt nach Startseite, live 100 + 100 Szenen (Saat 77000) mit random, expert, wake (= W),
+>   look1–3. Vorher gesehen: nichts aus R3b.
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Die Wahrnehmung trägt: Zelle der Hand höchstens eine Zelle daneben
+>   ≥ 0,85 im Test (beide Seiten). (2) Offline, zurückgehaltene Seite: W bringt die Hand in ≤ 0,60 der fernen Bilder
+>   näher, `look3` um ≥ 0,15 mehr. (3) Live, zurückgehaltene Seite: W ≤ 0,50 am Ende über dem Würfel, `look3` ≥ 0,70
+>   und ≥ W + 0,20. (4) Live, gesehene Seite: W und `look3` je ≥ 0,90.
+
+**Ergebnis.** Wahrnehmung: Zelle der Hand höchstens eine Zelle daneben 0,93 (Spalte 0,79, Zeile 0,81 exakt).
+
+| Spieler | offline `closer` gesehen / zurückgehalten | live gesehen / zurückgehalten | Abstand am Ende (zurückgehalten) |
+|---|---|---|---|
+| random | 0,29 / 0,28 | 0,01 / 0,02 | 7,7 cm |
+| W (einseitig) | 0,997 / 0,68 | 0,98 / 0,27 | 9,3 cm |
+| `look1` | 0,91 / 0,59 | 0,85 / 0,15 | 6,7 cm |
+| `look2` | 0,96 / 0,63 | 0,91 / 0,24 | 6,2 cm |
+| `look3` | 0,98 / 0,64 | 0,98 / 0,23 | 6,3 cm |
+| Experte | 1,00 / 1,00 | 0,99 / 1,00 | 0,5 cm |
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: 0,93. (2) Nicht getroffen: W 0,68 statt ≤ 0,60, `look3` 0,64 darunter.
+(3) Nicht getroffen: W 0,27 ≤ 0,50 trifft, `look3` 0,23 statt ≥ 0,70. (4) Getroffen: 0,98 / 0,98. Bilanz: 2 von 4.
+
+**Schluss.** (a) **Breite Wahrnehmung allein trägt die Handlung nicht hinüber:** Auf der nie erlebten Seite schneiden
+alle Spieler noch schlechter ab als mit dem einseitigen Netz aus R3 (0,15–0,27 gegen 0,43–0,52). Das einseitige
+Richtungs-Netz hatte offenbar etwas Übertragbares gelernt, was ein einseitiger Kopf auf dem Hand-Latent nicht lernt.
+(b) **Was der Blick-Studie entspricht, war hier noch nicht gegeben:** Dort war nicht nur die Wahrnehmung breit,
+sondern auch die Folge der Handlung (Weltmodell aus eigenen Augenbewegungen überall) gelernt; nur das Ziel der
+Aufgabe fehlte in einer Hälfte. In R3b lernten Weltmodell und Wert nur rechts. (c) Nächster Schritt R3c (gleiche
+Nacht): Weltmodell aus Bewegungen auf beiden Seiten ohne Aufgaben-Signal, Erfolg und wacher Kopf nur rechts, und der
+Wert wird im Schlaf auf Träumen gelernt (Wert-Iteration über P).
+
+**Belege.** `results/arm_plan.jsonl` (+1 Zeile), `results/robot_live_arm.jsonl` (6 Zeilen, Tag `r3b_broad`),
+Wahrnehmung `results/checkpoints/robot_handcell/layer_s_s0.pt` (nicht im Repo).
+
 ## Laufend / offen
 
-- R3b, Phase F am Arm: breite Wahrnehmung, einseitige Handlungs-Erfahrung (Auftrag Nutzer 2026-11-30). Wahrnehmung:
-  layer_s (100k) lernt auf allen Bildern beider Seiten nur, WO die Hand ist (Zelle, Spalte und Zeile je 17
-  Klassen; `arm_plan.py encoder`, 6000 Updates, Adam), ohne Richtungs- oder Handlungs-Etikett; eingefroren.
-  (Verworfen vor jedem Lauf: das voll auf die Richtung trainierte Netz als Wahrnehmung, denn sein Latent enthielte
-  die Fähigkeit für beide Seiten schon.) Handlungs-Erfahrung nur rechts (Filter wie R3): ein neuer wacher Kopf
-  W(h) → Richtung (MLP, Validierungs-Abbruch) sowie P, S, V (`arm_plan.py fit --side right --encoder full`).
-  Prüfung wie R3: offline getrennt nach Startseite, live 100 + 100 Szenen (Saat 77000) mit random, expert, wake (= W),
-  look1–3. Vorher gesehen: nichts aus R3b.
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Die Wahrnehmung trägt: Zelle der Hand höchstens eine Zelle daneben
-  ≥ 0,85 im Test (beide Seiten). (2) Offline, zurückgehaltene Seite: W bringt die Hand in ≤ 0,60 der fernen Bilder
-  näher, `look3` um ≥ 0,15 mehr. (3) Live, zurückgehaltene Seite: W ≤ 0,50 am Ende über dem Würfel, `look3` ≥ 0,70
-  und ≥ W + 0,20. (4) Live, gesehene Seite: W und `look3` je ≥ 0,90.
+- R3c, Phase F am Arm: Bewegung überall, Erfolg nur rechts, Wert im Schlaf (2026-11-30, Fortsetzung von R3b nach
+  Zustimmung des Nutzers zur Arm-Linie). `arm_plan.py fit --side right --encoder full --babble`: Wahrnehmung wie R3b
+  (Hand-Zelle, beide Seiten); P aus den Übergängen ALLER Trainingsfolgen (beide Seiten; nur Aktion und nächstes
+  Latent, kein Erfolgs- oder Richtungs-Signal; die Bewegungen stammen aus der Daten-Politik, halb zufällig, halb zum
+  Würfel); S und der wache Kopf W nur aus den Folgen rechts; V im Schlaf: Wert-Iteration auf Ein-Schritt-Träumen
+  durch P, V(z) ← max_a [s' + γ (1 − s') V_alt(z')], aus den Latenten aller Bilder, 30 Runden. Prüfung wie R3b
+  (offline nach Startseite, live 100 + 100 Szenen, Tag `r3c_babble`). Vorher gesehen: nichts aus R3c.
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline, zurückgehaltene Seite: `look3` bringt die Hand in ≥ 0,80
+  der fernen Bilder näher (R3b 0,64), W bleibt bei ≤ 0,70. (2) Live, zurückgehaltene Seite: `look3` ≥ 0,60 am Ende
+  über dem Würfel (R3b 0,23), W ≤ 0,35. (3) Mehr Vorausschau hilft dort: `look3` ≥ `look1`. (4) Live, gesehene Seite:
+  `look3` ≥ 0,90.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

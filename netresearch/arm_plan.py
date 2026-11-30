@@ -24,6 +24,12 @@ R3b (--side right --encoder full): the latent comes from a net with BROAD PERCEP
 frames of both sides to say where the hand is (its fovea cell, 16 + out of view per axis; `arm_plan.py encoder`), with
 no direction or action labels. The action experience is one-sided: a new wake head W(h) -> direction (MLP, early stopping) and P, S, V are learned
 only from the filtered sequences. The player `wake` is then W. Output arm_plan_side_full_s<seed>.pt.
+R3c (--side right --encoder full --babble): as R3b, but the world model P learns from the transitions of ALL training
+sequences (both sides: movement experience without any task signal; the actions came from the export's data policy,
+half random, half towards the cube, but P sees only action and next latent), S and W stay one-sided, and V is
+learned in SLEEP: fitted value iteration on dreams, V(z) <- max_a [s' + gamma (1 - s') V_old(z')], z' = P(z, a),
+s' = sigmoid(S(z')), from the latents of all frames (both sides), DREAM_ROUNDS rounds with a frozen target V.
+Output arm_plan_side_full_babble_s<seed>.pt.
 The real test is live in MuJoCo (rdf_thalamus_sml/src/pc_cvnn/netresearch_live_arm.py via scripts/policy_server.py).
 """
 import argparse
@@ -160,6 +166,33 @@ def fit_wake(Z, y, val, seed):
     return W.eval(), best_step
 
 
+DREAM_ROUNDS, DREAM_STEPS = 30, 300
+
+
+def dream_value(P, S, Z, seed):
+    """V by fitted value iteration on one-step dreams through P (the sleep of R3c); Z standardized latents [M, d]."""
+    torch.manual_seed(seed)
+    V = mlp(Z.shape[1], 1)
+    Vt = copy.deepcopy(V).eval()
+    opt = torch.optim.AdamW(V.parameters(), lr=LR, weight_decay=WD)
+    Zt = torch.from_numpy(Z.astype(np.float32))
+    g = torch.Generator().manual_seed(seed)
+    A = torch.arange(REACH_DIRS)
+    for _ in range(DREAM_ROUNDS):
+        for _ in range(DREAM_STEPS):
+            z = Zt[torch.randint(len(Zt), (BATCH,), generator=g)]
+            with torch.no_grad():
+                zz = P(z.repeat_interleave(REACH_DIRS, 0), A.repeat(len(z)))
+                sp = torch.sigmoid(S(zz)[:, 0])
+                tgt = (sp + GAMMA * (1 - sp) * Vt(zz)[:, 0]).view(len(z), REACH_DIRS).max(-1).values
+            loss = ((V(z)[:, 0] - tgt) ** 2).mean()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+        Vt.load_state_dict(V.state_dict())
+    return V.eval()
+
+
 def fit(a):
     from .train import load_checkpoint
     torch.set_num_threads(a.threads)
@@ -169,16 +202,25 @@ def fit(a):
     H, _ = al.prepare(m, tr)
     mu, sd = H.reshape(-1, H.shape[-1]).mean(0), H.reshape(-1, H.shape[-1]).std(0) + 1e-6
     Z = (H - mu) / sd
-    P = al.train_pred(Z, tr["target"], al.UNROLL, al.STEPS, a.seed)
+    if a.babble:                                            # R3c: P from both sides (no task signal)
+        full = load_reachseq("train")
+        Hf, _ = al.prepare(m, full)
+        Zf = (Hf - mu) / sd
+        P = al.train_pred(Zf, full["target"], al.UNROLL, al.STEPS, a.seed)
+    else:
+        P = al.train_pred(Z, tr["target"], al.UNROLL, al.STEPS, a.seed)
     near = tr["dist"] < NEAR
     val = np.repeat(np.arange(len(Z)) >= 0.9 * len(Z), Z.shape[1])
     S, V, best = fit_heads(Z.reshape(-1, Z.shape[-1]), near.reshape(-1).astype(np.float32),
                            mc_value(near).reshape(-1), val, a.seed)
     extra = {}
+    if a.babble:                                            # R3c: V learned in sleep on dreams from all latents
+        V = dream_value(P, S, Zf.reshape(-1, Zf.shape[-1]), a.seed)
+        extra["v_source"] = "dream"
     if a.side and a.encoder == "full":                      # R3b: one-sided wake head on the broad latent
         Wh, best_w = fit_wake(Z.reshape(-1, Z.shape[-1]), reach_dir(tr["dxy"]).reshape(-1), val, a.seed)
         extra = {"W": Wh.state_dict(), "best_step_w": best_w}
-    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "")
+    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "") + ("_babble" if a.babble else "")
     out = CK / f"arm_plan{tag}_s{a.seed}.pt"
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"ckpt": str(a.ckpt), "task": task, "side": a.side, "encoder": a.encoder, "n_seq": int(len(Z)),
@@ -240,7 +282,7 @@ def check(a):
     torch.set_num_threads(a.threads)
     from .tasks.robot import start_side
     te = load_reachseq("test")
-    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "")
+    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "") + ("_babble" if a.babble else "")
     pl = Planner(CK / f"arm_plan{tag}_s{a.seed}.pt")
     rng = np.random.default_rng(0)
     frames = te["obs"].reshape(-1, *te["obs"].shape[2:])
@@ -249,7 +291,7 @@ def check(a):
     idx = rng.choice(len(frames), min(a.n, len(frames)), replace=False)
     frames, dxy, side = frames[idx], dxy[idx], side[idx]
     dist = np.linalg.norm(dxy, axis=-1)
-    row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
+    row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "babble": a.babble, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
     groups = {"all": np.ones(len(idx), bool)}
     if a.side:
         groups.update(seen=side == "seen", held=side == "held")
@@ -276,6 +318,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["fit", "check", "encoder"])
     ap.add_argument("--updates", type=int, default=6000)
+    ap.add_argument("--babble", action="store_true", help="R3c: P from both sides, V by value iteration on dreams")
     ap.add_argument("--ckpt")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=8)

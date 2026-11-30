@@ -1832,6 +1832,9 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     **R3 (2026-11-30):** Erfahrung nur von einer Seite: auf der nie erlebten Seite live wach 0,43, Vorausschau
     0,50–0,52; schon das einseitige Latent trägt die Hand dort schlechter. Nächster Schritt R3b: Wahrnehmung breit,
     Handlungs-Erfahrung einseitig.
+    **R3b (2026-11-30):** breite Wahrnehmung (Hand-Zelle beider Seiten) mit einseitigem W, P, S, V: nie erlebte Seite
+    live 0,15–0,27, schlechter als R3. Nächster Schritt R3c: P aus Bewegungen beider Seiten (ohne Aufgabe), S und W
+    einseitig, V im Schlaf per Wert-Iteration auf Träumen.
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen
