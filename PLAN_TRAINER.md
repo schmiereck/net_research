@@ -1799,6 +1799,9 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     Vorausschau mit regelgenauer Taktik spielt wie das wache Netz (0,89–0,94), mit gelernten Taktik-Modellen nur
     0,24–0,35: Engpass sind C / E (eigener Fang, Fang durch den Gegner), nicht V oder P. Vor G3 also: Taktik-Modelle
     lernbar machen (G2c).
+    **G2c (2026-11-30):** Karten-Kopf (eine Ausgabe je Stelle) erkennt eigenen Fang 0,92 und fangende Antwort 0,64
+    (vorher 0,76 / 0,19); der Vorausschau-Spieler bleibt trotzdem bei 0,28–0,37; Klassen-Gewichtung schadet
+    (verzerrte Wahrscheinlichkeiten). Verdacht: das Gegner-Modell O; nächster Schritt G2d (Engpass einzeln suchen).
     Reihenfolge: G0 → G1 → G2 → G3 → G4, jeweils nur weiter, wenn der Baustein davor trägt. G0–G2 lokal in Minuten
     bis Stunden; G4 mit mehreren Partie-Zahlen und Startnetzen auf dem Worker. Danach, im selben Setting
     (vorgemerkt): Meta-Training der Wach-Regel auf mehr Aufgaben und eine gegen Störungen robuste Wahrnehmung.

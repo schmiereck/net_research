@@ -6282,22 +6282,62 @@ vorhergesagten Latent statt auf (h, a).
 
 **Belege.** `results/cg_value_b.jsonl` (4 Zeilen).
 
-## Laufend / offen
+## 2026-11-30 — G2c Capture-Go: der Karten-Kopf lernt den Fang (eigener Fang 0,92 statt 0,76, Fang durch den Gegner 0,64 statt 0,19), aber der Vorausschau-Spieler wird nicht besser (0,28 gegen 0,37); Gewichtung der Klassen schadet dem Spieler (0,08)
 
-- G2c, Capture-Go: Taktik-Modelle lernbar machen (Auftrag Nutzer 2026-11-30). Neu in `cg_value.py`: `--tactics`,
-  mehrere Varianten der Taktik-Modelle auf denselben Daten und demselben P: `pair` (wie G2b: C(h, a), E(h, a, b)),
-  `bal` (seltene positive Klasse im Verlust hochgewichtet, Negative / Positive), `map` (Karten-Kopf: C(h) → 25
-  Logits, eine je Stelle, trainiert nur an der gespielten; E(h, a) → 25 Logits über die Antworten), `map_bal`.
-  Neue Prüfung: wählt C in Stellungen mit möglichem Fang einen fangenden Punkt (`c_pick`), wählt E nach dem
-  gespielten Zug eine fangende Antwort, wo es eine gibt (`e_pick`). Lauf wie G2b (30 000 Partien, eps 0,4, 10 %
-  Validierung, 6000 Schritte), Seeds 0–1; Spieler `look` je Variante, dazu `wake` und `look_rules`, je 300 Partien
-  gegen Zufalls- und Tiefe-1-Gegner. Vorher gesehen (offengelegt): ein Rauchtest mit 150 Partien und 300
-  Schritten (`c_pick` `pair` 0,32, `map_bal` 0,74 bei 38 Stellungen; `e_pick` bei 6 Stellungen).
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Der Karten-Kopf löst den eigenen Fang: `c_pick` von `map` ≥ 0,85
-  (Zufallsgegner, Mittel der Seeds), von `pair` ≤ 0,70. (2) Gewichtung allein hilft weniger als der Karten-Kopf:
-  `c_pick` von `bal` unter dem von `map`. (3) Die beste Variante bringt `look` gegen den Zufallsgegner auf ≥ 0,7
-  (G2b 0,35; `look_rules` 0,89). (4) Die Antwort des Gegners bleibt schwerer: `e_pick` liegt in jeder Variante
-  unter `c_pick`.
+**Frage.** Werden die Taktik-Modelle (eigener Fang C, Fang durch den Gegner E) mit ausgeglichenen Klassen oder einem
+Karten-Kopf lernbar, und bringt das den Vorausschau-Spieler an die Regel-Taktik heran?
+
+**Gemacht.** Commit dcac91f, lokal, 2 Prozesse, ~100 min. Je Seed dieselben Daten und dasselbe P für alle vier
+Varianten. Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - G2c, Capture-Go: Taktik-Modelle lernbar machen (Auftrag Nutzer 2026-11-30). Neu in `cg_value.py`: `--tactics`,
+>   mehrere Varianten der Taktik-Modelle auf denselben Daten und demselben P: `pair` (wie G2b: C(h, a), E(h, a, b)),
+>   `bal` (seltene positive Klasse im Verlust hochgewichtet, Negative / Positive), `map` (Karten-Kopf: C(h) → 25
+>   Logits, eine je Stelle, trainiert nur an der gespielten; E(h, a) → 25 Logits über die Antworten), `map_bal`.
+>   Neue Prüfung: wählt C in Stellungen mit möglichem Fang einen fangenden Punkt (`c_pick`), wählt E nach dem
+>   gespielten Zug eine fangende Antwort, wo es eine gibt (`e_pick`). Lauf wie G2b (30 000 Partien, eps 0,4, 10 %
+>   Validierung, 6000 Schritte), Seeds 0–1; Spieler `look` je Variante, dazu `wake` und `look_rules`, je 300 Partien
+>   gegen Zufalls- und Tiefe-1-Gegner. Vorher gesehen (offengelegt): ein Rauchtest mit 150 Partien und 300
+>   Schritten (`c_pick` `pair` 0,32, `map_bal` 0,74 bei 38 Stellungen; `e_pick` bei 6 Stellungen).
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Der Karten-Kopf löst den eigenen Fang: `c_pick` von `map` ≥ 0,85
+>   (Zufallsgegner, Mittel der Seeds), von `pair` ≤ 0,70. (2) Gewichtung allein hilft weniger als der Karten-Kopf:
+>   `c_pick` von `bal` unter dem von `map`. (3) Die beste Variante bringt `look` gegen den Zufallsgegner auf ≥ 0,7
+>   (G2b 0,35; `look_rules` 0,89). (4) Die Antwort des Gegners bleibt schwerer: `e_pick` liegt in jeder Variante
+>   unter `c_pick`.
+
+**Ergebnis.** Mittel der Seeds 0–1 (je Seed ±0,03 bei `c_pick` / `e_pick`, ±0,1 bei den Spielern); Test gegen den
+Zufallsgegner (6094 Stellungen mit möglichem Fang, 1131 mit fangender Antwort), in Klammern gegen den
+Tiefe-1-Gegner:
+
+| Variante | `c_pick` | `e_pick` | `look` | `look_rules` |
+|---|---|---|---|---|
+| `pair` | 0,76 (0,58) | 0,19 (0,18) | 0,37 (−0,69) | 0,89 (−0,37) |
+| `bal` | 0,79 (0,60) | 0,27 (0,24) | 0,23 (−0,73) | 0,86 (−0,30) |
+| `map` | 0,92 (0,74) | 0,64 (0,50) | 0,28 (−0,57) | 0,86 (−0,36) |
+| `map_bal` | 0,91 (0,72) | 0,59 (0,46) | 0,08 (−0,74) | 0,83 (−0,32) |
+
+`wake` 0,90 (−0,02). V unverändert gegenüber G2b (AUC Sieg 0,58–0,59, Spearman 0,49–0,54); bester
+Validierungs-Schritt 750 (einmal 1000).
+
+**Vergleich mit der Vorhersage.** (1) Halb getroffen, als nicht getroffen gezählt: `map` 0,92 ≥ 0,85, aber `pair`
+0,76 statt ≤ 0,70. (2) Getroffen: `bal` 0,79 unter `map` 0,92. (3) Nicht getroffen: beste Variante `look` 0,37
+(`pair`). (4) Getroffen: `e_pick` in allen Varianten unter `c_pick`. Bilanz: 2 von 4 getroffen.
+
+**Schluss.** (a) **Der Karten-Kopf ist die richtige Form für Zug-Modelle:** Eine Ausgabe je Stelle, gelernt nur an
+der gespielten, erkennt den fangenden Zug zu 0,92 und die fangende Antwort zu 0,64 (`pair` 0,76 / 0,19). Die
+Gewichtung der Klassen bringt dagegen fast nichts. (b) **Bessere Auswahl macht den Spieler nicht besser:** `look`
+mit `map` 0,28, mit `pair` 0,37. `c_pick` / `e_pick` messen nur, welcher Zug oben liegt. Die Vorausschau rechnet
+aber mit den Wahrscheinlichkeiten selbst. (c) **Gewichtung verzerrt die Wahrscheinlichkeiten und schadet dem
+Spieler:** `bal` 0,23, `map_bal` 0,08 – erwartungsgemäß, denn mit pos_weight sind C und E keine Wahrscheinlichkeiten
+mehr, und Q überschätzt Fang-Gefahren überall. (d) **Verdacht für den Rest der Lücke: das Gegner-Modell O.** In
+`look_rules` sind C, E UND O regelgenau. Der Zufallsgegner nimmt jeden möglichen Fang, das gelernte O verteilt die
+Masse aber fast gleich (G2: trifft die Antwort zu 0,06). Dann zählt selbst ein richtiges E kaum, weil O der
+fangenden Antwort zu wenig Gewicht gibt. Nächster Schritt G2d: im Spieler einzeln je ein gelerntes Modell durch das
+Regel-Modell ersetzen (C, E, O), um den Engpass zu finden; dazu die Masse, die O auf fangende Antworten legt.
+
+**Belege.** `results/cg_value_c.jsonl` (8 Zeilen).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
