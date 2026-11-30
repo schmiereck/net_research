@@ -6422,21 +6422,57 @@ geschlossenen Regelkreis live in MuJoCo.
 
 **Belege.** `results/arm_world.jsonl` (4 Zeilen).
 
-## Laufend / offen
+## 2026-11-30 — R2 Arm, live in MuJoCo: Vorausschau im Latent führt die Hand zum Würfel (drei Schritte Vorausschau 0,975, einer 0,90; das wache Netz 0,995, Experte 0,995, zufällig 0,015); mehr Vorausschau hilft; die Offline-Prüfung ordnet die Spieler wie live
 
-- R2, Phase F am Arm: Bewertung und Vorausschau im Latent, live in MuJoCo (2026-11-30). Neu: `netresearch/arm_plan.py`
-  (auf den Latenten von layer_s Startnetz 0: P wie R1 mit Abrollen; S(h) = Hand über dem Würfel, das
-  Erfolgssignal; V(h) = diskontierter Erfolg im Rest der Folge, Monte Carlo, γ = 0,8; S und V mit
-  Validierungs-Abbruch; Spieler `look<d>` = Suche über alle Aktionsfolgen der Länge d im Latent mit
-  Σ γ^(j−1) S + γ^d V, erste Aktion ausführen), Policy-Server-Befehle `load_arm` / `arm_act`, im Roboter-Projekt
-  `src/pc_cvnn/netresearch_live_arm.py` (Startlagen wie `reachseq`, eigene Saat 77000, 200 Szenen, 10 Schritte,
-  Fovea je Schritt neu abgetastet). Offline-Prüfung vorab (`arm_plan.py check`, 6000 Testbilder, wahrer Versatz
-  und nominaler Schritt): `closer` (ferne Bilder: Abstand sinkt um > 0,5 cm), `hold` (nahe Bilder: bleibt
-  < 1,5 cm). Spieler random, expert, wake, look1–3. Vorher gesehen: nur der beste Validierungs-Schritt beim Lernen.
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline: `wake` `closer` ≥ 0,85, random ≤ 0,45; `look2` / `look3`
-  ≥ 0,80. (2) Live: Experte am Ende über dem Würfel ≥ 0,95, `wake` ≥ 0,80. (3) Live liegt `look3` höchstens 0,10
-  unter `wake`, und `look3` ist besser als `look1` (mehr Vorausschau hilft, weil S allein fern vom Würfel flach ist).
-  (4) Die Offline-Prüfung ordnet die sechs Spieler wie live (Spearman `closer` gegen Erfolg am Ende ≥ 0,8).
+**Frage.** Steuert eine Vorausschau im Latent (Weltmodell P, Erfolgs- und Wert-Kopf nur aus eigener Erfahrung) den
+Arm live zum Würfel, und wie weit liegt sie vom wachen Netz?
+
+**Gemacht.** Commit 551c195; Lernen lokal (~10 min; S / V bester Validierungs-Schritt 3000); Offline-Prüfung
+(6000 Testbilder); live: Policy-Server und `netresearch_live_arm.py` (200 frische Szenen, 10 Schritte, ~6 min).
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - R2, Phase F am Arm: Bewertung und Vorausschau im Latent, live in MuJoCo (2026-11-30). Neu: `netresearch/arm_plan.py`
+>   (auf den Latenten von layer_s Startnetz 0: P wie R1 mit Abrollen; S(h) = Hand über dem Würfel, das
+>   Erfolgssignal; V(h) = diskontierter Erfolg im Rest der Folge, Monte Carlo, γ = 0,8; S und V mit
+>   Validierungs-Abbruch; Spieler `look<d>` = Suche über alle Aktionsfolgen der Länge d im Latent mit
+>   Σ γ^(j−1) S + γ^d V, erste Aktion ausführen), Policy-Server-Befehle `load_arm` / `arm_act`, im Roboter-Projekt
+>   `src/pc_cvnn/netresearch_live_arm.py` (Startlagen wie `reachseq`, eigene Saat 77000, 200 Szenen, 10 Schritte,
+>   Fovea je Schritt neu abgetastet). Offline-Prüfung vorab (`arm_plan.py check`, 6000 Testbilder, wahrer Versatz
+>   und nominaler Schritt): `closer` (ferne Bilder: Abstand sinkt um > 0,5 cm), `hold` (nahe Bilder: bleibt
+>   < 1,5 cm). Spieler random, expert, wake, look1–3. Vorher gesehen: nur der beste Validierungs-Schritt beim Lernen.
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline: `wake` `closer` ≥ 0,85, random ≤ 0,45; `look2` / `look3`
+>   ≥ 0,80. (2) Live: Experte am Ende über dem Würfel ≥ 0,95, `wake` ≥ 0,80. (3) Live liegt `look3` höchstens 0,10
+>   unter `wake`, und `look3` ist besser als `look1` (mehr Vorausschau hilft, weil S allein fern vom Würfel flach ist).
+>   (4) Die Offline-Prüfung ordnet die sechs Spieler wie live (Spearman `closer` gegen Erfolg am Ende ≥ 0,8).
+
+**Ergebnis.**
+
+| Spieler | offline `closer` / `hold` | wie Experte | live am Ende über dem Würfel | je erreicht | Abstand am Ende | Schritte bis erreicht |
+|---|---|---|---|---|---|---|
+| random | 0,28 / 0,49 | 0,10 | 0,015 | 0,04 | 7,9 cm | 10,8 |
+| `look1` | 0,91 / 0,97 | 0,54 | 0,90 | 0,905 | 1,5 cm | 5,5 |
+| `look2` | 0,96 / 0,98 | 0,62 | 0,95 | 0,965 | 1,0 cm | 5,1 |
+| `look3` | 0,975 / 0,98 | 0,63 | 0,975 | 0,98 | 0,9 cm | 5,0 |
+| `wake` | 0,996 / 1,00 | 0,92 | 0,995 | 1,00 | 0,5 cm | 4,75 |
+| Experte | 1,00 / 1,00 | 1,00 | 0,995 | 1,00 | 0,5 cm | 4,74 |
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: `wake` 0,996, random 0,28, `look2` / `look3` 0,96 / 0,975. (2)
+Getroffen: Experte und `wake` je 0,995. (3) Getroffen: `look3` 0,02 unter `wake`, über `look1` (0,90). (4) Getroffen:
+Reihenfolge offline und live gleich (Spearman ≈ 0,99; `wake` und Experte live gleichauf). Bilanz: 4 von 4.
+
+**Schluss.** (a) **Planen im Latent steuert den Arm:** Ohne jede Beschriftung der Richtung, nur mit einem Weltmodell
+aus eigenen Bewegungen und einem Erfolgs- und Wert-Kopf aus eigenen Erfolgen, erreicht die Vorausschau den Würfel
+live in 97,5 % der Szenen. (b) **Mehr Vorausschau hilft** (0,90 → 0,95 → 0,975): Der Erfolgs-Kopf ist fern vom
+Würfel flach, der Wert-Kopf und längere Folgen gleichen das aus. Die Vorausschau wählt andere Wege als der Experte
+(Übereinstimmung 0,63), kommt aber fast gleich schnell an. (c) **Die Offline-Prüfung sagt das Live-Ergebnis
+vorher**, wie beim Blick. (d) **Die Aufgabe ist für das wache Netz zu leicht** (0,995): Hier zeigt sich noch kein
+Vorteil der Vorausschau. Der eigentliche Test ist R3: Erfahrung nur von einer Seite des Würfels, Test von der
+anderen, wo das wache Netz nichts gelernt hat.
+
+**Belege.** `results/arm_plan.jsonl` (1 Zeile), `results/robot_live_arm.jsonl` (6 Zeilen); Live-Skript
+`rdf_thalamus_sml/src/pc_cvnn/netresearch_live_arm.py`.
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
