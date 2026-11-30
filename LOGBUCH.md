@@ -6576,18 +6576,62 @@ Wert wird im Schlaf auf Träumen gelernt (Wert-Iteration über P).
 **Belege.** `results/arm_plan.jsonl` (+1 Zeile), `results/robot_live_arm.jsonl` (6 Zeilen, Tag `r3b_broad`),
 Wahrnehmung `results/checkpoints/robot_handcell/layer_s_s0.pt` (nicht im Repo).
 
+## 2026-11-30 — R3c Arm: Weltmodell aus Bewegungen beider Seiten und Wert aus Träumen bringen die Hand auf der nie erlebten Seite nahe heran (offline 0,80 Schritte näher, Abstand am Ende 3,3 statt 6,3 cm), aber nur 0,40 kommen an: der nur rechts gelernte Erfolgs-Kopf erkennt das Ziel von links nicht
+
+**Frage.** Trägt die Vorausschau auf die nie erlebte Seite, wenn das Weltmodell aus Bewegungen beider Seiten (ohne
+Aufgaben-Signal) und der Wert im Schlaf aus Träumen gelernt ist?
+
+**Gemacht.** Commit 6c5ff58, lokal (~15 min), Offline-Prüfung, live 100 + 100 Szenen (Tag `r3c_babble`). Danach,
+nachträglich (nach dem Ergebnis): derselbe Live-Lauf mit 20 statt 10 Schritten für W und `look3` (Tag
+`r3c_babble_t20`). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - R3c, Phase F am Arm: Bewegung überall, Erfolg nur rechts, Wert im Schlaf (2026-11-30, Fortsetzung von R3b nach
+>   Zustimmung des Nutzers zur Arm-Linie). `arm_plan.py fit --side right --encoder full --babble`: Wahrnehmung wie R3b
+>   (Hand-Zelle, beide Seiten); P aus den Übergängen ALLER Trainingsfolgen (beide Seiten; nur Aktion und nächstes
+>   Latent, kein Erfolgs- oder Richtungs-Signal; die Bewegungen stammen aus der Daten-Politik, halb zufällig, halb zum
+>   Würfel); S und der wache Kopf W nur aus den Folgen rechts; V im Schlaf: Wert-Iteration auf Ein-Schritt-Träumen
+>   durch P, V(z) ← max_a [s' + γ (1 − s') V_alt(z')], aus den Latenten aller Bilder, 30 Runden. Prüfung wie R3b
+>   (offline nach Startseite, live 100 + 100 Szenen, Tag `r3c_babble`). Vorher gesehen: nichts aus R3c.
+>   **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline, zurückgehaltene Seite: `look3` bringt die Hand in ≥ 0,80
+>   der fernen Bilder näher (R3b 0,64), W bleibt bei ≤ 0,70. (2) Live, zurückgehaltene Seite: `look3` ≥ 0,60 am Ende
+>   über dem Würfel (R3b 0,23), W ≤ 0,35. (3) Mehr Vorausschau hilft dort: `look3` ≥ `look1`. (4) Live, gesehene Seite:
+>   `look3` ≥ 0,90.
+
+**Ergebnis.**
+
+| Spieler | offline `closer` gesehen / zurückgehalten | live gesehen / zurückgehalten | Abstand am Ende (zurückgehalten) |
+|---|---|---|---|
+| W (einseitig) | 0,997 / 0,68 | 0,98 / 0,27 | 9,3 cm |
+| `look1` | 0,99 / 0,81 | 0,96 / 0,35 | 3,6 cm |
+| `look2` | 0,99 / 0,80 | 0,96 / 0,36 | 3,5 cm |
+| `look3` | 0,99 / 0,80 | 0,95 / 0,40 | 3,3 cm |
+| R3b `look3` (Bezug) | 0,98 / 0,64 | 0,98 / 0,23 | 6,3 cm |
+| Experte / random | 1,00 / 1,00 und 0,29 / 0,28 | 0,99 / 1,00 und 0,01 / 0,02 | 0,5 / 7,7 cm |
+
+Nachträglich mit 20 Schritten: `look3` zurückgehalten 0,41 (Abstand 3,3 cm), W 0,28; gesehen 0,94 / 0,98.
+
+**Vergleich mit der Vorhersage.** (1) Getroffen: `look3` 0,80 (knapp an der Schwelle), W 0,68. (2) Nicht getroffen:
+`look3` live 0,40 statt ≥ 0,60 (W 0,27 ≤ 0,35 trifft). (3) Getroffen: 0,40 ≥ 0,35. (4) Getroffen: 0,95. Bilanz: 3 von 4.
+
+**Schluss.** (a) **Weltmodell überall plus Wert aus Träumen trägt den Weg:** Auf der nie erlebten Seite wählt die
+Vorausschau jetzt in 0,80 der Bilder einen Schritt zum Würfel (R3b 0,64, W 0,68), und die Hand endet im Mittel 3,3
+statt 6,3 cm davor. (b) **Der letzte Schritt scheitert:** Auch mit doppelt so vielen Schritten kommen nur 0,41 an;
+die Hand bleibt in der Nähe stehen. Der Erfolgs-Kopf S hat „Hand über dem Würfel“ nur von rechts gesehen und erkennt
+die Lage von links nicht. Damit fehlt dem Wert dort das Ziel. (c) Nächster Schritt R3d (gleiche Nacht): Der Erfolg
+ist ein Wahrnehmungs-Ereignis, das der Arm beim Bewegen auf jeder Seite erlebt. S lernt daher wie P aus beiden Seiten;
+einseitig bleibt nur der wache Kopf, also die eingeübte Fertigkeit. Das ist das genaue Gegenstück zur Blick-Studie.
+
+**Belege.** `results/arm_plan.jsonl` (+1 Zeile), `results/robot_live_arm.jsonl` (6 + 2 Zeilen, Tags `r3c_babble`,
+`r3c_babble_t20`).
+
 ## Laufend / offen
 
-- R3c, Phase F am Arm: Bewegung überall, Erfolg nur rechts, Wert im Schlaf (2026-11-30, Fortsetzung von R3b nach
-  Zustimmung des Nutzers zur Arm-Linie). `arm_plan.py fit --side right --encoder full --babble`: Wahrnehmung wie R3b
-  (Hand-Zelle, beide Seiten); P aus den Übergängen ALLER Trainingsfolgen (beide Seiten; nur Aktion und nächstes
-  Latent, kein Erfolgs- oder Richtungs-Signal; die Bewegungen stammen aus der Daten-Politik, halb zufällig, halb zum
-  Würfel); S und der wache Kopf W nur aus den Folgen rechts; V im Schlaf: Wert-Iteration auf Ein-Schritt-Träumen
-  durch P, V(z) ← max_a [s' + γ (1 − s') V_alt(z')], aus den Latenten aller Bilder, 30 Runden. Prüfung wie R3b
-  (offline nach Startseite, live 100 + 100 Szenen, Tag `r3c_babble`). Vorher gesehen: nichts aus R3c.
-  **Vorhersage vor dem Lauf (2026-11-30):** (1) Offline, zurückgehaltene Seite: `look3` bringt die Hand in ≥ 0,80
-  der fernen Bilder näher (R3b 0,64), W bleibt bei ≤ 0,70. (2) Live, zurückgehaltene Seite: `look3` ≥ 0,60 am Ende
-  über dem Würfel (R3b 0,23), W ≤ 0,35. (3) Mehr Vorausschau hilft dort: `look3` ≥ `look1`. (4) Live, gesehene Seite:
+- R3d, Phase F am Arm: Erfolg und Bewegung überall erlebt, Fertigkeit nur rechts (2026-11-30). Wie R3c, aber auch
+  S (Hand über dem Würfel) aus den Folgen beider Seiten (`--babble-success`); einseitig bleibt nur der wache Kopf W.
+  V wie R3c im Schlaf (Wert-Iteration auf Träumen). Prüfung wie R3c (offline, live 100 + 100 Szenen, 10 Schritte,
+  Tag `r3d_babble_s`). Vorher gesehen: nichts aus R3d.
+  **Vorhersage vor dem Lauf (2026-11-30):** (1) Live, zurückgehaltene Seite: `look3` ≥ 0,80 am Ende über dem Würfel
+  (R3c 0,40), W unverändert ≤ 0,35. (2) Offline, zurückgehaltene Seite: `look3` ≥ 0,85. (3) Live, gesehene Seite:
   `look3` ≥ 0,90.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
