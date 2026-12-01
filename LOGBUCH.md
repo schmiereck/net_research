@@ -7015,5 +7015,24 @@ andere Seite überträgt.
 
 ## Laufend / offen
 
+- K-B, Kopplung mit ProveNet an Capture-Go (PLAN_TRAINER Abschnitt 10, Stufe K0): ProveNet liefert einen bewiesenen
+  Taktik-Kernel (me, op) → (legal, cap, reply_cap[25]) (ProveNet Commit a35efa5; laut ProveNet 7 Instruktionen,
+  6 Theoreme bewiesen). Seine Testausgaben stimmen mit `cg_positions_test.csv` auf allen 554 Stellungen und 29
+  Feldern bit-genau überein (von mir geprüft). Neu in `cg_value.py`: Spieler `look_kb` (Orakel auf dem wahren Brett
+  statt C, E, O; Fang → 1, fangende Antwort möglich → −1, sonst Mittel von V(P(h, a, b)) über die leeren Punkte b)
+  und `look_kbnet` (dasselbe auf dem Brett, das ein linearer Leser aus unserem Latent liest; ein Zug, der auf dem
+  wahren Brett illegal ist, wird abgelehnt und die Partie zählt als verloren). Das Orakel rechnet bei uns mit
+  unseren Regeln wie `provenet_batch.py`; alle abgefragten Bretter werden gespeichert und an ProveNet geschickt.
+  Stimmt der Kernel dort überall bit-genau, wären die Partien mit dem Kernel dieselben. Lauf wie G2b (30 000
+  Partien, 10 % Validierung, 6000 Schritte, eps 0,4), Seeds 0–1, Spieler `wake`, `look_rules`, `look_kb`,
+  `look_kbnet`, je 300 Partien gegen Zufalls- und Tiefe-1-Gegner, Worker.
+  Vorher gesehen (offengelegt): Funktionstest mit 300 Partien und 4 Spielen (nur die Lesegenauigkeit angesehen: je
+  Punkt 0,984, ganzes Brett 0,757; keine Spielzahlen).
+  **Vorhersage vor dem Lauf (2026-12-01):** (1) `look_kb` liegt gegen den Zufallsgegner im Mittel der Seeds höchstens
+  0,05 neben `look_rules` (gleiche Taktik, nur O über leere statt legale Punkte). (2) `look_kb` gegen den
+  Zufallsgegner ≥ 0,85 Rendite. (3) Brett-Leser auf den Validierungsstellungen: je Punkt ≥ 0,99, ganzes Brett
+  ≥ 0,85. (4) `look_kbnet` gegen den Zufallsgegner höchstens 0,15 unter `look_kb`; abgelehnte Züge in ≤ 5 % der
+  Partien. (5) Gegen den Tiefe-1-Gegner bleiben alle drei Vorausschau-Spieler unter `wake` (wie G2b).
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

@@ -35,6 +35,16 @@ G2c (2026-11-30): --tactics trains several variants of the tactics models C / E 
     map       a map head: C(h) -> 25 logits (one per point; only the played point's entry is trained),
               E(h, a) -> 25 logits over the answers b, O(h, a) as before
     map_bal   map with the class weighting
+K-B (ProveNet coupling, PLAN_TRAINER section 10, 2026-12-01): players with a proved ProveNet tactics oracle on the
+discrete port (me, op) -> (legal, cap, reply_cap[25]) (SPEC results/provenet/SPEC.md), in place of C, E and O:
+    look_kb     the oracle on the TRUE board: Q(a) = 1 if a captures; -1 if the opponent can capture after a (the
+                random opponent takes a capture); else the mean of V(P(h, a, b)) over the empty points b after a
+    look_kbnet  the same, but the board is the one READ from the latent (linear reader per point, fitted on the
+                training positions, lambda on the validation games): our perception writes the code. A move the
+                read board calls legal but the true board does not is rejected: the game counts as lost (`illegal`)
+The oracle here is computed with our rules exactly as in scripts/provenet_batch.py; every board it is asked about is
+kept (row field kb_queries, unique (me, op)) so that ProveNet can check its kernel bit-exact on exactly these boards:
+if it agrees everywhere, the games with the kernel would have been the same.
 Tactics checks on the test positions: C picks a capturing point where a capture is available (argmax over the
 empty points), E picks a capturing answer where the opponent can capture after the played a (argmax over the
 empty points).
@@ -50,7 +60,7 @@ import torch.nn as nn
 
 from . import cg_latent as cl
 from . import cg_world as cw
-from .tasks.games.capturego import (EXPERT_DEPTH, WIN, N, CaptureGoNum, CaptureGoNumRand, best_move, legal,
+from .tasks.games.capturego import (EXPERT_DEPTH, WIN, N, CaptureGoNum, CaptureGoNumRand, atari_points, best_move, legal,
                                     negamax, play)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -259,10 +269,35 @@ def check_value(Mo, P, gs, H, mu, sd, n_search=1500):
     return r
 
 
+def kb_oracle(me, op, log=None):
+    """K-B port: (legal mask, capturing-move mask, reply_cap[25]) of `me` to move; as scripts/provenet_batch.py."""
+    if log is not None:
+        log.add((int(me), int(op)))
+    lg = legal(me, op)
+    lmask = sum(1 << p for p in lg)
+    rep = []
+    for a in range(NP):
+        r = play(me, op, a) if (lmask >> a) & 1 else None
+        rep.append(0 if r is None or r[2] else atari_points(r[1], r[0]))
+    return lmask, atari_points(me, op), rep
+
+
+def fit_board_reader(Z, boards, Zv, bv):
+    """Linear reader latent -> board (3 classes per point), lambda by board accuracy on the validation positions."""
+    X, Xv = np.c_[Z, np.ones(len(Z))], np.c_[Zv, np.ones(len(Zv))]
+    T = cl.target("board", boards)
+    best = max(cl.LAMBDAS, key=lambda lam: cl.score("board", cl.predict("board", Xv, cl.ridge(X, T, lam)), bv))
+    W = cl.ridge(X, T, best)
+    pv = cl.predict("board", Xv, W)
+    return W, {"lam": best, "point_acc": round(float((pv == bv).mean()), 4),
+               "board_acc": round(float((pv == bv).all(1).mean()), 4)}
+
+
 @torch.no_grad()
-def play_games(kind, m, Mo, P, mu, sd, cls, n, seed):
+def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None):
     """Mean return, win / loss rate of a player against the opponent of cls."""
     rng = np.random.default_rng(seed)
+    illegal = misread = turns = 0
     mu_t, sd_t = torch.from_numpy(mu.astype(np.float32)), torch.from_numpy(sd.astype(np.float32))
     rets = []
     for _ in range(n):
@@ -283,6 +318,35 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed):
                 p = best_move(g.me, g.op, EXPERT_DEPTH)
             elif kind == "wake":
                 p = lg[int(logits[0, [cl.CaptureGoNum.actions[q] for q in lg]].argmax())]
+            elif kind in ("look_kb", "look_kbnet"):
+                turns += 1
+                if kind == "look_kb":
+                    me, op = g.me, g.op
+                else:
+                    bd = cl.predict("board", np.c_[z.numpy(), np.ones(1)], reader)[0]
+                    me = sum(1 << q for q in range(NP) if bd[q] == 1)
+                    op = sum(1 << q for q in range(NP) if bd[q] == 2)
+                    misread += (me, op) != (g.me, g.op)
+                lmask, cmask, rep = kb_oracle(me, op, log)
+                cand = [q for q in range(NP) if (lmask >> q) & 1] or lg
+                q_ = []
+                for a in cand:
+                    if (cmask >> a) & 1:
+                        q_.append(1.0)
+                    elif rep[a]:
+                        q_.append(-1.0)
+                    else:
+                        bs = [b for b in range(NP) if not ((me | op | (1 << a)) >> b) & 1]
+                        if not bs:
+                            q_.append(0.0)
+                            continue
+                        zb = z.expand(len(bs), -1)
+                        q_.append(float(Mo.v(P(zb, torch.full((len(bs),), a), torch.tensor(bs))).mean()))
+                p = cand[int(np.argmax(q_))]
+                if p not in lg:                                  # read board wrong: the move is rejected
+                    illegal += 1
+                    ret += -1.0
+                    break
             else:
                 A = torch.tensor(lg)
                 za = z.expand(len(lg), -1)
@@ -331,8 +395,11 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed):
                 break
         rets.append(ret)
     rets = np.array(rets)
-    return {"ret": round(float(rets.mean()), 4), "win": round(float((rets > 0).mean()), 4),
-            "loss": round(float((rets < 0).mean()), 4), "n": n}
+    out = {"ret": round(float(rets.mean()), 4), "win": round(float((rets > 0).mean()), 4),
+           "loss": round(float((rets < 0).mean()), 4), "n": n}
+    if kind == "look_kbnet":
+        out.update({"illegal": illegal, "misread_turns": round(misread / max(turns, 1), 4), "turns": turns})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------- run
@@ -374,8 +441,15 @@ def job(a):
             res["value_" + t] = check_value(Mo, P, D[t], H[t], mu, sd)
             res["tactics_" + t] = check_tactics(Mo, D[t], H[t], mu, sd)
         pl = players if tv == tactics[0] else [k for k in players if k not in ("random", "wake", "expert")]
+        reader, log = None, set()
+        if "look_kbnet" in pl:
+            bt = np.stack([l["board"] for g in D["train"][:n_tr] for l in g["lab"]])
+            bv = np.stack([l["board"] for g in D["train"][n_tr:] for l in g["lab"]])
+            reader, res["board_reader"] = fit_board_reader(Z.numpy(), bt, vset[0].numpy(), bv)
         for t, cls in (("rand", CaptureGoNumRand), ("mid", CaptureGoNum)):
-            res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed) for k in pl}
+            res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed, reader, log) for k in pl}
+        if log:
+            res["kb_queries"] = sorted(log)
         rows.append(res)
     return rows
 
