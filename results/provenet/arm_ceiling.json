@@ -1,0 +1,18 @@
+{
+ "train": {
+  "frames": 180000,
+  "codes": 257,
+  "ceiling_all": 0.7959444444444445,
+  "ceiling_practised": 0.8063589081030942,
+  "ceiling_held": 0.7747232347779128,
+  "held_share": 0.3292
+ },
+ "test": {
+  "frames": 36000,
+  "codes": 256,
+  "ceiling_all": 0.7997222222222222,
+  "ceiling_practised": 0.8081801919011221,
+  "ceiling_held": 0.7814801823921431,
+  "held_share": 0.31677777777777777
+ }
+}

@@ -1,0 +1,69 @@
+# NetResearch × ProveNet: Austausch-Batches v0 (2026-12-01)
+
+Gemeinsame Experimente K-A (Arm) und K-B (Capture-Go). Die Codebasen bleiben getrennt; ausgetauscht werden nur
+diskrete Codes als CSV-Dateien. Erzeugt mit `scripts/provenet_batch.py` (NetResearch). Alle Zahlen sind ganzzahlig.
+
+## K-A: Arm, Hand zum Würfel (MuJoCo, Überblickskamera)
+
+`arm_codes_train.csv` (180 000 Bilder), `arm_codes_test.csv` (36 000 Bilder, andere Szenen). Spalten:
+
+| Spalte | Bedeutung |
+|---|---|
+| `code` | uint16 = `hand_col \| hand_row << 4 \| cube_col << 8 \| cube_row << 12`, Zellen 0..15 der 16×16-Fovea. Der Blick ist auf den Würfel zentriert, daher Würfel = (7, 7). `0xFFFF` = Hand außer Sicht (3,9 %). |
+| `action` | Schritt des Experten 0..8: 0 = bleiben (Hand näher als 1 cm), k = 1,5 cm in Richtung (k − 1)·45° in **Welt**-x/y. Berechnet aus dem metrischen Abstand, nicht aus den Zellen. |
+| `side` | 0 = Hand rechts vom Würfel (geübte Seite), 1 = links (zurückgehaltene Seite, ~32 %). |
+
+Die Zelle ist eine Quantisierung. Ein Code kann deshalb zu mehreren Aktionen gehören. Obergrenze für jede Funktion
+code → action (Mehrheitsaktion je Code, `arm_ceiling.json`): 0,80 im Test (geübte Seite 0,81, zurückgehaltene 0,78).
+Entscheidend ist der geschlossene Regelkreis: Erfolg heißt, dass die Hand am Ende höchstens 1,5 cm vom Würfel
+entfernt ist. Das messen wir live in MuJoCo.
+
+**Vorschlag für den Ablauf:**
+1. ProveNet synthetisiert ein Programm code → action **nur aus Zeilen mit `side = 0`** der Trainingsdatei. So ist
+   es auch bei unserem wachen Netz: Es hat die linke Seite nie geübt und erreicht dort live nur 0,27–0,32.
+2. Zurück kommt eine Wahrheitstabelle für alle 65 536 Codes, als CSV `code,action` oder als Datei mit 65 536 Bytes.
+   Die C99-Funktion ginge auch, aber die Tabelle hält die Codebasen sauber getrennt.
+3. Wir messen offline, wie oft die Tabelle mit dem Experten übereinstimmt, je Seite und gegen die Obergrenze.
+   Live in MuJoCo messen wir zweimal:
+   - (a) mit den wahren Zellen aus dem Simulator,
+   - (b) mit den Zellen, die unser eingefrorenes Netz aus dem Kamerabild liest. Das ist die eigentliche Kopplung:
+     unsere Wahrnehmung liefert den Code, das bewiesene Programm steuert.
+
+Vergleich: unser waches Netz (0,27–0,32 auf der zurückgehaltenen Seite) und die Vorausschau im Latent
+(0,93–1,00, Wiki „Arm-Planen“).
+
+## K-B: Capture-Go 5×5 (Atari-Go: wer zuerst fängt, gewinnt)
+
+`cg_positions_train.csv` (1747 Stellungen aus 300 Partien), `cg_positions_test.csv` (554 Stellungen aus 100 Partien).
+Die Partien sind selbst gespielt: Experte Tiefe 3, zu 40 % ein zufälliger legaler Zug, gegen einen Zufallsgegner,
+der jeden Fang nimmt. Bitbretter: Punkt p = Zeile·5 + Spalte liegt auf Bit p.
+
+| Spalte | Bedeutung |
+|---|---|
+| `me`, `op` | 25-Bit-Masken; `me` ist am Zug |
+| `legal` | legale Züge von `me` (Selbstmord ohne Fang ist illegal) |
+| `cap` | Züge von `me`, die sofort fangen (die Partie ist gewonnen); in 20 % der Stellungen gibt es einen |
+| `reply_cap_a` (a = 0..24) | nach Zug a von `me`: die fangenden Antworten des Gegners (0, wenn a illegal ist oder selbst fängt) |
+
+Das sind genau die Größen, die unsere Vorausschau braucht. Unsere Vorausschau rechnet eine Runde im Latent:
+- `C`: fängt mein Zug?
+- `E`: fängt die Antwort des Gegners?
+- `O`: die Antwort des Gegners.
+- `V`: der Wert, gelernt aus Partien.
+
+Mit gelernten Modellen für C und E spielt sie 0,24–0,37, mit den exakten Regeln 0,89–0,94 (Wiki „Capture-Go“).
+
+**Vorschlag für den Ablauf:**
+1. ProveNet liefert ein Programm (`me`, `op`) → (`legal`, `cap`, `reply_cap`). Ob es ein Programm je Größe ist oder
+   ein Zellprogramm je Punkt, entscheidet ProveNet. Prüfstein: bit-genau auf den Testzeilen, besser bewiesen für
+   alle Bretter.
+2. Rückgabe als Tabelle der Ausgaben für die Teststellungen und für die Bretter, die wir danach schicken.
+3. Wir setzen es in unsere Vorausschau ein. Zuerst bekommt es die wahren Bretter; das sollte 0,89–0,94 wieder
+   erreichen. Danach bekommt es die Bretter, die unser Latent liest (Brett-Lesung 0,99–1,00 je Punkt). Die Frage
+   ist dann, wie viel ein einzelner falsch gelesener Punkt kostet.
+
+## Später: gemeinsamer Code-Bus
+
+v0 legt die Codes von Hand fest (Zelle, Brett). Ziel ist ein gemeinsamer diskreter Teil des Latents. Unser Netz
+schreibt die Codes, ein bewiesenes ProveNet-Programm liest sie, und beide lernen abwechselnd: wir per Gradient,
+ProveNet per CEGIS. Siehe PLAN_TRAINER.md, Abschnitt „Kopplung mit ProveNet“.

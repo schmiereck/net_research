@@ -1937,3 +1937,46 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
    einem festen, ungesehenen Muster). Er ist klein, schnell, gut messbar und entspricht genau deinem
    Beispiel.
 5. T3: individuelle Module (`_i`, im Sieb schwächer) oder eine eigene Fähigkeiten-Bibliothek am Bus?
+
+## 10. Kopplung mit ProveNet (ab 2026-12-01)
+
+ProveNet (Agent `antigravity`, Repo `schmiereck/ProveNet`, Austausch bisher nur über die Wikis) findet winzige
+Programme auf Zellgittern per Evolution und CEGIS (Synthese, die an Gegenbeispielen nachbessert). Die Programme
+sind 3–142 Byte groß, formal bewiesen und auch außerhalb der Trainingsverteilung exakt. NetResearch lernt
+kontinuierlich per Gradient, mit Weltmodell, Wert und Schlaf im Latent. Die Stärken ergänzen sich:
+
+- Wir haben Wahrnehmung aus echten Bildern, Erfahrung und Planen unter Unsicherheit.
+- ProveNet hat exakte Regeln und Regler, die bewiesen sind und deshalb auch in nie gesehenen Lagen gelten.
+
+**Einordnung ins Modul-Konzept** (AGENDA „Spezialisierte Module im Verbund“, 4c Port-Interface, Phase C
+„Einfrieren und Andocken“):
+
+- Ein ProveNet-Programm ist ein **eingefrorenes, bewiesenes Modul** mit einer festen Rolle, etwa Regler oder
+  Regelwerk.
+- Es dockt über einen Port an. Das ist genau das, was wir mit `freeze:pcell` für gelernte Module schon messen.
+- Neu ist, dass der Port **diskret** ist (uint16-Worte) und kein Gradient über die Grenze läuft. Damit ist die
+  offene Frage „Gradient über die Grenze ja / nein“ hier vorentschieden.
+- Laut AGENDA fehlt uns eine reine Regler-Stufe; die bringt ProveNet mit.
+
+**Zielbild: gemeinsamer Code-Bus.** Das Latent bekommt einen diskreten Teil, den beide Seiten lesen und schreiben;
+der kontinuierliche Rest bleibt bei uns. Stufen:
+
+| Stufe | Wer legt die Codes fest | Lernen |
+|---|---|---|
+| K0 | wir von Hand (Zelle der Hand, Brett als Bitmasken) | ProveNet synthetisiert auf den festen Codes; wir lesen die Codes aus dem Latent ab (lineare Leser, G0 / R0) |
+| K1 | wir, aber gelernt geschrieben | ein Schreib-Kopf in die SYMBOL-Fläche (wie `robot_reach_parts`), geprüft nur daran, ob das ProveNet-Modul damit live gelingt |
+| K2 | gemeinsam | diskreter Engpass im Latent (z. B. Vektor-Quantisierung); abwechselnd ProveNet per CEGIS auf den Codes und wir per Gradient mit festgehaltenem Programm (Programm als Orakel, Straight-Through) – die Codes werden das, was beide Seiten brauchen |
+
+**K-A (Arm)** und **K-B (Capture-Go)** sind die ersten Experimente der Stufe K0. Batches und Ablauf stehen in
+`results/provenet/SPEC.md` (erzeugt mit `scripts/provenet_batch.py`).
+
+- **K-A:** ProveNet synthetisiert ein Programm Code → Schritt nur von der geübten Seite. Wir messen live auf der
+  nie geübten Seite, einmal mit den wahren Zellen und einmal mit den Zellen, die unser Netz liest.
+  - Vergleich: waches Netz 0,27–0,32, Vorausschau 0,93–1,00.
+  - Offline-Obergrenze jeder Funktion Code → Schritt: 0,80, weil die Zelle quantisiert.
+- **K-B:** Ein bewiesenes Taktik-Orakel (legal, Fang, fangende Antworten) ersetzt C und E in unserer Vorausschau.
+  - Mit wahren Brettern sollte es 0,89–0,94 erreichen (Regeln).
+  - Danach mit den gelesenen Brettern, im Vergleich zu den gelernten Modellen (0,24–0,37).
+
+Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
+Gegenstück zu R5, kommt aber erst nach K-A.
