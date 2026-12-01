@@ -6715,5 +6715,22 @@ gibt es auf der nie geübten Seite weniger Erfolge, und dort sollte der Träume-
 
 ## Laufend / offen
 
+- R4, Phase F am Arm: reines Zufalls-Bewegen (Auftrag Nutzer 2026-12-01). Neu: Export `reachrand` im Roboter-Projekt
+  (Commit e54d5fc dort; dieselben Startlagen wie `reachseq`, aber jede Aktion zufällig; 20 000 Trainingsfolgen).
+  Wie R3d (`arm_plan.py fit --side right --encoder full --babble --babble-success`), aber P, S und V lernen nur aus
+  `reachrand` (`--babble-data rand`, Suffix `_rand`); einseitig bleibt nur der wache Kopf W (Experten-Richtungen,
+  rechte Seite). V im Schlaf aus Träumen (Seeds 0 und 1) und als Kontrolle der Monte-Carlo-Wert der echten
+  Zufalls-Folgen (Seed 0). Lernen und Offline-Prüfung auf dem Worker (`--module arm_plan`, 6 Kerne), live lokal 100 +
+  100 Szenen, 10 Schritte (Tags `r4_rand`, `r4_rand_s1`, `r4_rand_mcv`).
+  Vorher gesehen (offengelegt): 200 Probe-Folgen `reachrand`: nur 2,9 % (Start rechts) bzw. 1,0 % (Start links) der
+  Folgen kommen je an den Würfel (< 1,5 cm), 0,6 % bzw. 0,1 % der Bilder (`reachseq`: 48 % bzw. 14,5 %); ein
+  Rauchtest des Ablaufs auf diesen 200 Folgen mit verkürztem Lernen (250 Updates; Zahlen ohne Aussage, `look3`
+  offline zurückgehalten 0,38 näher).
+  **Vorhersage vor dem Lauf (2026-12-01):** (1) Live, zurückgehaltene Seite, Wert aus Träumen Seed 0: `look3` ≥ 0,80
+  am Ende über dem Würfel, W ≤ 0,35. (2) Dort auch `look1` ≥ 0,80 (der Träume-Wert trägt die Ferne). (3) Der
+  Monte-Carlo-Wert der Zufalls-Politik trägt schlechter: live zurückgehalten `look1` ≤ 0,60 und mindestens 0,20 unter
+  dem Träume-Wert. (4) Seed 1 (Träume): `look3` zurückgehalten ≥ 0,80. (5) Live, gesehene Seite, Seed 0: `look3`
+  ≥ 0,90.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

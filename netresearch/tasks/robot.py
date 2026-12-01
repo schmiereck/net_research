@@ -673,12 +673,13 @@ def reach_dir(dxy, stay=0.01):
 SIDE_MARGIN = 0.015            # R3: the hand counts as on the held (left) side beyond this distance left of the cube
 
 
-def load_reachseq(split, side=None):
+def load_reachseq(split, side=None, kind="reachseq"):
     """All parts of the robot export `reachseq` (obs [N, T+1, 3, 16, 16], target [N, T] actions, cells, dist, dxy).
+    kind="reachrand": the same scenes, but every action random (task-free movement, PLAN_TRAINER R4).
     side="right" (PLAN_TRAINER R3): only the sequences in which the hand is never more than SIDE_MARGIN left of the
     cube (world x; dxy = cube - grasp, so dxy_x <= SIDE_MARGIN in every frame): no experience on the left side."""
-    root = data_path(f"reachseq_{split}.npz").parent                     # repository or the workers' share
-    parts = sorted(root.glob(f"reachseq_{split}*.npz"))
+    root = data_path(f"{kind}_{split}.npz").parent                       # repository or the workers' share
+    parts = sorted(root.glob(f"{kind}_{split}*.npz"))
     ds = [np.load(p) for p in parts]
     d = {k: np.concatenate([x[k] for x in ds]) for k in ("obs", "target", "cells", "dist", "dxy")}
     if side == "right":

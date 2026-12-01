@@ -33,11 +33,18 @@ Output arm_plan_side_full_babble_s<seed>.pt. R3d (--babble-success, with --babbl
 sides (success is a perceptual event the arm meets wherever it moves); only W stays one-sided.
 Output arm_plan_side_full_babble_succ_s<seed>.pt. Control (--v-source mc): V stays the Monte Carlo value of the real
 sequences (with --babble-success from both sides) instead of value iteration on dreams; suffix _mcv.
+R4 (--babble-data rand, with --babble --babble-success): P, S and V learn from the export `reachrand` instead
+(the same scenes, every action random: task-free movement on both sides, ~2 % of the sequences meet the cube instead of
+~48 %); only W keeps the practised skill (expert directions, right side). Suffix _rand.
+`run` (worker, netresearch.jobs --module arm_plan): fit + check for every seed x v-source, in parallel processes
+(--workers = cores; the encoder checkpoint comes from <share>/data/robot/<task>_layer_s_s0.pt when it is not local),
+check rows into --out.
 The real test is live in MuJoCo (rdf_thalamus_sml/src/pc_cvnn/netresearch_live_arm.py via scripts/policy_server.py).
 """
 import argparse
 import copy
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -48,7 +55,7 @@ from . import arm_latent as al
 from .tasks.robot import REACH_DIRS, load_reachseq, reach_dir
 
 ROOT = Path(__file__).resolve().parents[1]
-CK = ROOT / "results" / "checkpoints"
+CK = Path(os.environ.get("NETRESEARCH_CKPT_DIR", ROOT / "results" / "checkpoints"))   # worker: own dir
 OUT = ROOT / "results" / "arm_plan.jsonl"
 GAMMA, STEP, NEAR = 0.8, 0.015, 0.015
 DIRS = np.array([[0, 0]] + [[np.cos(a), np.sin(a)] for a in np.arange(8) * np.pi / 4])
@@ -196,17 +203,33 @@ def dream_value(P, S, Z, seed):
     return V.eval()
 
 
+def tag_of(a):
+    return (("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "")
+            + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "")
+            + ("_rand" if a.babble_data == "rand" else "") + ("_mcv" if a.v_source == "mc" else ""))
+
+
+def encoder_path(task, path=None):
+    """The frozen net: an explicit path, else the local checkpoint, else <share>/data/robot/<task>_layer_s_s0.pt."""
+    from .tasks.robot import data_path
+    from .train import checkpoint_path
+    for p in (path, checkpoint_path("layer_s", task, 0), CK / task / "layer_s_s0.pt"):
+        if p is not None and Path(p).exists():
+            return Path(p)
+    return data_path(f"{task}_layer_s_s0.pt")
+
+
 def fit(a):
     from .train import load_checkpoint
     torch.set_num_threads(a.threads)
     tr = load_reachseq("train", a.side)
     task = {"side": "robot_reachdir_side", "full": "robot_handcell"}[a.encoder] if a.side else "robot_reachdir"
-    m = load_checkpoint("layer_s", task, 0, path=a.ckpt)
+    m = load_checkpoint("layer_s", task, 0, path=encoder_path(task, a.ckpt))
     H, _ = al.prepare(m, tr)
     mu, sd = H.reshape(-1, H.shape[-1]).mean(0), H.reshape(-1, H.shape[-1]).std(0) + 1e-6
     Z = (H - mu) / sd
     if a.babble:                                            # R3c: P from both sides (no task signal)
-        full = load_reachseq("train")
+        full = load_reachseq("train", kind="reachrand" if a.babble_data == "rand" else "reachseq")
         Hf, _ = al.prepare(m, full)
         Zf = (Hf - mu) / sd
         P = al.train_pred(Zf, full["target"], al.UNROLL, al.STEPS, a.seed)
@@ -229,7 +252,7 @@ def fit(a):
     if a.side and a.encoder == "full":                      # R3b: one-sided wake head on the broad latent
         Wh, best_w = fit_wake(Z.reshape(-1, Z.shape[-1]), reach_dir(tr["dxy"]).reshape(-1), val, a.seed)
         extra = {"W": Wh.state_dict(), "best_step_w": best_w}
-    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "") + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "") + ("_mcv" if a.v_source == "mc" else "")
+    tag = tag_of(a)
     out = CK / f"arm_plan{tag}_s{a.seed}.pt"
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"ckpt": str(a.ckpt), "task": task, "side": a.side, "encoder": a.encoder, "n_seq": int(len(Z)),
@@ -242,7 +265,10 @@ class Planner:
     def __init__(self, path):
         from .train import load_checkpoint
         ck = torch.load(path, map_location="cpu", weights_only=False)
-        self.net = load_checkpoint("layer_s", ck.get("task", "robot_reachdir"), 0, path=ck["ckpt"]).eval()
+        task = ck.get("task", "robot_reachdir")
+        stored = ck.get("ckpt")
+        self.net = load_checkpoint("layer_s", task, 0, path=encoder_path(
+            task, stored if stored not in (None, "None") and Path(stored).exists() else None)).eval()
         self.mu, self.sd = ck["mu"], ck["sd"]
         self.P = al.Pred(ck["d"])
         self.P.load_state_dict(ck["P"])
@@ -291,7 +317,7 @@ def check(a):
     torch.set_num_threads(a.threads)
     from .tasks.robot import start_side
     te = load_reachseq("test")
-    tag = ("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "") + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "") + ("_mcv" if a.v_source == "mc" else "")
+    tag = tag_of(a)
     pl = Planner(CK / f"arm_plan{tag}_s{a.seed}.pt")
     rng = np.random.default_rng(0)
     frames = te["obs"].reshape(-1, *te["obs"].shape[2:])
@@ -300,7 +326,8 @@ def check(a):
     idx = rng.choice(len(frames), min(a.n, len(frames)), replace=False)
     frames, dxy, side = frames[idx], dxy[idx], side[idx]
     dist = np.linalg.norm(dxy, axis=-1)
-    row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "babble": a.babble, "babble_success": a.babble_success, "v_source": a.v_source, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
+    row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "babble": a.babble, "babble_success": a.babble_success,
+           "babble_data": a.babble_data, "v_source": a.v_source, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
     groups = {"all": np.ones(len(idx), bool)}
     if a.side:
         groups.update(seen=side == "seen", held=side == "held")
@@ -319,13 +346,48 @@ def check(a):
                                 "hold": round(float((new[n_] < NEAR).mean()), 4),
                                 "agree_expert": round(float((act[gm] == reach_dir(dxy[gm])).mean()), 4)}
         print(kind, row[kind], flush=True)
-    with OUT.open("a", encoding="utf-8") as fh:
+    with Path(getattr(a, "out", None) or OUT).open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row) + "\n")
+
+
+def _one(job):
+    a = argparse.Namespace(**job)
+    fit(a)
+    check(a)
+    return job["seed"], job["v_source"]
+
+
+def run(a):
+    """Worker: fit + check for every seed x v-source (skips those already in --out)."""
+    import multiprocessing as mp
+    out = Path(a.out)
+    done = set()
+    if out.exists():
+        for line in out.read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            done.add((r["seed"], r["v_source"]))
+    jobs = [dict(vars(a), seed=s, v_source=v) for s in a.seeds for v in a.v_sources if (s, v) not in done]
+    if not jobs:
+        print("nothing to do", flush=True)
+        return
+    procs = max(1, min(len(jobs), a.workers))
+    for j in jobs:
+        j["threads"] = max(1, a.workers // procs)
+    print(len(jobs), "jobs (", procs, "processes )", flush=True)
+    with mp.get_context("spawn").Pool(procs) as pool:
+        for k, r in enumerate(pool.imap_unordered(_one, jobs)):
+            print(f"[{k + 1}/{len(jobs)}] done seed {r[0]} v {r[1]}", flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["fit", "check", "encoder"])
+    ap.add_argument("cmd", choices=["fit", "check", "encoder", "run"])
+    ap.add_argument("--babble-data", default="seq", choices=["seq", "rand"],
+                    help="with --babble: movement data of the export reachseq (half to the cube) or reachrand (R4)")
+    ap.add_argument("--seeds", type=int, nargs="+", default=[0], help="run")
+    ap.add_argument("--v-sources", nargs="+", default=["dream"], help="run")
+    ap.add_argument("--workers", type=int, default=6, help="run: cores")
+    ap.add_argument("--out", default=None, help="run / check: result file")
     ap.add_argument("--updates", type=int, default=6000)
     ap.add_argument("--babble", action="store_true", help="R3c: P from both sides, V by value iteration on dreams")
     ap.add_argument("--babble-success", action="store_true", help="R3d (with --babble): S from both sides too")
@@ -338,7 +400,7 @@ def main():
     ap.add_argument("--encoder", default="side", choices=["side", "full"],
                     help="with --side: latent of the one-sided net (R3) or of the fully trained net (R3b)")
     a = ap.parse_args()
-    {"fit": fit, "check": check, "encoder": train_encoder}[a.cmd](a)
+    {"fit": fit, "check": check, "encoder": train_encoder, "run": run}[a.cmd](a)
 
 
 if __name__ == "__main__":
