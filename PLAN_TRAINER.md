@@ -1840,6 +1840,10 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     **R3d (2026-12-01):** nur die Fertigkeit einseitig, Bewegung und Erfolg überall erlebt, Wert aus Träumen: live auf
     der nie geübten Seite 0,98–1,00 (wach 0,27). Offen: Kontrolle Monte-Carlo-Wert statt Träume; reines
     Zufalls-Bewegen; weitere Seeds.
+    **R3e (2026-12-01):** Seed 1 bestätigt R3d (0,99); ein Monte-Carlo-Wert aus beiden Seiten trägt mit 3 Schritten
+    Vorausschau genauso (0,99), mit 1 Schritt schlechter (0,83 gegen 1,00 mit Träumen). Nächster sinnvoller Schritt:
+    reines Zufalls-Bewegen (weniger Erfolge auf der nie geübten Seite), dann Destillation des Planers in einen
+    schnellen Kopf im Schlaf.
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen

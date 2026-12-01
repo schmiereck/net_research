@@ -6671,14 +6671,49 @@ deckt Lagen ab, in denen die eingeübte Fertigkeit fehlt.
 
 **Belege.** `results/arm_plan.jsonl` (+1 Zeile), `results/robot_live_arm.jsonl` (6 Zeilen, Tag `r3d_babble_s`).
 
-## Laufend / offen
+## 2026-12-01 — R3e Arm, Kontrollen zu R3d: ein zweiter Seed bestätigt R3d (nie geübte Seite 0,99–1,00, wach 0,32); ein Wert aus echten Folgen trägt mit drei Schritten Vorausschau genauso (0,99), mit einem Schritt aber schlechter als der Wert aus Träumen (0,83 gegen 1,00)
 
-- R3e, Kontrollen zu R3d (2026-12-01): (A) Wert aus echten Folgen statt aus Träumen: wie R3d, aber V = Monte-Carlo-Wert
-  der realen Folgen beider Seiten (`--v-source mc`); (B) R3d mit Seed 1 (P, S, W, Träume; dieselbe Wahrnehmung).
-  Offline und live wie R3d (Tags `r3e_mcv`, `r3d_babble_s_seed1`). Vorher gesehen: nichts aus R3e.
-  **Vorhersage vor dem Lauf (2026-12-01):** (1) Der Monte-Carlo-Wert trägt auch: Die Daten-Politik geht auf beiden
-  Seiten oft zum Würfel, also kennt er links den Weg; `look3` live auf der nie geübten Seite ≥ 0,90, aber höchstens so
-  gut wie mit Träumen (R3d 0,98). (2) Seed 1 bestätigt R3d: `look3` live zurückgehalten ≥ 0,90, W ≤ 0,40.
+**Frage.** Ist R3d stabil über Seeds, und braucht es dafür den Wert aus Träumen, oder leistet ein Monte-Carlo-Wert
+aus den echten Folgen beider Seiten dasselbe?
+
+**Gemacht.** Commit 560b373, lokal (~1 h für beide, Lernen, Offline-Prüfung, live je 100 + 100 Szenen). Vorhersage
+vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - R3e, Kontrollen zu R3d (2026-12-01): (A) Wert aus echten Folgen statt aus Träumen: wie R3d, aber V = Monte-Carlo-Wert
+>   der realen Folgen beider Seiten (`--v-source mc`); (B) R3d mit Seed 1 (P, S, W, Träume; dieselbe Wahrnehmung).
+>   Offline und live wie R3d (Tags `r3e_mcv`, `r3d_babble_s_seed1`). Vorher gesehen: nichts aus R3e.
+>   **Vorhersage vor dem Lauf (2026-12-01):** (1) Der Monte-Carlo-Wert trägt auch: Die Daten-Politik geht auf beiden
+>   Seiten oft zum Würfel, also kennt er links den Weg; `look3` live auf der nie geübten Seite ≥ 0,90, aber höchstens so
+>   gut wie mit Träumen (R3d 0,98). (2) Seed 1 bestätigt R3d: `look3` live zurückgehalten ≥ 0,90, W ≤ 0,40.
+
+**Ergebnis.** Live, nie geübte Seite / gesehene Seite, am Ende über dem Würfel:
+
+| Spieler | R3d Seed 0 (Träume) | R3d Seed 1 (Träume) | R3e (Monte-Carlo-Wert) |
+|---|---|---|---|
+| W (einseitig) | 0,27 / 0,98 | 0,32 / 0,99 | 0,27 / 0,98 |
+| `look1` | 1,00 / 0,99 | 0,99 / 0,99 | 0,83 / 0,84 |
+| `look2` | 1,00 / 0,97 | 1,00 / 0,98 | 0,96 / 0,91 |
+| `look3` | 0,98 / 0,99 | 0,99 / 0,99 | 0,99 / 0,94 |
+
+Offline `closer` auf der nie geübten Seite: `look3` Seed 1 0,99, Monte-Carlo-Wert 0,98 (W 0,68–0,71).
+
+**Vergleich mit der Vorhersage.** (1) Formal nicht getroffen: Der Monte-Carlo-Wert trägt (0,99 ≥ 0,90), liegt aber
+nicht unter den Träumen, sondern gleichauf (0,99 gegen 0,98, innerhalb der Streuung). (2) Getroffen: Seed 1 0,99,
+W 0,32. Bilanz: 1 von 2 getroffen.
+
+**Schluss.** (a) **R3d ist stabil:** Zwei Seeds, beide 0,98–1,00 auf der nie geübten Seite. (b) **Für das Ankommen
+mit drei Schritten Vorausschau sind die Träume nicht nötig:** Ein Wert aus den echten Folgen beider Seiten leistet
+dasselbe. Der Schlüssel in R3d ist also, dass Bewegung und Erfolg auf beiden Seiten erlebt wurden. (c) **Die Träume
+machen den Wert aber besser:** Mit nur einem Schritt Vorausschau kommt der Träume-Wert zu 1,00 an, der
+Monte-Carlo-Wert zu 0,83, auf der gesehenen Seite ebenso (0,99 gegen 0,84). Der Monte-Carlo-Wert ist der Wert der
+halb zufälligen Daten-Politik (Lehre aus G2); die Wert-Iteration in Träumen liefert den Wert des besten Handelns.
+Ein guter Wert spart also Vorausschau. (d) Noch offen: Bewegen ganz ohne Zielrichtung (reines Zufalls-Bewegen); dann
+gibt es auf der nie geübten Seite weniger Erfolge, und dort sollte der Träume-Wert seinen Vorteil voll ausspielen.
+
+**Belege.** `results/arm_plan.jsonl` (+2 Zeilen), `results/robot_live_arm.jsonl` (12 Zeilen, Tags `r3e_mcv`,
+`r3d_babble_s_seed1`).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
