@@ -6859,24 +6859,88 @@ Nächste Schritte:
 `results/checkpoints/arm_plan_side_full_babble_succ_rand_dist{real,dream}_s{0,1}.pt` (nicht im Repo, auch im Share
 unter `results/20261201-105148-r5_distill/checkpoints`).
 
-## Laufend / offen
+## 2026-12-01 — R6 Arm: Schlaf über mehrere Nächte mit eigener Erfahrung
 
-- R6, Phase F am Arm: Schlaf über mehrere Nächte mit neuer Erfahrung (Auftrag Nutzer 2026-12-01). Start wie R3b:
-  Wahrnehmung auf beiden Seiten gelernt, alles andere (Weltmodell P, Erfolg S, Wert V, wacher Kopf) nur aus der
-  geübten Seite (reachseq rechts). Nacht n (Worker, `arm_plan night --babble-data day --days n --distills replay`,
-  Seeds 0 und 1): P, S und V lernen auf der geübten Seite plus der eigenen Erfahrung der Tage 1..n, V im Schlaf aus
-  Träumen; dann wird der Planer `look3` auf wiederabgespielten Bildern dieser Erfahrung in den schnellen Kopf D
-  destilliert (wie R5). Tag n+1 (lokal, MuJoCo, `netresearch_live_arm.py --record`): das System handelt selbst mit
-  D_n und 30 % zufälligen Aktionen in 2000 frischen Szenen beider Seiten, 8 Schritte; die Erfahrung (Bilder, eigene
-  Aktionen, Erfolgs-Ereignis aus dem Simulator) geht in die nächste Nacht. Nächte 0–4, Tage 1–4. Nach jeder Nacht
-  live 100 + 100 Szenen wie bisher (Spieler wake = D und `look3`; Tags `r6_n<n>_s<seed>`, Tage `r6_day<k>_s<seed>`).
-  Vorher gesehen (offengelegt): Rauchtest der Aufzeichnung mit 6 Szenen (Zahlen ohne Aussage), keine Nacht gerechnet.
-  **Vorhersage vor dem Lauf (2026-12-01):** (1) Nacht 0 (nur geübte Seite), live zurückgehalten: D und `look3` je
-  ≤ 0,45 (beide Seeds). (2) Nach Nacht 1: `look3` zurückgehalten ≥ 0,80 bei beiden Seeds. (3) Nach Nacht 1: D
-  zurückgehalten im Mittel der Seeds ≥ 0,70. (4) Nach Nacht 4: D und `look3` zurückgehalten im Mittel der Seeds je
-  ≥ 0,90. (5) Die geübte Seite leidet nicht: D gesehen im Mittel der Seeds ≥ 0,95 nach jeder Nacht. (6) Beim Handeln
-  am Tag (mit Erkunden) steigt der Erfolg auf der zurückgehaltenen Seite von Tag 1 bis Tag 4 (Tag 4 über Tag 1, beide
-  Seeds).
+**Frage.** Lernt das System eine nie geübte Lage, wenn es abwechselnd am Tag selbst handelt (mit Erkunden) und nachts
+aus der neuen Erfahrung Weltmodell, Erfolg und Wert neu lernt und den Planer in den schnellen Kopf überträgt? Wie
+viele Nächte braucht es, und leidet die geübte Seite?
+
+**Gemacht.**
+> - R6, Phase F am Arm: Schlaf über mehrere Nächte mit neuer Erfahrung (Auftrag Nutzer 2026-12-01). Start wie R3b:
+>   Wahrnehmung auf beiden Seiten gelernt, alles andere (Weltmodell P, Erfolg S, Wert V, wacher Kopf) nur aus der
+>   geübten Seite (reachseq rechts). Nacht n (Worker, `arm_plan night --babble-data day --days n --distills replay`,
+>   Seeds 0 und 1): P, S und V lernen auf der geübten Seite plus der eigenen Erfahrung der Tage 1..n, V im Schlaf aus
+>   Träumen; dann wird der Planer `look3` auf wiederabgespielten Bildern dieser Erfahrung in den schnellen Kopf D
+>   destilliert (wie R5). Tag n+1 (lokal, MuJoCo, `netresearch_live_arm.py --record`): das System handelt selbst mit
+>   D_n und 30 % zufälligen Aktionen in 2000 frischen Szenen beider Seiten, 8 Schritte; die Erfahrung (Bilder, eigene
+>   Aktionen, Erfolgs-Ereignis aus dem Simulator) geht in die nächste Nacht. Nächte 0–4, Tage 1–4. Nach jeder Nacht
+>   live 100 + 100 Szenen wie bisher (Spieler wake = D und `look3`; Tags `r6_n<n>_s<seed>`, Tage `r6_day<k>_s<seed>`).
+>   Vorher gesehen (offengelegt): Rauchtest der Aufzeichnung mit 6 Szenen (Zahlen ohne Aussage), keine Nacht gerechnet.
+>   **Vorhersage vor dem Lauf (2026-12-01):** (1) Nacht 0 (nur geübte Seite), live zurückgehalten: D und `look3` je
+>   ≤ 0,45 (beide Seeds). (2) Nach Nacht 1: `look3` zurückgehalten ≥ 0,80 bei beiden Seeds. (3) Nach Nacht 1: D
+>   zurückgehalten im Mittel der Seeds ≥ 0,70. (4) Nach Nacht 4: D und `look3` zurückgehalten im Mittel der Seeds je
+>   ≥ 0,90. (5) Die geübte Seite leidet nicht: D gesehen im Mittel der Seeds ≥ 0,95 nach jeder Nacht. (6) Beim Handeln
+>   am Tag (mit Erkunden) steigt der Erfolg auf der zurückgehaltenen Seite von Tag 1 bis Tag 4 (Tag 4 über Tag 1, beide
+>   Seeds).
+
+Ablauf vollautomatisch: Nächte auf dem Worker (6 Kerne, je 62–88 min), Tage und Messungen lokal mit niedriger
+Priorität (je etwa 18 min), 12:48–20:14. Die Erfahrung eines Tages ist 2000 Folgen zu 8 Schritten, also 16 000
+Bilder; nach Tag 4 kommen 8000 eigene Folgen zu den 10 292 der geübten Seite.
+
+**Ergebnis.** Live, am Ende über dem Würfel, nie geübte Seite (in Klammern die geübte Seite), Seeds 0 / 1:
+
+| nach | D | `look3` | Abstand am Ende (D, nie geübt) |
+|---|---|---|---|
+| Nacht 0 | 0,20 (0,91) / 0,27 (0,99) | 0,24 (0,95) / 0,24 (0,96) | 8,0 / 7,2 cm |
+| Nacht 1 | 0,91 (0,99) / 0,92 (0,97) | 0,91 (1,00) / 0,89 (0,96) | 1,5 / 1,5 cm |
+| Nacht 2 | 0,99 (0,98) / 0,99 (0,99) | 0,99 (0,99) / 1,00 (0,98) | 0,6 / 0,6 cm |
+| Nacht 3 | 0,97 (0,98) / 1,00 (0,96) | 0,99 (1,00) / 0,96 (0,97) | 0,7 / 0,7 cm |
+| Nacht 4 | 0,99 (0,98) / 0,99 (1,00) | 0,97 (0,98) / 1,00 (0,99) | 0,6 / 0,8 cm |
+
+Am Tag (D der Vornacht mit 30 % Zufall, 8 Schritte, rund 1000 Szenen je Seite), nie geübte / geübte Seite:
+Tag 1 0,14 / 0,58 und 0,19 / 0,59; Tag 2 0,58 / 0,62 und 0,57 / 0,61; Tag 3 0,63 / 0,64 und 0,63 / 0,65; Tag 4
+0,65 / 0,63 und 0,63 / 0,63. Mit 30 % Zufall ist um 0,63 die Decke; ab Tag 3 sind beide Seiten gleich.
+
+Offline (Prüffolgen, nie geübte Seite, `closer`): D 0,62 / 0,67 nach Nacht 0, 0,96 / 0,96 nach Nacht 1, ab Nacht 2
+0,99. Übereinstimmung mit dem Experten nach Nacht 4: D 0,77 / 0,73, Planer 0,71 / 0,69. Der Schüler liegt hier also
+näher am Experten als sein Lehrer.
+
+**Vergleich mit der Vorhersage.**
+- (1) Getroffen: D 0,20 / 0,27, `look3` 0,24 / 0,24 (≤ 0,45).
+- (2) Getroffen: `look3` 0,91 / 0,89.
+- (3) Getroffen, deutlich übertroffen: D im Mittel 0,915 (≥ 0,70).
+- (4) Getroffen: D 0,99, `look3` 0,985.
+- (5) Getroffen, nach Nacht 0 genau auf der Grenze: D gesehen im Mittel 0,95 (0,91 / 0,99), danach 0,98 / 0,985 /
+  0,97 / 0,99. (In einer Zwischenmeldung an den Nutzer hatte ich (5) fälschlich als verfehlt bezeichnet; 0,95 erfüllt
+  ≥ 0,95.)
+- (6) Getroffen: Tag 1 0,14 / 0,19, Tag 4 0,65 / 0,63.
+
+Bilanz: 6 von 6. Unterschätzt habe ich das Tempo: Schon eine Nacht mit einem Tag Erfahrung reicht für 0,9, zwei
+Nächte für 0,99.
+
+**Schluss.**
+- (a) **Der Kreislauf aus Handeln und Schlaf lernt eine nie geübte Lage selbst.** Ausgangspunkt ist ein System, das
+  die linke Seite nie erlebt hat (0,20–0,27). Am ersten Tag handelt es schlecht, aber mit Erkunden; dabei fallen auf
+  der linken Seite nur 14–19 % Erfolge an. Das reicht der ersten Nacht, um Weltmodell, Erfolg und Wert dort zu lernen
+  und den Planer in den Kopf zu übertragen: 0,91–0,92. Nach der zweiten Nacht ist die Seite gelernt (0,99).
+- (b) **Keine Beschriftung, kein Lehrer von außen.** Das einzige Signal aus der Welt ist das Erfolgs-Ereignis „Hand
+  über dem Würfel“. Die Richtung lernt der Kopf vom eigenen Planer im Schlaf.
+- (c) **Die geübte Seite leidet nicht** (0,96–1,00 nach jeder Nacht), obwohl die Erfahrung ab Tag 2 zur Hälfte von
+  links kommt.
+- (d) **Gegenüber R4/R5 ist weniger nötig:** Dort lag zufälliges Bewegen beider Seiten schon vor. Hier holt sich das
+  System die Erfahrung selbst, und schon ein Tag mit seiner eigenen (noch schlechten) Politik genügt.
+- (e) **Für den Roboter:** Das ist das Schema für Lernen während des Handelns. Tagsüber mit dem schnellen Kopf
+  handeln und aufzeichnen, nachts im Latent lernen, planen und übertragen. Grenze: Die Welt hier ist einfach (eine
+  Aufgabe, ein Erfolgs-Ereignis aus dem Simulator). Offen sind ein Erfolgs-Signal ohne Simulator, mehrere Aufgaben
+  und ob alte Erfahrung bei wechselnder Welt vergessen werden darf.
+
+**Belege.** `results/robot_live_arm.jsonl` (+28 Zeilen, Tags `r6_n<0–4>_s<0,1>`, `r6_day<1–4>_s<0,1>`),
+`results/arm_plan.jsonl` (+20 Zeilen, Feld `days`), Tagesdaten `data/robot/r6day_s{0,1}_d{1–4}.npz` im Share,
+Checkpoints `results/checkpoints/arm_plan_side_full_babble_succ_day{0–4}_distreplay_s{0,1}.pt` (nicht im Repo; im
+Share unter `results/20261201-*-r6_n*/checkpoints`), Abbildung Wiki `images/arm_nights.png`. Jobs
+`20261201-124848-r6_n0`, `-141028-r6_n1`, `-155714-r6_n2`, `-172515-r6_n3`, `-185159-r6_n4` (alle Commit 40a7126).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

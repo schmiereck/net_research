@@ -1853,6 +1853,11 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     Seite D 0,84 / 0,95 (Seeds 0 / 1; Lehrer `look3` 0,93 / 0,97, W 0,27 / 0,32), gesehen 0,96–0,99; aus Träumen
     gleich gut (0,84 / 0,94). Vorhersage 2 von 4. Nächstes: Schlaf über mehrere Nächte mit neuer Erfahrung (Lernen
     während des Handelns); K-C (Destillation in ein ProveNet-Programm, Abschnitt 10).
+    **R6 erledigt (2026-12-01, LOGBUCH):** Tag und Nacht im Wechsel. Am Tag handelt das System selbst (D plus 30 %
+    Zufall, 2000 Szenen) und zeichnet auf; nachts lernen P, S, V aus geübter Seite plus eigener Erfahrung neu, und
+    der Planer wird in D übertragen. Start wie R3b (nie geübte Seite 0,20–0,27). Nach Nacht 1 live 0,91 / 0,92,
+    ab Nacht 2 0,97–1,00; geübte Seite 0,96–1,00 nach jeder Nacht. Vorhersage 6 von 6. Offen: Erfolgs-Signal ohne
+    Simulator, mehrere Aufgaben, Vergessen bei wechselnder Welt.
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen

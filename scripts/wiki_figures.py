@@ -218,9 +218,39 @@ def arm_heldout(out):
     fig.savefig(out / "arm_heldout.png", dpi=150)
 
 
+def arm_nights(out):
+    """results/robot_live_arm.jsonl, R6: success on the never-practised side after each night (mean of seeds 0, 1;
+    live 100 scenes per side) and while acting by day with 30 % random actions (between the nights)."""
+    rows = {(r.get("tag"), r["kind"]): r for r in jl("robot_live_arm.jsonl")}
+    m = lambda tag, kind, side: np.mean([rows[(tag.format(s=s), kind)][side]["success_end"] for s in (0, 1)])
+    n = np.arange(5)
+    d_held = [m(f"r6_n{k}_s{{s}}", "wake", "held") for k in n]
+    l_held = [m(f"r6_n{k}_s{{s}}", "look3", "held") for k in n]
+    d_seen = [m(f"r6_n{k}_s{{s}}", "wake", "seen") for k in n]
+    day = [m(f"r6_day{k}_s{{s}}", "wake", "held") for k in range(1, 5)]
+    fig, ax = plt.subplots(figsize=(7.4, 3.6))
+    style(ax)
+    ax.plot(n, d_seen, color=S[2], lw=2, marker="o", ms=6, label="schneller Kopf D, geübte Seite")
+    ax.plot(n, l_held, color=S[1], lw=2, marker="o", ms=6, label="Vorausschau 3 Schritte, nie geübte Seite")
+    ax.plot(n, d_held, color=S[0], lw=2, marker="o", ms=6, label="schneller Kopf D, nie geübte Seite")
+    ax.plot(n[:-1] + 0.5, day, color=S[3], lw=2, ls="--", marker="s", ms=6,
+            label="am Tag mit 30 % Zufall, nie geübte Seite")
+    for x, v in ((0, d_held[0]), (1, d_held[1]), (4, d_held[4])):
+        ax.text(x + 0.08, v - 0.07, f"{v:.2f}", fontsize=8, color=INK2)
+    ax.set_xticks(n, [f"Nacht {k}" for k in n])
+    ax.set_ylim(0, 1.25)
+    ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.set_ylabel("am Ende über dem Würfel")
+    ax.set_title("R6: Schlaf über mehrere Nächte mit eigener Erfahrung (live, Mittel 2 Seeds)", loc="left",
+                 fontsize=11, color=INK)
+    ax.legend(frameon=False, loc="upper left", ncol=2, fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out / "arm_nights.png", dpi=150)
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for f in (capturego_ladder, capturego_world, capturego_players, latent_loop, arm_live, arm_heldout):
+    for f in (capturego_ladder, capturego_world, capturego_players, latent_loop, arm_live, arm_heldout, arm_nights):
         f(out)
         print("ok", f.__name__)
