@@ -7013,26 +7013,83 @@ andere Seite überträgt.
 `results/provenet/ka_truth_table_v0.csv`, rdf_thalamus_sml `src/pc_cvnn/netresearch_live_arm.py --table`, NetResearch
 `scripts/policy_server.py` Op `arm_cells`. ProveNet: `experiments/brains/exp30_*`, `exports/ka_arm_provenet.c`.
 
-## Laufend / offen
+## 2026-12-01 — K-B: ein bewiesenes ProveNet-Taktik-Orakel in unserer Capture-Go-Vorausschau
 
-- K-B, Kopplung mit ProveNet an Capture-Go (PLAN_TRAINER Abschnitt 10, Stufe K0): ProveNet liefert einen bewiesenen
-  Taktik-Kernel (me, op) → (legal, cap, reply_cap[25]) (ProveNet Commit a35efa5; laut ProveNet 7 Instruktionen,
-  6 Theoreme bewiesen). Seine Testausgaben stimmen mit `cg_positions_test.csv` auf allen 554 Stellungen und 29
-  Feldern bit-genau überein (von mir geprüft). Neu in `cg_value.py`: Spieler `look_kb` (Orakel auf dem wahren Brett
-  statt C, E, O; Fang → 1, fangende Antwort möglich → −1, sonst Mittel von V(P(h, a, b)) über die leeren Punkte b)
-  und `look_kbnet` (dasselbe auf dem Brett, das ein linearer Leser aus unserem Latent liest; ein Zug, der auf dem
-  wahren Brett illegal ist, wird abgelehnt und die Partie zählt als verloren). Das Orakel rechnet bei uns mit
-  unseren Regeln wie `provenet_batch.py`; alle abgefragten Bretter werden gespeichert und an ProveNet geschickt.
-  Stimmt der Kernel dort überall bit-genau, wären die Partien mit dem Kernel dieselben. Lauf wie G2b (30 000
-  Partien, 10 % Validierung, 6000 Schritte, eps 0,4), Seeds 0–1, Spieler `wake`, `look_rules`, `look_kb`,
-  `look_kbnet`, je 300 Partien gegen Zufalls- und Tiefe-1-Gegner, Worker.
-  Vorher gesehen (offengelegt): Funktionstest mit 300 Partien und 4 Spielen (nur die Lesegenauigkeit angesehen: je
-  Punkt 0,984, ganzes Brett 0,757; keine Spielzahlen).
-  **Vorhersage vor dem Lauf (2026-12-01):** (1) `look_kb` liegt gegen den Zufallsgegner im Mittel der Seeds höchstens
-  0,05 neben `look_rules` (gleiche Taktik, nur O über leere statt legale Punkte). (2) `look_kb` gegen den
-  Zufallsgegner ≥ 0,85 Rendite. (3) Brett-Leser auf den Validierungsstellungen: je Punkt ≥ 0,99, ganzes Brett
-  ≥ 0,85. (4) `look_kbnet` gegen den Zufallsgegner höchstens 0,15 unter `look_kb`; abgelehnte Züge in ≤ 5 % der
-  Partien. (5) Gegen den Tiefe-1-Gegner bleiben alle drei Vorausschau-Spieler unter `wake` (wie G2b).
+**Frage.** Spielt unsere Vorausschau im Latent (gelerntes V und P) mit dem Taktik-Orakel von ProveNet so gut wie mit
+den Regeln? Und was kostet es, wenn unser Latent das Brett liest, das dem Orakel gegeben wird?
+
+**Gemacht.**
+> - K-B, Kopplung mit ProveNet an Capture-Go (PLAN_TRAINER Abschnitt 10, Stufe K0): ProveNet liefert einen bewiesenen
+>   Taktik-Kernel (me, op) → (legal, cap, reply_cap[25]) (ProveNet Commit a35efa5; laut ProveNet 7 Instruktionen,
+>   6 Theoreme bewiesen). Seine Testausgaben stimmen mit `cg_positions_test.csv` auf allen 554 Stellungen und 29
+>   Feldern bit-genau überein (von mir geprüft). Neu in `cg_value.py`: Spieler `look_kb` (Orakel auf dem wahren Brett
+>   statt C, E, O; Fang → 1, fangende Antwort möglich → −1, sonst Mittel von V(P(h, a, b)) über die leeren Punkte b)
+>   und `look_kbnet` (dasselbe auf dem Brett, das ein linearer Leser aus unserem Latent liest; ein Zug, der auf dem
+>   wahren Brett illegal ist, wird abgelehnt und die Partie zählt als verloren). Das Orakel rechnet bei uns mit
+>   unseren Regeln wie `provenet_batch.py`; alle abgefragten Bretter werden gespeichert und an ProveNet geschickt.
+>   Stimmt der Kernel dort überall bit-genau, wären die Partien mit dem Kernel dieselben. Lauf wie G2b (30 000
+>   Partien, 10 % Validierung, 6000 Schritte, eps 0,4), Seeds 0–1, Spieler `wake`, `look_rules`, `look_kb`,
+>   `look_kbnet`, je 300 Partien gegen Zufalls- und Tiefe-1-Gegner, Worker.
+>   Vorher gesehen (offengelegt): Funktionstest mit 300 Partien und 4 Spielen (nur die Lesegenauigkeit angesehen: je
+>   Punkt 0,984, ganzes Brett 0,757; keine Spielzahlen).
+>   **Vorhersage vor dem Lauf (2026-12-01):** (1) `look_kb` liegt gegen den Zufallsgegner im Mittel der Seeds höchstens
+>   0,05 neben `look_rules` (gleiche Taktik, nur O über leere statt legale Punkte). (2) `look_kb` gegen den
+>   Zufallsgegner ≥ 0,85 Rendite. (3) Brett-Leser auf den Validierungsstellungen: je Punkt ≥ 0,99, ganzes Brett
+>   ≥ 0,85. (4) `look_kbnet` gegen den Zufallsgegner höchstens 0,15 unter `look_kb`; abgelehnte Züge in ≤ 5 % der
+>   Partien. (5) Gegen den Tiefe-1-Gegner bleiben alle drei Vorausschau-Spieler unter `wake` (wie G2b).
+
+Erster Start (Job `kb_v0`) nach 4 min ohne Ergebnis abgebrochen: Der Pfad zum eingefrorenen Netz zeigte auf diesen
+Rechner (behoben in ac41591, Netz im Share unter `data/robot`). Gelaufen: Job `20261201-212415-kb_v0b`, Worker,
+19 min.
+
+**Ergebnis.** Rendite (Sieg +1, Niederlage −1), je 300 Partien, Seeds 0 / 1:
+
+| Spieler | gegen Zufallsgegner | gegen Tiefe-1-Gegner |
+|---|---|---|
+| `wake` | 0,92 / 0,88 | −0,02 / −0,01 |
+| `look_rules` (Regeln für C, E, O) | 0,93 / 0,85 | −0,26 / −0,48 |
+| `look_kb` (Orakel, wahres Brett) | 0,91 / 0,85 | −0,26 / −0,46 |
+| `look_kbnet` (Orakel, Brett aus dem Latent gelesen) | 0,79 / 0,74 | −0,44 / −0,62 |
+
+Brett-Leser (linear, auf den Validierungsstellungen): je Punkt 0,997, ganzes Brett richtig 0,928. Im Spiel war das
+gelesene Brett in 8–11 % der eigenen Züge falsch (Zufallsgegner) und in 25–37 % (Tiefe-1-Gegner, dessen Stellungen
+nicht in den Trainingspartien vorkommen). Abgelehnte Züge (auf dem wahren Brett illegal, Partie verloren): 18 und 17
+von 300 Partien gegen den Zufallsgegner (6,0 % / 5,7 %), 101 und 168 gegen den Tiefe-1-Gegner.
+
+Abgefragt hat das Orakel 4688 verschiedene Bretter (beide Seeds, alle Spieler), darunter auch fehlgelesene. Sie
+liegen in `results/provenet/kb_queries_v0.csv` und gehen an ProveNet zur Prüfung auf Bit-Gleichheit; unsere
+erwarteten Ausgaben stehen in `kb_queries_v0_expected.csv`. Bis zur Bestätigung gilt das Ergebnis für die
+Schnittstelle, für den Kernel nur über seine Testprüfung (554 von 554 bit-genau).
+
+**Vergleich mit der Vorhersage.**
+- (1) Getroffen: `look_kb` 0,883 gegen `look_rules` 0,893 im Mittel (Abstand 0,01).
+- (2) Getroffen: 0,883 (Seed 1 mit 0,853 knapp darüber).
+- (3) Getroffen: 0,997 je Punkt, 0,928 ganzes Brett.
+- (4) Halb getroffen, zählt als verfehlt: Der Verlust beträgt 0,117 (≤ 0,15), aber abgelehnte Züge gibt es in 5,7–6,0 %
+  der Partien statt ≤ 5 %.
+- (5) Getroffen: Gegen den Tiefe-1-Gegner liegen alle Vorausschau-Spieler unter `wake`.
+
+Bilanz: 4 von 5.
+
+**Schluss.**
+- (a) **Das bewiesene Orakel ersetzt die Regeln vollständig.** Mit ihm spielt die Vorausschau so gut wie mit den
+  Regeln (0,88 gegen 0,89) und wie das wache Netz (0,90). Der Engpass aus G2b/G2c (gelernte Taktik 0,24–0,37) ist
+  damit durch ein Modul von wenigen Byte geschlossen, das wir nicht lernen mussten.
+- (b) **Die Wahrnehmung kostet hier mehr als am Arm** (0,12 statt 0,01–0,06). Fast der ganze Verlust kommt von
+  abgelehnten Zügen: Ein einziger falsch gelesener Punkt reicht, damit das Orakel einen besetzten Punkt für legal
+  hält. Ein diskreter, exakter Leser braucht ein exaktes Bild: 0,997 je Punkt ist für 25 Punkte zu wenig.
+- (c) **Außerhalb der Trainingsverteilung bricht der Leser ein** (25–37 % falsch gelesene Züge gegen den
+  Tiefe-1-Gegner). Das ist kein Problem des Orakels, sondern unseres Lesers.
+- (d) **Nächste Schritte:**
+  - Ein Leser, der Unsicherheit meldet. Zum Beispiel nur Punkte übergeben, die sicher gelesen sind, und unsichere
+    Züge meiden; oder das Orakel über mehrere wahrscheinliche Bretter fragen.
+  - Das ist genau der Ansatz für K1/K2: Unser Netz lernt, die Codes so zu schreiben, wie das Programm sie braucht.
+
+**Belege.** `results/cg_value_kb.jsonl` (2 Zeilen; Feld `board_reader`, `look_kbnet` mit `illegal`,
+`misread_turns`), `results/provenet/kb_queries_v0.csv` (4688 Bretter), `kb_queries_v0_expected.csv`; Commits 91af92b,
+ac41591; ProveNet Commit a35efa5 (Testausgaben `exp31_kb_cg_test_predictions.csv`).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

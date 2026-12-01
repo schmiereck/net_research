@@ -463,4 +463,6 @@ Erfahrungen, die in die Pipeline gehören:
 - Kopplung mit ProveNet (ab 2026-12-01): bewiesene Programme als eingefrorene Module an einem diskreten Port;
   erste Austausch-Daten K-A (Arm) und K-B (Capture-Go) übergeben (PLAN_TRAINER Abschnitt 10). K-A v0 live: ein
   bewiesenes Programm von 544 Byte steuert den Arm mit der Hand-Zelle, die unser Netz liest, zu 0,90 auf der
-  geübten und 0,59 auf der nie geübten Seite (mit wahren Zellen 0,91 / 0,65).
+  geübten und 0,59 auf der nie geübten Seite (mit wahren Zellen 0,91 / 0,65). K-B v0: Ein bewiesenes
+  Taktik-Orakel ersetzt in der Capture-Go-Vorausschau die Regeln (0,88 gegen 0,89); mit dem aus dem Latent gelesenen
+  Brett 0,77, weil ein falsch gelesener Punkt zu illegalen Zügen führt.

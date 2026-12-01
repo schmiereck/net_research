@@ -1989,6 +1989,10 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
 - **K-B:** Ein bewiesenes Taktik-Orakel (legal, Fang, fangende Antworten) ersetzt C und E in unserer Vorausschau.
   - Mit wahren Brettern sollte es 0,89–0,94 erreichen (Regeln).
   - Danach mit den gelesenen Brettern, im Vergleich zu den gelernten Modellen (0,24–0,37).
+  - **K-B v0 erledigt (2026-12-01, LOGBUCH):** Orakel auf dem wahren Brett 0,88 (Regeln 0,89, wach 0,90); auf dem
+    aus dem Latent gelesenen Brett 0,77, fast nur durch abgelehnte Züge (ein falsch gelesener Punkt genügt).
+    Vorhersage 4 von 5. Prüfung des Kernels auf den 4688 abgefragten Brettern bei ProveNet offen. Nächstes:
+    Leser mit Unsicherheit, dann K1 (unser Netz lernt die Codes zu schreiben).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.
