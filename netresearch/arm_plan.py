@@ -43,6 +43,12 @@ held-out labelled states); D replaces W, the player `wake` is then D (no search 
     dream  latents dreamed through P: start at a random frame of the practised side (reachseq, right), then k ~ U{1..8}
            random actions through P (the states the system imagines, never perceived)
 No task labels anywhere: the planner labels. Suffix _dist<states>.
+R6 (sleep over several nights with new experience; `night`, --babble-data day --days n --distill replay): start as
+R3b (broad perception, everything else learned on the practised side only: reachseq, right). By day the system acts
+live in MuJoCo with its fast head D (plus --eps random actions) in scenes of both sides and records that experience
+(rdf_thalamus_sml netresearch_live_arm.py --record -> <share>/data/robot/r6day_s<seed>_d<k>.npz, format reachseq).
+Night n: P, S and V learn on the practised data plus the own experience of days 1..n (V in sleep from dreams), then
+the planner is distilled into D on replayed frames of that same experience (--distill replay). Suffix _day<n>.
 `run` (worker, netresearch.jobs --module arm_plan): fit + check for every seed x v-source, in parallel processes
 (--workers = cores; the encoder checkpoint comes from <share>/data/robot/<task>_layer_s_s0.pt when it is not local),
 check rows into --out.
@@ -213,7 +219,8 @@ def dream_value(P, S, Z, seed):
 def tag_of(a):
     return (("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "")
             + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "")
-            + ("_rand" if a.babble_data == "rand" else "") + ("_mcv" if a.v_source == "mc" else "")
+            + ("_rand" if a.babble_data == "rand" else "")
+            + (f"_day{a.days}" if a.babble_data == "day" else "") + ("_mcv" if a.v_source == "mc" else "")
             + (f"_dist{a.distill}" if getattr(a, "distill", None) else ""))
 
 
@@ -227,6 +234,27 @@ def encoder_path(task, path=None):
     return data_path(f"{task}_layer_s_s0.pt")
 
 
+def load_days(seed, n):
+    """R6: the own experience of days 1..n (format reachseq), recorded live in MuJoCo."""
+    from .tasks.robot import data_path
+    ds = [np.load(data_path(f"r6day_s{seed}_d{k}.npz")) for k in range(1, n + 1)]
+    return {k: np.concatenate([x[k] for x in ds]) for k in ("obs", "target", "cells", "dist", "dxy")} if ds else None
+
+
+def movement_data(a):
+    """The data P (and with --babble-success S, V) learn from: reachseq, reachrand, or (R6) the practised side plus
+    the own experience of days 1..a.days."""
+    if a.babble_data != "day":
+        return load_reachseq("train", kind="reachrand" if a.babble_data == "rand" else "reachseq")
+    tr = load_reachseq("train", "right")
+    days = load_days(a.seed, a.days)
+    if days is None:
+        return tr
+    print("own experience:", len(days["obs"]), "episodes, reached", round(float((days["dist"] < NEAR).any(1).mean()), 3),
+          "held start", round(float((days["dxy"][:, 0, 0] > 0).mean()), 3), flush=True)
+    return {k: np.concatenate([tr[k], days[k].astype(tr[k].dtype)]) for k in tr}
+
+
 def fit(a):
     from .train import load_checkpoint
     torch.set_num_threads(a.threads)
@@ -237,7 +265,7 @@ def fit(a):
     mu, sd = H.reshape(-1, H.shape[-1]).mean(0), H.reshape(-1, H.shape[-1]).std(0) + 1e-6
     Z = (H - mu) / sd
     if a.babble:                                            # R3c: P from both sides (no task signal)
-        full = load_reachseq("train", kind="reachrand" if a.babble_data == "rand" else "reachseq")
+        full = movement_data(a)
         Hf, _ = al.prepare(m, full)
         Zf = (Hf - mu) / sd
         P = al.train_pred(Zf, full["target"], al.UNROLL, al.STEPS, a.seed)
@@ -338,7 +366,7 @@ def check(a):
     frames, dxy, side = frames[idx], dxy[idx], side[idx]
     dist = np.linalg.norm(dxy, axis=-1)
     row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "babble": a.babble, "babble_success": a.babble_success,
-           "babble_data": a.babble_data, "v_source": a.v_source, "distill": getattr(a, "distill", None), "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
+           "babble_data": a.babble_data, "days": getattr(a, "days", 0), "v_source": a.v_source, "distill": getattr(a, "distill", None), "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
     groups = {"all": np.ones(len(idx), bool)}
     if a.side:
         groups.update(seen=side == "seen", held=side == "held")
@@ -374,10 +402,10 @@ def distill(a):
     pl = Planner(path)
     ck = torch.load(path, map_location="cpu", weights_only=False)
     g = np.random.default_rng(a.seed)
-    if a.distill == "real":
-        d = load_reachseq("train", kind="reachrand")
+    if a.distill in ("real", "replay"):
+        d = load_reachseq("train", kind="reachrand") if a.distill == "real" else movement_data(a)
         frames = d["obs"].reshape(-1, *d["obs"].shape[2:])
-        frames = frames[g.choice(len(frames), DISTILL_N, replace=False)]
+        frames = frames[g.choice(len(frames), min(DISTILL_N, len(frames)), replace=False)]
         Z = torch.from_numpy(((al.latents(pl.net, frames) - pl.mu) / pl.sd).astype(np.float32))
     else:
         d = load_reachseq("train", "right")
@@ -411,6 +439,17 @@ def _one(job):
     return job["seed"], job["v_source"], a.distill
 
 
+def _night(job):
+    """R6 night: fit P, S, V (and the one-sided W) on practised data + own experience, check, distil, check."""
+    a = argparse.Namespace(**job)
+    base = argparse.Namespace(**{**job, "distill": None})
+    fit(base)
+    check(base)
+    distill(a)
+    check(a)
+    return job["seed"], job["v_source"], a.distill
+
+
 def run(a):
     """Worker: fit + check for every seed x v-source (skips those already in --out)."""
     import multiprocessing as mp
@@ -430,20 +469,22 @@ def run(a):
         j["threads"] = max(1, a.workers // procs)
     print(len(jobs), "jobs (", procs, "processes )", flush=True)
     with mp.get_context("spawn").Pool(procs) as pool:
-        for k, r in enumerate(pool.imap_unordered(_one, jobs)):
+        for k, r in enumerate(pool.imap_unordered(_night if a.cmd == "night" else _one, jobs)):
             print(f"[{k + 1}/{len(jobs)}] done seed {r[0]} v {r[1]} distill {r[2]}", flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["fit", "check", "encoder", "run", "distill"])
-    ap.add_argument("--babble-data", default="seq", choices=["seq", "rand"],
+    ap.add_argument("cmd", choices=["fit", "check", "encoder", "run", "distill", "night"])
+    ap.add_argument("--days", type=int, default=0, help="R6 (--babble-data day): own experience of days 1..n")
+    ap.add_argument("--babble-data", default="seq", choices=["seq", "rand", "day"],
                     help="with --babble: movement data of the export reachseq (half to the cube) or reachrand (R4)")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0], help="run")
     ap.add_argument("--v-sources", nargs="+", default=["dream"], help="run")
     ap.add_argument("--workers", type=int, default=6, help="run: cores")
     ap.add_argument("--out", default=None, help="run / check: result file")
-    ap.add_argument("--distill", default=None, choices=[None, "real", "dream"], help="R5: distil the planner into W")
+    ap.add_argument("--distill", default=None, choices=[None, "real", "dream", "replay"],
+                    help="R5: distil the planner into W (R6: replay = frames of the own experience)")
     ap.add_argument("--distills", nargs="+", default=None, help="run: R5 distillation variants")
     ap.add_argument("--updates", type=int, default=6000)
     ap.add_argument("--babble", action="store_true", help="R3c: P from both sides, V by value iteration on dreams")
@@ -457,7 +498,7 @@ def main():
     ap.add_argument("--encoder", default="side", choices=["side", "full"],
                     help="with --side: latent of the one-sided net (R3) or of the fully trained net (R3b)")
     a = ap.parse_args()
-    {"fit": fit, "check": check, "encoder": train_encoder, "run": run, "distill": distill}[a.cmd](a)
+    {"fit": fit, "check": check, "encoder": train_encoder, "run": run, "distill": distill, "night": run}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -6861,5 +6861,22 @@ unter `results/20261201-105148-r5_distill/checkpoints`).
 
 ## Laufend / offen
 
+- R6, Phase F am Arm: Schlaf über mehrere Nächte mit neuer Erfahrung (Auftrag Nutzer 2026-12-01). Start wie R3b:
+  Wahrnehmung auf beiden Seiten gelernt, alles andere (Weltmodell P, Erfolg S, Wert V, wacher Kopf) nur aus der
+  geübten Seite (reachseq rechts). Nacht n (Worker, `arm_plan night --babble-data day --days n --distills replay`,
+  Seeds 0 und 1): P, S und V lernen auf der geübten Seite plus der eigenen Erfahrung der Tage 1..n, V im Schlaf aus
+  Träumen; dann wird der Planer `look3` auf wiederabgespielten Bildern dieser Erfahrung in den schnellen Kopf D
+  destilliert (wie R5). Tag n+1 (lokal, MuJoCo, `netresearch_live_arm.py --record`): das System handelt selbst mit
+  D_n und 30 % zufälligen Aktionen in 2000 frischen Szenen beider Seiten, 8 Schritte; die Erfahrung (Bilder, eigene
+  Aktionen, Erfolgs-Ereignis aus dem Simulator) geht in die nächste Nacht. Nächte 0–4, Tage 1–4. Nach jeder Nacht
+  live 100 + 100 Szenen wie bisher (Spieler wake = D und `look3`; Tags `r6_n<n>_s<seed>`, Tage `r6_day<k>_s<seed>`).
+  Vorher gesehen (offengelegt): Rauchtest der Aufzeichnung mit 6 Szenen (Zahlen ohne Aussage), keine Nacht gerechnet.
+  **Vorhersage vor dem Lauf (2026-12-01):** (1) Nacht 0 (nur geübte Seite), live zurückgehalten: D und `look3` je
+  ≤ 0,45 (beide Seeds). (2) Nach Nacht 1: `look3` zurückgehalten ≥ 0,80 bei beiden Seeds. (3) Nach Nacht 1: D
+  zurückgehalten im Mittel der Seeds ≥ 0,70. (4) Nach Nacht 4: D und `look3` zurückgehalten im Mittel der Seeds je
+  ≥ 0,90. (5) Die geübte Seite leidet nicht: D gesehen im Mittel der Seeds ≥ 0,95 nach jeder Nacht. (6) Beim Handeln
+  am Tag (mit Erkunden) steigt der Erfolg auf der zurückgehaltenen Seite von Tag 1 bis Tag 4 (Tag 4 über Tag 1, beide
+  Seeds).
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
