@@ -23,6 +23,9 @@ Requests:
         Phase F at the arm, R2 (netresearch/arm_plan.py): wake net, latent world model, success and value heads
     {"op": "arm_act", "kind": "wake" | "look<d>" | "random", "arrays": [["views", "uint8", [n, 3, 16, 16]]]}
         -> arrays [["act", "int64", [n]]]: 0 = stay, 1..8 = 1.5 cm towards k * 45 degrees (table plane)
+    {"op": "arm_cells", "arrays": [["views", "uint8", [n, 3, 16, 16]]]}  (plan with the robot_handcell encoder)
+        -> arrays [["cells", "int64", [n, 2]]]: the hand's fovea cell (col, row; 16 = out of view) as the frozen net
+        reads it (ProveNet coupling K-A (b), PLAN_TRAINER section 10)
     {"op": "quit"}
 The steps follow scripts/finds_loop_eval.py exactly: cue steps with a blank image and the picture of goal k, then
 every view with a blank picture and the kept state; the answer is decode_step of the step output.
@@ -143,6 +146,8 @@ def main():
                     arm = Planner(head["plan"])
                     arm_rng = np.random.default_rng(int(head.get("seed", 0)))
                     send(conn, {"ok": True})
+                elif op == "arm_cells":                     # ProveNet K-A (b): hand cell read by the net
+                    send(conn, {"ok": True}, {"cells": np.asarray(arm.cells(np.asarray(arr["views"])), np.int64)})
                 elif op == "arm_act":
                     act = arm.act(np.asarray(arr["views"]), head["kind"], arm_rng)
                     send(conn, {"ok": True}, {"act": np.asarray(act, np.int64)})

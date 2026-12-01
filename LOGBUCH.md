@@ -6942,5 +6942,21 @@ Share unter `results/20261201-*-r6_n*/checkpoints`), Abbildung Wiki `images/arm_
 
 ## Laufend / offen
 
+- K-A, Kopplung mit ProveNet am Arm (PLAN_TRAINER Abschnitt 10, Stufe K0): ProveNet hat aus `arm_codes_train.csv`
+  nur mit `side = 0` (geübte Seite) ein Programm code → Aktion synthetisiert und bewiesen; geliefert als
+  Wahrheitstabelle über alle 65 536 Codes (`results/provenet/ka_truth_table_v0.csv`, ProveNet exp30). Live in MuJoCo
+  (`netresearch_live_arm.py --table`, 100 + 100 Szenen, Saat 77000, 10 Schritte, wie R3–R6), zwei Spieler: `table` =
+  Zellen aus dem Simulator; `tablenet` = Hand-Zelle so, wie unser eingefrorenes Netz mit breiter Wahrnehmung
+  (`robot_handcell`, layer_s) sie aus der Fovea liest (Würfel-Zelle aus dem Simulator, der Blick ruht auf dem
+  Würfel); dazu `expert` zur Kontrolle.
+  Vorher gesehen (offengelegt): ProveNets Offline-Zahlen und meine Nachprüfung auf `arm_codes_test.csv`
+  (Übereinstimmung mit dem Experten geübt 0,804, zurückgehalten 0,664; Obergrenze 0,81 / 0,78); die Lesegenauigkeit
+  des Netzes für die Hand-Zelle (Spalte 0,79, Zeile 0,81, beide auf ±1 genau 0,93); ein Funktionstest mit 4 Szenen
+  (Zahlen nicht angesehen).
+  **Vorhersage vor dem Lauf (2026-12-01):** (1) `table`: am Ende über dem Würfel, geübte Seite ≥ 0,85, zurückgehaltene
+  ≥ 0,75. (2) `tablenet` liegt je Seite höchstens 0,15 unter `table`. (3) `tablenet` zurückgehalten ≥ 0,60, also
+  deutlich über dem einseitig geübten wachen Kopf W (0,27 / 0,32). (4) Beide Tabellen-Spieler bleiben auf der
+  zurückgehaltenen Seite unter dem Kopf D nach vier Nächten R6 (0,99), je ≤ 0,95.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

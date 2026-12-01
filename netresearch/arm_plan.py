@@ -337,6 +337,14 @@ class Planner:
         return self.look_z(torch.from_numpy(((h - self.mu) / self.sd).astype(np.float32)), int(kind[4:]))
 
     @torch.no_grad()
+    def cells(self, frames):
+        """ProveNet K-A (b): the hand's fovea cell as the frozen broad-perception net reads it (robot_handcell encoder,
+        logits 0-16 column, 17-33 row; 16 = out of view) -> int [n, 2] (col, row)."""
+        x = torch.from_numpy(frames.astype(np.float32) / 255.0)
+        lg, _ = self.net(x, self.net.init_state(len(x)) if self.net.stateful else ())
+        return np.stack([lg[:, :17].argmax(-1).numpy(), lg[:, 17:34].argmax(-1).numpy()], -1)
+
+    @torch.no_grad()
     def look_z(self, z, d):
         """Look-ahead of depth d from standardized latents z [n, dim] -> first actions [n]."""
         n, A = len(z), REACH_DIRS
