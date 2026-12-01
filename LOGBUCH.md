@@ -6780,5 +6780,20 @@ Repo), Daten `data/robot/reachrand_train.npz` (nicht im Repo, auch im Share).
 
 ## Laufend / offen
 
+- R5, Phase F am Arm: den Planer im Schlaf in einen schnellen Kopf destillieren (Auftrag Nutzer 2026-12-01). Auf
+  den R4-Checkpoints (Seeds 0 und 1, Wert aus Träumen): Der Planer `look3` beschriftet 30 000 Zustände mit seiner
+  ersten Aktion; ein neuer wacher Kopf D (gleiches MLP wie W, von vorn, Kreuzentropie, Validierungs-Abbruch) lernt
+  sie und ersetzt W; zur Laufzeit keine Suche. Zustände: `real` = Latente zufälliger Bilder aus `reachrand`
+  (Wiederabspielen aufgabenfreier Erfahrung, beide Seiten); `dream` = im Latent geträumt: Start an einem Bild der
+  geübten Seite (reachseq rechts), dann 1–8 zufällige Aktionen durch P. Nirgends Aufgaben-Etiketten. Lernen und
+  Offline-Prüfung auf dem Worker (`--module arm_plan --distills real dream`, 6 Kerne), live lokal 100 + 100 Szenen,
+  10 Schritte, Spieler random, expert, wake (= D) (Tags `r5_<states>_s<seed>`).
+  Vorher gesehen (offengelegt): Rauchtest mit nur 640 Zuständen und 250 Updates, Seed 0: offline zurückgehaltene
+  Seite D `closer` 0,97 (`real`) bzw. 0,82 (`dream`).
+  **Vorhersage vor dem Lauf (2026-12-01):** (1) Live, zurückgehaltene Seite, `real`: D ≥ 0,85 am Ende über dem
+  Würfel bei beiden Seeds (Planer `look3` 0,93 / 0,97, W 0,27 / 0,32). (2) Live, gesehene Seite, `real`: D ≥ 0,95.
+  (3) `dream` liegt auf der zurückgehaltenen Seite unter `real`, aber im Mittel der Seeds ≥ 0,60. (4) Offline,
+  zurückgehaltene Seite, `real`: D `closer` ≥ 0,95.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

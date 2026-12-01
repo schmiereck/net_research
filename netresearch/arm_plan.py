@@ -36,6 +36,13 @@ sequences (with --babble-success from both sides) instead of value iteration on 
 R4 (--babble-data rand, with --babble --babble-success): P, S and V learn from the export `reachrand` instead
 (the same scenes, every action random: task-free movement on both sides, ~2 % of the sequences meet the cube instead of
 ~48 %); only W keeps the practised skill (expert directions, right side). Suffix _rand.
+R5 (--distill real|dream, on top of the R4 checkpoint of the same seed): the planner look<d> is distilled IN SLEEP
+into a fast wake head D (same MLP as W, from scratch, cross-entropy on the planner's first action, early stopping on
+held-out labelled states); D replaces W, the player `wake` is then D (no search at run time). The states come from
+    real   latents of DISTILL_N random frames of the babbling export reachrand (replay of task-free experience)
+    dream  latents dreamed through P: start at a random frame of the practised side (reachseq, right), then k ~ U{1..8}
+           random actions through P (the states the system imagines, never perceived)
+No task labels anywhere: the planner labels. Suffix _dist<states>.
 `run` (worker, netresearch.jobs --module arm_plan): fit + check for every seed x v-source, in parallel processes
 (--workers = cores; the encoder checkpoint comes from <share>/data/robot/<task>_layer_s_s0.pt when it is not local),
 check rows into --out.
@@ -206,7 +213,8 @@ def dream_value(P, S, Z, seed):
 def tag_of(a):
     return (("_side" if a.side else "") + ("_full" if a.side and a.encoder == "full" else "")
             + ("_babble" if a.babble else "") + ("_succ" if a.babble_success else "")
-            + ("_rand" if a.babble_data == "rand" else "") + ("_mcv" if a.v_source == "mc" else ""))
+            + ("_rand" if a.babble_data == "rand" else "") + ("_mcv" if a.v_source == "mc" else "")
+            + (f"_dist{a.distill}" if getattr(a, "distill", None) else ""))
 
 
 def encoder_path(task, path=None):
@@ -297,9 +305,12 @@ class Planner:
         if kind in ("wake", "wakenet"):                   # wakenet: the encoder net's own head (R3b reference)
             lg, _ = self.net(x, self.net.init_state(len(x)) if self.net.stateful else ())
             return lg[:, self.spec.out_slice].argmax(-1).numpy()
-        d = int(kind[4:])
         h = al.latents(self.net, frames)
-        z = torch.from_numpy(((h - self.mu) / self.sd).astype(np.float32))
+        return self.look_z(torch.from_numpy(((h - self.mu) / self.sd).astype(np.float32)), int(kind[4:]))
+
+    @torch.no_grad()
+    def look_z(self, z, d):
+        """Look-ahead of depth d from standardized latents z [n, dim] -> first actions [n]."""
         n, A = len(z), REACH_DIRS
         seqs = np.stack(np.meshgrid(*[np.arange(A)] * d, indexing="ij"), -1).reshape(-1, d)     # [A^d, d]
         zz = z[:, None].expand(n, len(seqs), z.shape[1]).reshape(-1, z.shape[1])
@@ -327,7 +338,7 @@ def check(a):
     frames, dxy, side = frames[idx], dxy[idx], side[idx]
     dist = np.linalg.norm(dxy, axis=-1)
     row = {"seed": a.seed, "side": a.side, "encoder": a.encoder, "babble": a.babble, "babble_success": a.babble_success,
-           "babble_data": a.babble_data, "v_source": a.v_source, "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
+           "babble_data": a.babble_data, "v_source": a.v_source, "distill": getattr(a, "distill", None), "n": int(len(idx)), "far": int((dist >= NEAR).sum())}
     groups = {"all": np.ones(len(idx), bool)}
     if a.side:
         groups.update(seen=side == "seen", held=side == "held")
@@ -350,11 +361,54 @@ def check(a):
         fh.write(json.dumps(row) + "\n")
 
 
+DISTILL_N, DISTILL_DEPTH = 30000, 3
+
+
+def distill(a):
+    """R5: the planner of the R4 checkpoint labels states in sleep; a fast head D learns them and replaces W."""
+    from .tasks.robot import data_path
+    torch.set_num_threads(a.threads)
+    base = argparse.Namespace(**{**vars(a), "distill": None})
+    name = f"arm_plan{tag_of(base)}_s{a.seed}.pt"
+    path = CK / name if (CK / name).exists() else data_path(name)
+    pl = Planner(path)
+    ck = torch.load(path, map_location="cpu", weights_only=False)
+    g = np.random.default_rng(a.seed)
+    if a.distill == "real":
+        d = load_reachseq("train", kind="reachrand")
+        frames = d["obs"].reshape(-1, *d["obs"].shape[2:])
+        frames = frames[g.choice(len(frames), DISTILL_N, replace=False)]
+        Z = torch.from_numpy(((al.latents(pl.net, frames) - pl.mu) / pl.sd).astype(np.float32))
+    else:
+        d = load_reachseq("train", "right")
+        frames = d["obs"].reshape(-1, *d["obs"].shape[2:])
+        frames = frames[g.choice(len(frames), DISTILL_N, replace=False)]
+        Z = torch.from_numpy(((al.latents(pl.net, frames) - pl.mu) / pl.sd).astype(np.float32))
+        k = torch.from_numpy(g.integers(1, 9, DISTILL_N))
+        with torch.no_grad():
+            for j in range(8):
+                act = torch.from_numpy(g.integers(0, REACH_DIRS, DISTILL_N))
+                nz = pl.P(Z, act)
+                Z = torch.where((k > j)[:, None], nz, Z)
+    y = np.concatenate([pl.look_z(Z[i:i + 64], DISTILL_DEPTH) for i in range(0, len(Z), 64)])
+    print("labelled", len(y), "states, action histogram", np.bincount(y, minlength=REACH_DIRS).tolist(), flush=True)
+    val = np.arange(len(y)) >= 0.9 * len(y)
+    D, best = fit_wake(Z.numpy(), y, val, a.seed)
+    out = CK / f"arm_plan{tag_of(a)}_s{a.seed}.pt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({**ck, "W": D.state_dict(), "best_step_w": best, "distill": a.distill, "distill_n": DISTILL_N,
+                "distill_depth": DISTILL_DEPTH, "W_onesided": ck.get("W")}, out)
+    print("saved", out, "best step", best, flush=True)
+
+
 def _one(job):
     a = argparse.Namespace(**job)
-    fit(a)
+    if a.distill:
+        distill(a)
+    else:
+        fit(a)
     check(a)
-    return job["seed"], job["v_source"]
+    return job["seed"], job["v_source"], a.distill
 
 
 def run(a):
@@ -365,8 +419,9 @@ def run(a):
     if out.exists():
         for line in out.read_text(encoding="utf-8").splitlines():
             r = json.loads(line)
-            done.add((r["seed"], r["v_source"]))
-    jobs = [dict(vars(a), seed=s, v_source=v) for s in a.seeds for v in a.v_sources if (s, v) not in done]
+            done.add((r["seed"], r["v_source"], r.get("distill")))
+    jobs = [dict(vars(a), seed=s, v_source=v, distill=dd) for s in a.seeds for v in a.v_sources
+            for dd in (a.distills or [None]) if (s, v, dd) not in done]
     if not jobs:
         print("nothing to do", flush=True)
         return
@@ -376,18 +431,20 @@ def run(a):
     print(len(jobs), "jobs (", procs, "processes )", flush=True)
     with mp.get_context("spawn").Pool(procs) as pool:
         for k, r in enumerate(pool.imap_unordered(_one, jobs)):
-            print(f"[{k + 1}/{len(jobs)}] done seed {r[0]} v {r[1]}", flush=True)
+            print(f"[{k + 1}/{len(jobs)}] done seed {r[0]} v {r[1]} distill {r[2]}", flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["fit", "check", "encoder", "run"])
+    ap.add_argument("cmd", choices=["fit", "check", "encoder", "run", "distill"])
     ap.add_argument("--babble-data", default="seq", choices=["seq", "rand"],
                     help="with --babble: movement data of the export reachseq (half to the cube) or reachrand (R4)")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0], help="run")
     ap.add_argument("--v-sources", nargs="+", default=["dream"], help="run")
     ap.add_argument("--workers", type=int, default=6, help="run: cores")
     ap.add_argument("--out", default=None, help="run / check: result file")
+    ap.add_argument("--distill", default=None, choices=[None, "real", "dream"], help="R5: distil the planner into W")
+    ap.add_argument("--distills", nargs="+", default=None, help="run: R5 distillation variants")
     ap.add_argument("--updates", type=int, default=6000)
     ap.add_argument("--babble", action="store_true", help="R3c: P from both sides, V by value iteration on dreams")
     ap.add_argument("--babble-success", action="store_true", help="R3d (with --babble): S from both sides too")
@@ -400,7 +457,7 @@ def main():
     ap.add_argument("--encoder", default="side", choices=["side", "full"],
                     help="with --side: latent of the one-sided net (R3) or of the fully trained net (R3b)")
     a = ap.parse_args()
-    {"fit": fit, "check": check, "encoder": train_encoder, "run": run}[a.cmd](a)
+    {"fit": fit, "check": check, "encoder": train_encoder, "run": run, "distill": distill}[a.cmd](a)
 
 
 if __name__ == "__main__":
