@@ -6940,23 +6940,80 @@ Checkpoints `results/checkpoints/arm_plan_side_full_babble_succ_day{0–4}_distr
 Share unter `results/20261201-*-r6_n*/checkpoints`), Abbildung Wiki `images/arm_nights.png`. Jobs
 `20261201-124848-r6_n0`, `-141028-r6_n1`, `-155714-r6_n2`, `-172515-r6_n3`, `-185159-r6_n4` (alle Commit 40a7126).
 
-## Laufend / offen
+## 2026-12-01 — K-A: ein bewiesenes ProveNet-Programm steuert den Arm live, mit unserer Wahrnehmung als Code
 
-- K-A, Kopplung mit ProveNet am Arm (PLAN_TRAINER Abschnitt 10, Stufe K0): ProveNet hat aus `arm_codes_train.csv`
-  nur mit `side = 0` (geübte Seite) ein Programm code → Aktion synthetisiert und bewiesen; geliefert als
-  Wahrheitstabelle über alle 65 536 Codes (`results/provenet/ka_truth_table_v0.csv`, ProveNet exp30). Live in MuJoCo
-  (`netresearch_live_arm.py --table`, 100 + 100 Szenen, Saat 77000, 10 Schritte, wie R3–R6), zwei Spieler: `table` =
-  Zellen aus dem Simulator; `tablenet` = Hand-Zelle so, wie unser eingefrorenes Netz mit breiter Wahrnehmung
-  (`robot_handcell`, layer_s) sie aus der Fovea liest (Würfel-Zelle aus dem Simulator, der Blick ruht auf dem
-  Würfel); dazu `expert` zur Kontrolle.
-  Vorher gesehen (offengelegt): ProveNets Offline-Zahlen und meine Nachprüfung auf `arm_codes_test.csv`
-  (Übereinstimmung mit dem Experten geübt 0,804, zurückgehalten 0,664; Obergrenze 0,81 / 0,78); die Lesegenauigkeit
-  des Netzes für die Hand-Zelle (Spalte 0,79, Zeile 0,81, beide auf ±1 genau 0,93); ein Funktionstest mit 4 Szenen
-  (Zahlen nicht angesehen).
-  **Vorhersage vor dem Lauf (2026-12-01):** (1) `table`: am Ende über dem Würfel, geübte Seite ≥ 0,85, zurückgehaltene
-  ≥ 0,75. (2) `tablenet` liegt je Seite höchstens 0,15 unter `table`. (3) `tablenet` zurückgehalten ≥ 0,60, also
-  deutlich über dem einseitig geübten wachen Kopf W (0,27 / 0,32). (4) Beide Tabellen-Spieler bleiben auf der
-  zurückgehaltenen Seite unter dem Kopf D nach vier Nächten R6 (0,99), je ≤ 0,95.
+**Frage.** Kann ein Programm von ProveNet, synthetisiert und bewiesen nur aus der geübten Seite, den Arm live zum
+Würfel führen, auch auf der nie geübten Seite? Und trägt es, wenn nicht der Simulator, sondern unser eingefrorenes
+Netz den Code (die Hand-Zelle) aus dem Kamerabild liefert?
+
+**Gemacht.**
+> - K-A, Kopplung mit ProveNet am Arm (PLAN_TRAINER Abschnitt 10, Stufe K0): ProveNet hat aus `arm_codes_train.csv`
+>   nur mit `side = 0` (geübte Seite) ein Programm code → Aktion synthetisiert und bewiesen; geliefert als
+>   Wahrheitstabelle über alle 65 536 Codes (`results/provenet/ka_truth_table_v0.csv`, ProveNet exp30). Live in MuJoCo
+>   (`netresearch_live_arm.py --table`, 100 + 100 Szenen, Saat 77000, 10 Schritte, wie R3–R6), zwei Spieler: `table` =
+>   Zellen aus dem Simulator; `tablenet` = Hand-Zelle so, wie unser eingefrorenes Netz mit breiter Wahrnehmung
+>   (`robot_handcell`, layer_s) sie aus der Fovea liest (Würfel-Zelle aus dem Simulator, der Blick ruht auf dem
+>   Würfel); dazu `expert` zur Kontrolle.
+>   Vorher gesehen (offengelegt): ProveNets Offline-Zahlen und meine Nachprüfung auf `arm_codes_test.csv`
+>   (Übereinstimmung mit dem Experten geübt 0,804, zurückgehalten 0,664; Obergrenze 0,81 / 0,78); die Lesegenauigkeit
+>   des Netzes für die Hand-Zelle (Spalte 0,79, Zeile 0,81, beide auf ±1 genau 0,93); ein Funktionstest mit 4 Szenen
+>   (Zahlen nicht angesehen).
+>   **Vorhersage vor dem Lauf (2026-12-01):** (1) `table`: am Ende über dem Würfel, geübte Seite ≥ 0,85, zurückgehaltene
+>   ≥ 0,75. (2) `tablenet` liegt je Seite höchstens 0,15 unter `table`. (3) `tablenet` zurückgehalten ≥ 0,60, also
+>   deutlich über dem einseitig geübten wachen Kopf W (0,27 / 0,32). (4) Beide Tabellen-Spieler bleiben auf der
+>   zurückgehaltenen Seite unter dem Kopf D nach vier Nächten R6 (0,99), je ≤ 0,95.
+
+ProveNet-Seite (laut ihrer Antwort über ACC, nicht von uns geprüft außer der Tabelle): 12-Bit-Ring1D(4)-Programm,
+Synthese nur aus 120 744 Bildern mit `side = 0`, Eigenschaften über alle 65 536 Codes per SAT bewiesen (gültiger
+Aktionsbereich, 0xFFFF → 5, strikte Annäherung, Geometrie), C99-Export 544 B Code. Unsere Nachprüfung der Tabelle auf
+`arm_codes_test.csv` gibt ihre Zahlen genau wieder (0,8041 / 0,6635).
+
+**Ergebnis.** Live, am Ende über dem Würfel, 100 + 100 Szenen (Abstand am Ende):
+
+| Spieler | geübte Seite | nie geübte Seite |
+|---|---|---|
+| `expert` | 0,99 (0,6 cm) | 1,00 (0,5 cm) |
+| `table` (Zellen aus dem Simulator) | 0,91 (0,8 cm) | 0,65 (1,4 cm) |
+| `tablenet` (Hand-Zelle von unserem Netz gelesen) | 0,90 (0,9 cm) | 0,59 (2,2 cm) |
+| zum Vergleich: wacher Kopf W, nur rechts geübt (R4) | 0,98–0,99 | 0,27 / 0,32 |
+| zum Vergleich: D nach vier Nächten R6 | 0,98 / 1,00 | 0,99 / 0,99 |
+
+Auf der nie geübten Seite ist „irgendwann erreicht“ gleich „am Ende über dem Würfel“ (0,65 / 0,59): Die Fehlschläge
+kommen nie an, die Hand bleibt im Mittel knapp außerhalb von 1,5 cm stehen oder pendelt. Offline (Testbilder, nie
+geübte Seite) liegt die Tabelle in 4,1 % um zwei und mehr Oktanten daneben (geübt 0,2 %), und in den Zellen um den
+Würfel bleibt sie in 49 % stehen, wo der Experte nie bleibt. Vermutete Ursache (nicht live geprüft): Eine Zelle
+neben dem Würfel liegt links wegen der Perspektive der Kamera metrisch weiter weg als rechts. Das Programm hat
+„hier bleiben“ von rechts gelernt und hält links zu früh an (ProveNet weist selbst auf die Parallaxe hin).
+
+**Vergleich mit der Vorhersage.**
+- (1) Halb getroffen, zählt als verfehlt: geübte Seite 0,91 (≥ 0,85), nie geübte Seite 0,65 statt ≥ 0,75.
+- (2) Getroffen: `tablenet` liegt 0,01 (geübt) und 0,06 (nie geübt) unter `table`.
+- (3) Knapp verfehlt: 0,59 statt ≥ 0,60, eine Szene zu wenig. Über W (0,27 / 0,32) liegt es deutlich.
+- (4) Getroffen: 0,65 und 0,59 (≤ 0,95).
+
+Bilanz: 2 von 4. Überschätzt habe ich, wie gut ein Programm, das nur Zellen der geübten Seite gesehen hat, auf die
+andere Seite überträgt.
+
+**Schluss.**
+- (a) **Die Kopplung funktioniert.** Unser eingefrorenes Netz liefert die Hand-Zelle (auf eine Zelle genau nur zu
+  0,79–0,81), das bewiesene Programm wählt den Schritt. Die Wahrnehmung kostet fast nichts: 0,01 auf der geübten
+  und 0,06 auf der nie geübten Seite. Ein Programm von 544 Byte steuert damit den Arm auf der geübten Seite zu 0,90.
+- (b) **Auf der nie geübten Seite überträgt das Programm besser als unser einseitig geübtes Netz** (0,59–0,65
+  gegen 0,27–0,32): Die Struktur des Programms (Ring, Geometrie) verallgemeinert über die Seite hinweg, das Netz
+  nicht.
+- (c) **Aber es kommt nicht an die Systeme heran, die die Seite erlebt haben** (Vorausschau R4 0,93–0,97, D nach
+  R6 0,99). Ohne Erfahrung links fehlt die Kenntnis, wann man links da ist.
+- (d) **Nächste Schritte für ProveNet (Vorschlag):**
+  - Version mit der eigenen Erfahrung des Systems: ProveNet synthetisiert auf den R6-Tagesdaten (beide Seiten,
+    Aktionen und Erfolg aus dem eigenen Handeln, keine Experten-Etiketten) und lernt „bleiben“ aus dem
+    Erfolgs-Ereignis.
+  - K-B (Capture-Go-Taktik-Orakel), wie in `results/provenet/SPEC.md`.
+
+**Belege.** `results/robot_live_arm.jsonl` (+3 Zeilen, Tag `ka_v0`, Feld `table`),
+`results/provenet/ka_truth_table_v0.csv`, rdf_thalamus_sml `src/pc_cvnn/netresearch_live_arm.py --table`, NetResearch
+`scripts/policy_server.py` Op `arm_cells`. ProveNet: `experiments/brains/exp30_*`, `exports/ka_arm_provenet.c`.
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

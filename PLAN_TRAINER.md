@@ -1982,6 +1982,10 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
   nie geübten Seite, einmal mit den wahren Zellen und einmal mit den Zellen, die unser Netz liest.
   - Vergleich: waches Netz 0,27–0,32, Vorausschau 0,93–1,00.
   - Offline-Obergrenze jeder Funktion Code → Schritt: 0,80, weil die Zelle quantisiert.
+  - **K-A v0 erledigt (2026-12-01, LOGBUCH):** Tabelle aus einem 12-Bit-Programm (544 B, bewiesen über alle
+    Codes). Live geübt / nie geübt: wahre Zellen 0,91 / 0,65, von unserem Netz gelesene Zellen 0,90 / 0,59.
+    Die Wahrnehmung kostet fast nichts; links hält das Programm zu früh an. Vorhersage 2 von 4. Nächstes:
+    Synthese aus der eigenen Erfahrung (R6-Tagesdaten, Erfolg statt Experte), dann K-B.
 - **K-B:** Ein bewiesenes Taktik-Orakel (legal, Fang, fangende Antworten) ersetzt C und E in unserer Vorausschau.
   - Mit wahren Brettern sollte es 0,89–0,94 erreichen (Regeln).
   - Danach mit den gelesenen Brettern, im Vergleich zu den gelernten Modellen (0,24–0,37).
