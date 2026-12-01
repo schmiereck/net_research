@@ -1844,8 +1844,10 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     Vorausschau genauso (0,99), mit 1 Schritt schlechter (0,83 gegen 1,00 mit Träumen). Nächster sinnvoller Schritt:
     reines Zufalls-Bewegen (weniger Erfolge auf der nie geübten Seite), dann Destillation des Planers in einen
     schnellen Kopf im Schlaf.
-    **R4 (läuft, 2026-12-01):** P, S, V nur aus reinem Zufalls-Bewegen (Export `reachrand`, ~2 % Erfolge statt
-    ~48 %), W einseitig; Träume-Wert gegen Monte-Carlo-Wert.
+    **R4 (2026-12-01):** P, S, V nur aus reinem Zufalls-Bewegen (Export `reachrand`, 2,7 % Erfolge statt 48 %),
+    W einseitig: live auf der nie geübten Seite `look3` 0,93 / 0,97 (Seeds 0 / 1), wach 0,27–0,32. Der
+    Monte-Carlo-Wert der Zufalls-Politik trägt dort kaum (`look1` 0,36, `look3` 0,81); der Wert aus Träumen ist
+    hier nötig. Nächster Schritt R5: Destillation des Planers in einen schnellen Kopf im Schlaf.
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen

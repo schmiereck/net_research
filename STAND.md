@@ -1,6 +1,6 @@
 # Stand der Forschung
 
-Kurzfassung, Stand 2026-11-12. Der Weg dahin steht chronologisch in [`LOGBUCH.md`](LOGBUCH.md). Details:
+Kurzfassung, Stand 2026-11-12 („Wo wir stehen“: 2026-12-01). Der Weg dahin steht chronologisch in [`LOGBUCH.md`](LOGBUCH.md). Details:
 [`AGENDA.md`](AGENDA.md) (alle Themen mit Status),
 [`PLAN_TRAINER.md`](PLAN_TRAINER.md) (Trainer-Netz, Messungen je Phase), [`results/report.md`](results/report.md)
 (Benchmark-Tabellen).
@@ -448,4 +448,13 @@ Erfahrungen, die in die Pipeline gehören:
   schlagen direktes Training nur nach der ersten Nacht; echte unbeschriftete Bilder mit derselben Beschriftung
   sind besser. Wo Erfahrung fehlt, leisten Träume aber, was nichts anderes leistet: In einer nie gesehenen Hälfte
   des Blickfelds tragen sie die Kalibrierung zu 0,52 (ohne vorgestellte Blick-Schritte 0,03).
-- Noch nicht begonnen: Weltmodell, Reinforcement Learning.
+- Capture-Go (2026-11-29/30, G0–G2c): Das Brett ist im eingefrorenen Latent linear lesbar, ein Weltmodell im Latent
+  trägt es 4 Züge weit (0,98). Ein gelernter Wert für Vorausschau scheitert an verrauschten Ergebnis-Zielen
+  (Spieler 0,24–0,35, mit den Regeln als Modell 0,89–0,94). Ausführlich: Wiki „Capture-Go“.
+- Planen im Latent am Arm (Phase F, 2026-11-30/12-01, R0–R4): Weltmodell P(h, a) im Latent trägt die Hand 4 Schritte;
+  Vorausschau mit Erfolgs- und Wert-Kopf aus eigener Erfahrung bringt die Hand live in MuJoCo zum Würfel (0,975). Übt
+  das wache Netz nur auf einer Seite, kommt die Vorausschau auf der nie geübten Seite an (0,98), wenn Bewegung und
+  Erfolg dort erlebt wurden; das gilt auch für reines Zufalls-Bewegen mit 2,7 % Erfolgen (0,93–0,97), dann aber nur
+  mit dem im Schlaf aus Träumen gelernten Wert (Monte-Carlo-Wert 0,36–0,81). Das eingeübte Netz: 0,27. Ausführlich:
+  Wiki „Arm-Planen“.
+- Noch nicht begonnen: Reinforcement Learning mit Lernen während des Handelns; Destillation des Planers (R5).

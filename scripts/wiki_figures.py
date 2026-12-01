@@ -194,13 +194,14 @@ def arm_live(out):
 
 
 def arm_heldout(out):
-    """results/robot_live_arm.jsonl: never-practised side (hand starts left of the cube), R3 - R3d, live."""
+    """results/robot_live_arm.jsonl: never-practised side (hand starts left of the cube), R3 - R4, live."""
     rows = {(r.get("tag"), r["kind"]): r for r in jl("robot_live_arm.jsonl")}
     tags = [("r3_side", "R3\nalles einseitig"), ("r3b_broad", "R3b\nWahrnehmung breit"),
-            ("r3c_babble", "R3c\n+ Bewegung breit,\nWert aus Träumen"), ("r3d_babble_s", "R3d\n+ Erfolg breit")]
+            ("r3c_babble", "R3c\n+ Bewegung breit,\nWert aus Träumen"), ("r3d_babble_s", "R3d\n+ Erfolg breit"),
+            ("r4_rand", "R4\nnur Zufalls-\nBewegen")]
     wake = [rows[(t, "wake")]["held"]["success_end"] for t, _ in tags]
     look = [rows[(t, "look3")]["held"]["success_end"] for t, _ in tags]
-    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    fig, ax = plt.subplots(figsize=(8.4, 3.6))
     style(ax)
     grouped(ax, [n for _, n in tags], ["waches Netz (nur rechts geübt)", "Vorausschau 3 Schritte im Latent"],
             [wake, look], S[:2])

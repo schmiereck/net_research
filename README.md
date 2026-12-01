@@ -22,7 +22,7 @@ im [`LOGBUCH.md`](LOGBUCH.md).
 | **Gelernter Teacher** (Phase D) | Eine per ES gefundene lokale Regel lernt eine Innen-Aufgabe schneller als Backprop; Übertragung auf andere Bauarten nur am Kopf | [Gelernter Teacher](https://github.com/schmiereck/net_research/wiki/Gelernter-Teacher) |
 | **Wach- und Schlafphase** (Phase F) | Träume im Latent-Space tragen eine Blick-Kalibrierung in eine nie gesehene Hälfte des Blickfelds (0,96 statt 0,60; live in MuJoCo 0,93) | [Wach- und Schlafphase](https://github.com/schmiereck/net_research/wiki/Wach-und-Schlaf) |
 | **Capture-Go: Handlungen im Traum bewerten** | Weltmodell im Latent trägt das Brett 4 Runden (0,98); Bewertung nur aus Ergebnissen trägt bis zur Grenze der Ziele; Engpass sind die Taktik-Modelle | [Capture-Go](https://github.com/schmiereck/net_research/wiki/Capture-Go) |
-| **Arm: Planen im Latent** (Phase F am Arm) | Weltmodell im Latent trägt die Hand 4 Schritte; Vorausschau mit Erfolgs- und Wert-Kopf aus eigener Erfahrung führt die Hand live in MuJoCo zu 97,5 % zum Würfel; auf einer nie geübten Seite 0,98 gegen 0,27 des eingeübten Netzes, wenn Bewegung und Erfolg dort erlebt wurden (Wert aus Träumen) | [Arm: Planen im Latent](https://github.com/schmiereck/net_research/wiki/Arm-Planen) |
+| **Arm: Planen im Latent** (Phase F am Arm) | Weltmodell im Latent trägt die Hand 4 Schritte; Vorausschau mit Erfolgs- und Wert-Kopf aus eigener Erfahrung führt die Hand live in MuJoCo zu 97,5 % zum Würfel; auf einer nie geübten Seite 0,98 gegen 0,27 des eingeübten Netzes, wenn Bewegung und Erfolg dort erlebt wurden, auch aus reinem Zufalls-Bewegen (0,93–0,97, nur mit dem Wert aus Träumen) | [Arm: Planen im Latent](https://github.com/schmiereck/net_research/wiki/Arm-Planen) |
 
 ## Dokumente im Repository
 
