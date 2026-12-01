@@ -409,7 +409,12 @@ def job(a):
     torch.set_num_threads(threads)
     torch.manual_seed(seed)
     from .train import load_checkpoint
-    m = load_checkpoint("layer_s", cl.TASK, 0, path=Path(ckpt_dir) / cl.TASK / "layer_s_s0.pt")
+    ck = Path(ckpt_dir) / cl.TASK / "layer_s_s0.pt"
+    if not ck.exists():                                  # on a worker: <share>/data/robot/<task>_layer_s_s0.pt
+        from .tasks.robot import data_path
+        ck = data_path(f"{cl.TASK}_layer_s_s0.pt")
+    m = load_checkpoint("layer_s", cl.TASK, 0, path=ck)
+    assert m is not None, f"no checkpoint {ck}"
     D = {"train": games(n_games, 9000, CaptureGoNumRand), "rand": games(n_games // 6, 9001, CaptureGoNumRand),
          "mid": games(n_games // 6, 9002, CaptureGoNum)}
     H = {k: cl.latents(m, [(g["obs"], g["lab"]) for g in v]) for k, v in D.items()}
