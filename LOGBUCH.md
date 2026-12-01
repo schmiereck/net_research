@@ -6778,22 +6778,88 @@ schnellen Kopf destillieren (keine Suche zur Laufzeit).
 `r4_rand_s1`, `r4_rand_mcv`), Checkpoints `results/checkpoints/arm_plan_side_full_babble_succ_rand*_s*.pt` (nicht im
 Repo), Daten `data/robot/reachrand_train.npz` (nicht im Repo, auch im Share).
 
-## Laufend / offen
+## 2026-12-01 — R5 Arm: im Schlaf vom Planer gelernt, findet ein schneller Kopf ohne Suche die Hand live auch auf der nie geübten Seite zum Würfel (0,84 / 0,95, Planer 0,93 / 0,97, einseitig geübtes Netz 0,27 / 0,32); im Latent geträumte Zustände taugen dafür so gut wie wiederabgespielte echte (0,84 / 0,94)
 
-- R5, Phase F am Arm: den Planer im Schlaf in einen schnellen Kopf destillieren (Auftrag Nutzer 2026-12-01). Auf
-  den R4-Checkpoints (Seeds 0 und 1, Wert aus Träumen): Der Planer `look3` beschriftet 30 000 Zustände mit seiner
-  ersten Aktion; ein neuer wacher Kopf D (gleiches MLP wie W, von vorn, Kreuzentropie, Validierungs-Abbruch) lernt
-  sie und ersetzt W; zur Laufzeit keine Suche. Zustände: `real` = Latente zufälliger Bilder aus `reachrand`
-  (Wiederabspielen aufgabenfreier Erfahrung, beide Seiten); `dream` = im Latent geträumt: Start an einem Bild der
-  geübten Seite (reachseq rechts), dann 1–8 zufällige Aktionen durch P. Nirgends Aufgaben-Etiketten. Lernen und
-  Offline-Prüfung auf dem Worker (`--module arm_plan --distills real dream`, 6 Kerne), live lokal 100 + 100 Szenen,
-  10 Schritte, Spieler random, expert, wake (= D) (Tags `r5_<states>_s<seed>`).
-  Vorher gesehen (offengelegt): Rauchtest mit nur 640 Zuständen und 250 Updates, Seed 0: offline zurückgehaltene
-  Seite D `closer` 0,97 (`real`) bzw. 0,82 (`dream`).
-  **Vorhersage vor dem Lauf (2026-12-01):** (1) Live, zurückgehaltene Seite, `real`: D ≥ 0,85 am Ende über dem
-  Würfel bei beiden Seeds (Planer `look3` 0,93 / 0,97, W 0,27 / 0,32). (2) Live, gesehene Seite, `real`: D ≥ 0,95.
-  (3) `dream` liegt auf der zurückgehaltenen Seite unter `real`, aber im Mittel der Seeds ≥ 0,60. (4) Offline,
-  zurückgehaltene Seite, `real`: D `closer` ≥ 0,95.
+**Frage.** Lässt sich der Planer `look3` im Schlaf in einen wachen Kopf übertragen? Die Vorausschau durchsucht je
+Schritt 9³ = 729 Aktionsfolgen im Latent, der Kopf soll ohne Suche handeln. Reichen dafür im Latent geträumte
+Zustände, oder braucht es wiederabgespielte echte?
+
+**Gemacht.** Commit f0c87ea (`arm_plan.py distill`, `run --distills`). Worker-Job `20261201-105148-r5_distill`
+(6 Kerne, vier Läufe parallel): Seeds 0 und 1, je `real` und `dream`, auf den R4-Checkpoints (Wert aus Träumen).
+Der Planer beschriftete je 30 000 Zustände. Bei `real` sind die Etiketten über die acht Richtungen gleich verteilt.
+Bei `dream` liegen sie zu 75 % auf den Richtungen 3–7, weil die Träume auf der geübten Seite beginnen; die Richtungen
+1, 2 und 8 kommen nur auf 600–1550 Beispiele. Bester Validierungs-Schritt von D: 500 (`real`) bzw. 250 (`dream`).
+Live lokal mit niedriger Priorität, 100 + 100 Szenen, 10 Schritte, je Checkpoint ein eigener Policy-Server.
+Die Arm-Zeilen wurden direkt an `results/arm_plan.jsonl` angehängt.
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - R5, Phase F am Arm: den Planer im Schlaf in einen schnellen Kopf destillieren (Auftrag Nutzer 2026-12-01). Auf
+>   den R4-Checkpoints (Seeds 0 und 1, Wert aus Träumen): Der Planer `look3` beschriftet 30 000 Zustände mit seiner
+>   ersten Aktion; ein neuer wacher Kopf D (gleiches MLP wie W, von vorn, Kreuzentropie, Validierungs-Abbruch) lernt
+>   sie und ersetzt W; zur Laufzeit keine Suche. Zustände: `real` = Latente zufälliger Bilder aus `reachrand`
+>   (Wiederabspielen aufgabenfreier Erfahrung, beide Seiten); `dream` = im Latent geträumt: Start an einem Bild der
+>   geübten Seite (reachseq rechts), dann 1–8 zufällige Aktionen durch P. Nirgends Aufgaben-Etiketten. Lernen und
+>   Offline-Prüfung auf dem Worker (`--module arm_plan --distills real dream`, 6 Kerne), live lokal 100 + 100 Szenen,
+>   10 Schritte, Spieler random, expert, wake (= D) (Tags `r5_<states>_s<seed>`).
+>   Vorher gesehen (offengelegt): Rauchtest mit nur 640 Zuständen und 250 Updates, Seed 0: offline zurückgehaltene
+>   Seite D `closer` 0,97 (`real`) bzw. 0,82 (`dream`).
+>   **Vorhersage vor dem Lauf (2026-12-01):** (1) Live, zurückgehaltene Seite, `real`: D ≥ 0,85 am Ende über dem
+>   Würfel bei beiden Seeds (Planer `look3` 0,93 / 0,97, W 0,27 / 0,32). (2) Live, gesehene Seite, `real`: D ≥ 0,95.
+>   (3) `dream` liegt auf der zurückgehaltenen Seite unter `real`, aber im Mittel der Seeds ≥ 0,60. (4) Offline,
+>   zurückgehaltene Seite, `real`: D `closer` ≥ 0,95.
+
+**Ergebnis.** Live, am Ende über dem Würfel, gesehene / nie geübte Seite (Abstand am Ende auf der nie geübten Seite):
+
+| Spieler | Seed 0 | Seed 1 |
+|---|---|---|
+| D aus `real` | 0,97 / 0,84 (0,9 cm) | 0,96 / 0,95 (0,7 cm) |
+| D aus `dream` | 0,99 / 0,84 (1,3 cm) | 0,97 / 0,94 (0,9 cm) |
+| Planer `look3` (R4, Lehrer) | 0,99 / 0,93 (0,8 cm) | 0,98 / 0,97 (0,7 cm) |
+| W, nur rechts geübt (R4) | 0,98 / 0,27 (9,3 cm) | 0,99 / 0,32 (8,7 cm) |
+| Experte / random | 0,99 / 1,00 und 0,01 / 0,02 | |
+
+Offline `closer` auf der nie geübten Seite: D `real` 0,98 / 0,99, D `dream` 0,96 / 0,97 (Planer `look3` 0,99, W
+0,68–0,71). Übereinstimmung mit dem Experten 0,68–0,71, so viel wie beim Planer selbst (0,69). Schritte bis
+erreicht (nie geübt): D 5,0–5,6, Planer 4,9–5,1, Experte 4,7.
+
+**Vergleich mit der Vorhersage.**
+- (1) Knapp verfehlt: Seed 0 erreicht 0,84 statt ≥ 0,85, also eine Szene zu wenig; Seed 1 erreicht 0,95.
+- (2) Getroffen: 0,97 / 0,96.
+- (3) Nicht getroffen. Formal liegt `dream` im Mittel um eine Szene unter `real` (0,89 gegen 0,895), Seed 0 ist
+  gleich auf. Die vorhergesagte Lücke gibt es aber nicht; der zweite Teil (≥ 0,60) wird weit übertroffen.
+- (4) Getroffen: 0,98 / 0,99.
+
+Bilanz: 2 von 4.
+
+**Schluss.**
+- (a) **Der Schlaf überträgt den Planer in einen schnellen Kopf.**
+  - Der Kopf rechnet nur einen Vorwärtsschritt statt 729 Folgen.
+  - Live auf der nie geübten Seite: 0,84 / 0,95 statt 0,27 / 0,32 beim einseitig geübten Netz. Er kommt fast so weit
+    wie sein Lehrer (0,93 / 0,97) und fast so schnell.
+  - Auf der geübten Seite verliert er nichts.
+  - Alles ist aufgabenfrei gelernt: Bewegung, Erfolg, Wert und Beschriftung stammen aus Zufalls-Bewegen und Schlaf.
+- (b) **Träume reichen als Stoff.**
+  - Zustände, die nur durch das Weltmodell vorgestellt sind (Start auf der geübten Seite, dann 1–8 zufällige
+    Schritte), geben einen ebenso guten Kopf wie wiederabgespielte echte Bilder beider Seiten.
+  - Das ist bemerkenswert, weil die Etiketten der Träume schief verteilt sind.
+  - Die Lücke, die ich erwartet hatte (Vorhersage 3), gibt es nicht. Offen ist, ob der kurze Weg des Abrollens (bis
+    8 Schritte reicht von rechts weit nach links) dafür entscheidend ist.
+- (c) **Seed 0 bleibt bei Lehrer wie Schüler schwächer.** Lehrer 0,93, Schüler 0,84. Der Kopf übernimmt also auch die
+  Schwächen des Lehrers und verliert 0,02–0,09 dazu.
+- (d) **Für den Roboter:** Wach handeln mit dem schnellen Kopf, im Schlaf mit Weltmodell und Wert planen und das
+  Ergebnis in den Kopf übertragen. Das ist der Kreislauf aus „Wach und Schlaf“, jetzt geschlossen für eine Lage, die
+  der Kopf nie geübt hat.
+
+Nächste Schritte:
+- Schlaf über mehrere Nächte mit neuer Erfahrung (Lernen während des Handelns).
+- Als Gegenstück die Destillation in ein bewiesenes ProveNet-Programm (K-C, PLAN_TRAINER Abschnitt 10).
+
+**Belege.** `results/arm_plan.jsonl` (+4 Zeilen, Feld `distill`), `results/robot_live_arm.jsonl` (12 Zeilen, Tags
+`r5_real_s0`, `r5_real_s1`, `r5_dream_s0`, `r5_dream_s1`), Checkpoints
+`results/checkpoints/arm_plan_side_full_babble_succ_rand_dist{real,dream}_s{0,1}.pt` (nicht im Repo, auch im Share
+unter `results/20261201-105148-r5_distill/checkpoints`).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

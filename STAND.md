@@ -455,6 +455,9 @@ Erfahrungen, die in die Pipeline gehören:
   Vorausschau mit Erfolgs- und Wert-Kopf aus eigener Erfahrung bringt die Hand live in MuJoCo zum Würfel (0,975). Übt
   das wache Netz nur auf einer Seite, kommt die Vorausschau auf der nie geübten Seite an (0,98), wenn Bewegung und
   Erfolg dort erlebt wurden; das gilt auch für reines Zufalls-Bewegen mit 2,7 % Erfolgen (0,93–0,97), dann aber nur
-  mit dem im Schlaf aus Träumen gelernten Wert (Monte-Carlo-Wert 0,36–0,81). Das eingeübte Netz: 0,27. Ausführlich:
-  Wiki „Arm-Planen“.
-- Noch nicht begonnen: Reinforcement Learning mit Lernen während des Handelns; Destillation des Planers (R5).
+  mit dem im Schlaf aus Träumen gelernten Wert (Monte-Carlo-Wert 0,36–0,81). Das eingeübte Netz: 0,27. Im Schlaf vom
+  Planer gelernt, kommt ein schneller Kopf ohne Suche dort zu 0,84 / 0,95 an (R5), auch aus nur geträumten Zuständen
+  (0,84 / 0,94). Ausführlich: Wiki „Arm-Planen“.
+- Kopplung mit ProveNet (ab 2026-12-01): bewiesene Programme als eingefrorene Module an einem diskreten Port;
+  erste Austausch-Daten K-A (Arm) und K-B (Capture-Go) übergeben (PLAN_TRAINER Abschnitt 10).
+- Noch nicht begonnen: Reinforcement Learning mit Lernen während des Handelns über mehrere Nächte.

@@ -1848,8 +1848,11 @@ Reihenfolge seit 2026-11-08 (mit dem Teacher-Actor-Konzept aus 4c):
     W einseitig: live auf der nie geübten Seite `look3` 0,93 / 0,97 (Seeds 0 / 1), wach 0,27–0,32. Der
     Monte-Carlo-Wert der Zufalls-Politik trägt dort kaum (`look1` 0,36, `look3` 0,81); der Wert aus Träumen ist
     hier nötig. Nächster Schritt R5: Destillation des Planers in einen schnellen Kopf im Schlaf.
-    **R5 (läuft, 2026-12-01):** Planer `look3` beschriftet im Schlaf Zustände (wiederabgespielte Zufalls-Bilder
-    oder im Latent geträumte), ein schneller Kopf D lernt sie und ersetzt W.
+    **R5 erledigt (2026-12-01, LOGBUCH):** Planer `look3` beschriftet im Schlaf 30 000 Zustände (wiederabgespielte
+    Zufalls-Bilder oder im Latent geträumte), ein schneller Kopf D lernt sie und ersetzt W. Live auf der nie geübten
+    Seite D 0,84 / 0,95 (Seeds 0 / 1; Lehrer `look3` 0,93 / 0,97, W 0,27 / 0,32), gesehen 0,96–0,99; aus Träumen
+    gleich gut (0,84 / 0,94). Vorhersage 2 von 4. Nächstes: Schlaf über mehrere Nächte mit neuer Erfahrung (Lernen
+    während des Handelns); K-C (Destillation in ein ProveNet-Programm, Abschnitt 10).
   - **Stufe 1 auf den Roboter-Bildern erledigt (2026-11-27, `netresearch/latent_sleep.py`,
     `results/latent_sleep.jsonl`):** Vorgabe Nutzer: keine Bilder vorhersagen, Träume im Latent-Space (Kopf-Eingang
     des eingefrorenen Netzes). Sechs Blick-Kalibrierungen; S lernt im Schlaf nur auf Traum-Latenten: Variationen
