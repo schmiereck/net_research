@@ -2016,8 +2016,11 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
     dort 0,93 statt 0,81; alle Orakel-Spieler gegen diesen Gegner +0,03 bis +0,10, Lücke zum wahren Brett 0,07–0,11.
     Absicherungen bringen mit dem besseren Leser kaum noch etwas. Vorhersage 2 von 5 (Richtung überall richtig).
     Nächstes: Leser auf den eigenen Partien der Spieler (Tag und Nacht) oder K1. Entschieden (Nutzer): K1.
-  - **K1 läuft (2026-12-02):** Schreib-Kopf. Eine Kopie unseres Netzes wird Ende zu Ende auf den Brett-Code
-    trainiert und schreibt ihn im Spiel für das Orakel (`look_kbwrite`, Worker-Job `k1_v0`).
+  - **K1 erledigt (2026-12-02, LOGBUCH):** Eine Kopie unseres Netzes mit Schreib-Kopf, Ende zu Ende auf den
+    Brett-Code trainiert, schreibt jedes Brett richtig (1,000; linearer Leser 0,926). Die Vorausschau mit dem
+    bewiesenen Orakel spielt damit exakt wie auf dem wahren Brett (0,91 / 0,85, −0,26 / −0,46). Vorhersage 6 von 6.
+    Der Engpass von K-B v0–v4 war das lineare Ablesen aus dem eingefrorenen Latent. Nächstes: K2 (Codes gemeinsam
+    gefunden) oder K-A mit geschriebener Hand-Zelle.
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.

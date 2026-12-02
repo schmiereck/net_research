@@ -475,3 +475,5 @@ Erfahrungen, die in die Pipeline gehören:
   gewichtet, ist der Absturz weg, aber kaum Gewinn über v1; die Fehler des Lesers entstehen mit Zuversicht, der
   Engpass ist die Wahrnehmung. K-B v4: Lernt der Leser auf Stellungen gegen den Tiefe-1-Gegner nach, liest er dort
   0,93 statt 0,81 der Bretter richtig, und die Orakel-Spieler kommen bis auf 0,07–0,11 an das wahre Brett heran.
+  K1: Schreibt unser Netz den Brett-Code selbst (Kopie mit Schreib-Kopf, Ende zu Ende), ist jedes Brett richtig,
+  und die Vorausschau mit dem bewiesenen Orakel spielt exakt wie auf dem wahren Brett.
