@@ -7911,5 +7911,25 @@ Bilanz: 3 von 3. Ich bin ProveNets Modellschätzung gefolgt, die in v1b und v2 r
 
 ## Laufend / offen
 
+- **K2.0 am Arm: freier Code, gelernt auf den Planer D (Worker-Job `k20`, gestartet 2026-12-02, vom Nutzer
+  beauftragt):**
+  - **Training** (`netresearch/arm_code.py run --bits 16 8 --updates 30000`): Encoder E (layer_s 100k) mit
+    B-Bit-Engpass (Straight-Through) und ein kleiner Decoder (Bits → 2 × 32 → 9), gemeinsam auf die Aktion von D.
+    D ist der R6-Kopf; seine Etiketten kommen aus eigener Erfahrung.
+  - **Daten:** reachseq-Training plus R6-Tagesbilder (324 000 Bilder).
+  - **Prüfung auf den reachseq-Testbildern:**
+    - Übereinstimmung mit D für den Decoder;
+    - Übereinstimmung mit D für die beste Tabelle Code → Aktion (Mehrheit je Code auf dem Training, die
+      LUT-Obergrenze);
+    - Zahl der genutzten Codes.
+  - **Danach:** Export der Tupel für ProveNet (K2.1).
+  - **Vorher gesehen:** nur der Rauchtest (8 Bit, 300 Updates): Decoder 0,69, LUT 0,70, 105 Codes.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) 16 Bit: Der Decoder stimmt auf den Testbildern zu ≥ 0,88 mit D überein.
+  - (2) 8 Bit: ≥ 0,85.
+  - (3) Geübte und nie geübte Seite liegen je Variante höchstens 0,05 auseinander. D ist auf beiden Seiten gleich
+    gut.
+  - (4) Die LUT-Obergrenze liegt je Variante höchstens 0,02 über dem Decoder. Der Decoder schöpft den Code also aus.
+  - (5) 16 Bit nutzt auf dem Training höchstens 3000 verschiedene Codes.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

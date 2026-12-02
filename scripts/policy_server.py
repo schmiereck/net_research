@@ -62,15 +62,17 @@ def send(conn, head, arrays=None):
 
 
 CELLS_NET = None
+CODE_NET = None
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=6071)
     ap.add_argument("--cells-net", default=None, help="K1 at the arm: writer net for op arm_cells")
+    ap.add_argument("--code-net", default=None, help="K2 at the arm: encoder writing the free B-bit code (op arm_code)")
     a = ap.parse_args()
-    global CELLS_NET
-    CELLS_NET = a.cells_net
+    global CELLS_NET, CODE_NET
+    CELLS_NET, CODE_NET = a.cells_net, a.code_net
     torch.set_num_threads(2)
     model, task, state, eye, arm, arm_rng = None, None, None, None, None, None
     with Listener(("127.0.0.1", a.port), authkey=b"netresearch-live") as lst:
@@ -157,6 +159,14 @@ def main():
                     send(conn, {"ok": True})
                 elif op == "arm_cells":                     # ProveNet K-A (b): hand cell read by the net
                     send(conn, {"ok": True}, {"cells": np.asarray(arm.cells(np.asarray(arr["views"])), np.int64)})
+                elif op == "arm_code":                      # K2 at the arm: the free code our encoder writes
+                    if not hasattr(arm, "code_net"):
+                        from netresearch.train import load_checkpoint
+                        arm.code_bits = int(torch.load(CODE_NET, map_location="cpu", weights_only=True)["bits"])
+                        arm.code_net = load_checkpoint("layer_s", "robot_handcell", 0, path=CODE_NET).eval()
+                    from netresearch.arm_code import codes_of
+                    send(conn, {"ok": True}, {"code": np.asarray(codes_of(arm.code_net, np.asarray(arr["views"]),
+                                                                          arm.code_bits), np.int64)})
                 elif op == "arm_act":
                     act = arm.act(np.asarray(arr["views"]), head["kind"], arm_rng)
                     send(conn, {"ok": True}, {"act": np.asarray(act, np.int64)})
