@@ -478,4 +478,5 @@ Erfahrungen, die in die Pipeline gehören:
   K1: Schreibt unser Netz den Brett-Code selbst (Kopie mit Schreib-Kopf, Ende zu Ende), ist jedes Brett richtig,
   und die Vorausschau mit dem bewiesenen Orakel spielt exakt wie auf dem wahren Brett. Am Arm hilft ein besserer
   Schreiber nicht: Die Hand-Zelle steht nicht eindeutig im Bild (exakt 0,73), live bleibt es bei 0,89–0,91 auf der
-  nie geübten Seite.
+  nie geübten Seite. K-A v2: Auch Tabellen, die ProveNet auf unseren geschriebenen Zellen synthetisiert, bleiben bei
+  0,91. Die Lücke liegt im groben Code selbst.

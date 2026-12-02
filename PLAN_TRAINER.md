@@ -2029,6 +2029,9 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
     unseren Netzen geschriebenen Hand-Zelle (zwei Schreiber, beide ohne R6-Bilder im Training). ProveNet
     synthetisiert je Schreiber eine Tabelle; live mit genau diesem Schreiber. Vor dem Lauf kommt die Vorhersage ins
     LOGBUCH.
+  - **K-A v2 erledigt (2026-12-02, LOGBUCH):** Auch auf den geschriebenen Codes synthetisiert, bleibt die nie geübte
+    Seite live bei 0,91 (wahre Zellen 0,96). Die Lücke liegt im Code selbst, keine Funktion Code → Schritt schließt
+    sie. Vorhersage 2 von 5. Nächstes: Code mit Zeitkontext (vorige Zelle, letzter Schritt) oder K2.
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.

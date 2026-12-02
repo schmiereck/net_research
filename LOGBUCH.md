@@ -7768,27 +7768,84 @@ eindeutig im Bild steht.
 **Belege.** `results/arm_writer.jsonl` (3 Zeilen), `results/robot_live_arm.jsonl` (2 Zeilen `k1_arm_r6` /
 `k1_arm_long`), `netresearch/arm_writer.py`, Worker-Job `20261202-160623-k1_arm`.
 
+## 2026-12-02 — K-A v2: auch auf unseren geschriebenen Zellen synthetisierte ProveNet-Tabellen kommen live auf der nie geübten Seite nicht über 0,91 (wahre Zellen 0,96); die Lücke liegt im Code selbst, nicht in der Tabelle
+
+**Frage.** K1 am Arm zeigte: Die Hand-Zelle steht nicht eindeutig im Bild, und ein besserer Schreiber hilft live
+nicht. Schließt sich die Lücke, wenn ProveNet seine Tabelle auf genau den Codes synthetisiert, die unsere Netze
+schreiben?
+
+**Gemacht.**
+- **Daten:** Export `scripts/provenet_ka_v2.py` → `results/provenet/ka_v2_transitions.csv`. Das sind die
+  R6-Übergänge mit den geschriebenen Zellen zweier Schreiber; die wahre Zelle ist nicht enthalten.
+- **Synthese bei ProveNet** (laut ACC-Antwort, nicht von uns geprüft außer den Tabellen; ProveNet-Commit 52935f1):
+  - `ka_truth_table_v2_enc.csv` und `ka_truth_table_v2_long.csv`;
+  - Ring1D(4)-Basis plus 24–26 Ausnahmen, bewiesen über alle 65 536 Codes.
+- **Live in MuJoCo**, lokal mit niedriger Priorität, 100 + 100 Szenen wie bisher; je Tabelle `table` (wahre Zellen)
+  und `tablenet` mit genau ihrem Schreiber.
+
+> - **K-A v2: Tabellen auf den geschriebenen Zellen, live (gestartet 2026-12-02, vom Nutzer beauftragt):**
+>   - **Synthese bei ProveNet:** aus `ka_v2_transitions.csv` je Schreiber eine Tabelle (ProveNet-Commit 52935f1),
+>     ohne wahre Zellen. `ka_truth_table_v2_enc.csv` gehört zum R3b-Encoder, `ka_truth_table_v2_long.csv` zum
+>     K1-Schreiber `long`.
+>   - **Live in MuJoCo** mit der v1b-Tabelle als Vergleich, 100 + 100 Szenen wie bisher; je Tabelle `tablenet` mit
+>     genau ihrem Schreiber und `table` mit wahren Zellen.
+>   - **Vorher gesehen:**
+>     - ProveNets Schätzung im eigenen Modell der Übergänge, v2 gegen v1b: H = 8 0,94 / 0,97 gegen 0,93 / 0,96, also
+>       etwa +0,01.
+>     - Die Zahl der Codes mit Würfel in (7, 7), auf denen sich v2 von v1b unterscheidet, habe ich mir angesehen.
+>     - Live nichts.
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) v2_enc mit dem Encoder (`tablenet`) erreicht auf der nie geübten Seite ≥ 0,93 (v1b mit demselben Encoder
+>     0,91).
+>   - (2) v2_long mit dem Schreiber `long` erreicht auf der nie geübten Seite ≥ 0,92 (v1b mit `long` 0,89).
+>   - (3) Auf der geübten Seite bleiben beide ≥ 0,96.
+>   - (4) Mindestens eine der beiden liegt auf der nie geübten Seite höchstens 0,03 unter v1b mit wahren Zellen
+>     (0,96).
+>   - (5) Mit wahren Zellen (`table`) sind die v2-Tabellen auf der nie geübten Seite nicht besser als v1b (≤ 0,96).
+>     Sie sind auf geschriebene Codes zugeschnitten.
+
+**Ergebnis.** Live, am Ende über dem Würfel, geübte / nie geübte Seite (Abstand am Ende auf der nie geübten Seite):
+
+| Tabelle | wahre Zellen | Encoder schreibt | Schreiber `long` schreibt |
+|---|---|---|---|
+| v1b (K-A v1, wahre Zellen) | 0,97 / 0,96 (1,0 cm) | 0,98 / 0,91 (1,7 cm) | 0,98 / 0,89 (1,6 cm) |
+| v2_enc (auf Encoder-Codes) | 0,98 / 0,96 (0,9 cm) | 0,98 / 0,91 (1,7 cm) | – |
+| v2_long (auf `long`-Codes) | 0,97 / 0,96 (0,9 cm) | – | 0,99 / 0,91 (1,6 cm) |
+
+Erreicht (irgendwann näher als 1,5 cm), nie geübte Seite: mit geschriebenen Zellen 0,93 (v2_enc) und 0,91
+(v2_long); mit wahren Zellen 0,96.
+
+**Vergleich mit der Vorhersage.**
+- (1) Verfehlt: v2_enc mit dem Encoder 0,91 statt ≥ 0,93. Das ist derselbe Wert wie mit v1b.
+- (2) Verfehlt, knapp: v2_long mit `long` 0,91 statt ≥ 0,92 (+0,02 gegenüber v1b mit `long`).
+- (3) Getroffen: auf der geübten Seite 0,98 / 0,99.
+- (4) Verfehlt: Der Abstand zu den wahren Zellen beträgt 0,05 statt ≤ 0,03.
+- (5) Getroffen: Mit wahren Zellen kommen die v2-Tabellen auf 0,96, also nicht über v1b.
+
+Bilanz: 2 von 5. ProveNets Schätzung von etwa +0,01 war die bessere.
+
+**Schluss.**
+- (a) **Die Lücke liegt im Code, nicht in der Tabelle.** Mit vier Tabellen und drei Schreibern landet die nie geübte
+  Seite mit geschriebenen Zellen immer bei 0,89–0,91, mit wahren Zellen bei 0,96. Auch eine Tabelle, die nur
+  geschriebene Codes kennt, kommt nicht weiter. Eine Funktion Code → Schritt kann nicht unterscheiden, was der Code
+  nicht unterscheidet.
+- (b) **Wo es fehlt:** Mit geschriebenen Zellen ist der Abstand am Ende größer (1,6–1,7 cm gegen 0,9–1,0 cm). Die
+  Hand bleibt also oft knapp außerhalb von 1,5 cm stehen. Vermutlich meldet der Code „über dem Würfel“, obwohl die
+  Hand eine Zelle daneben steht.
+- (c) **Was helfen könnte:**
+  - mehr als eine Zelle im Code, etwa die vorige Zelle oder den letzten Schritt, damit das Programm zeitlich
+    mitteln kann;
+  - ein feineres Signal als die Zelle, als gemeinsamer Code in K2;
+  - oder der Planer selbst: D nach R6 erreicht 0,99 / 0,99, er arbeitet im Latent und nicht auf Zellen.
+- (d) **Für die Kopplung gilt:** Bei Capture-Go ist der Code eindeutig im Bild, und K1 löst alles. Am Arm ist er es
+  nicht, und dann verliert der Umweg über einen von Hand festgelegten, groben Code. Genau dafür ist K2 gedacht: Die
+  Codes werden gemeinsam gefunden und nicht vorgegeben.
+
+**Belege.** `results/robot_live_arm.jsonl` (4 Zeilen `ka_v2_enc` / `ka_v2_long`),
+`results/provenet/ka_v2_transitions.csv`, `ka_truth_table_v2_enc.csv`, `ka_truth_table_v2_long.csv`,
+`scripts/provenet_ka_v2.py`.
+
 ## Laufend / offen
 
-- **K-A v2: Tabellen auf den geschriebenen Zellen, live (gestartet 2026-12-02, vom Nutzer beauftragt):**
-  - **Synthese bei ProveNet:** aus `ka_v2_transitions.csv` je Schreiber eine Tabelle (ProveNet-Commit 52935f1),
-    ohne wahre Zellen. `ka_truth_table_v2_enc.csv` gehört zum R3b-Encoder, `ka_truth_table_v2_long.csv` zum
-    K1-Schreiber `long`.
-  - **Live in MuJoCo** mit der v1b-Tabelle als Vergleich, 100 + 100 Szenen wie bisher; je Tabelle `tablenet` mit
-    genau ihrem Schreiber und `table` mit wahren Zellen.
-  - **Vorher gesehen:**
-    - ProveNets Schätzung im eigenen Modell der Übergänge, v2 gegen v1b: H = 8 0,94 / 0,97 gegen 0,93 / 0,96, also
-      etwa +0,01.
-    - Die Zahl der Codes mit Würfel in (7, 7), auf denen sich v2 von v1b unterscheidet, habe ich mir angesehen.
-    - Live nichts.
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) v2_enc mit dem Encoder (`tablenet`) erreicht auf der nie geübten Seite ≥ 0,93 (v1b mit demselben Encoder
-    0,91).
-  - (2) v2_long mit dem Schreiber `long` erreicht auf der nie geübten Seite ≥ 0,92 (v1b mit `long` 0,89).
-  - (3) Auf der geübten Seite bleiben beide ≥ 0,96.
-  - (4) Mindestens eine der beiden liegt auf der nie geübten Seite höchstens 0,03 unter v1b mit wahren Zellen
-    (0,96).
-  - (5) Mit wahren Zellen (`table`) sind die v2-Tabellen auf der nie geübten Seite nicht besser als v1b (≤ 0,96).
-    Sie sind auf geschriebene Codes zugeschnitten.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
