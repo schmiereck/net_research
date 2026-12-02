@@ -7581,6 +7581,27 @@ Bilanz: 2 von 5. Die Richtung stimmt überall, die Schwellen lagen etwas zu hoch
 **Belege.** `results/cg_value_kb.jsonl` (2 Zeilen `tag` kb_v4), Worker-Job `20261202-133140-kb_v4`,
 `results/provenet/kb_*_v4*.csv`.
 
+## 2026-12-02 — K-B v4 Nachprüfung: ProveNets Kernel stimmt auch auf allen Stellungen von v4
+
+**Frage.** Liefert ProveNets Kernel auf den Brettern, Tripeln und gewichteten Stellungen von K-B v4 dieselben
+Ausgaben wie unsere Rechnung?
+
+**Gemacht.** ProveNet hat die drei Exporte von v4 gerechnet (ProveNet-Commit e7ca0d9). Die Rückgaben liegen in
+`results/provenet/kb_*_v4_provenet.csv`. Wir haben sie mit unseren `_expected`-Dateien verglichen, nur die Daten.
+
+**Ergebnis.**
+- 11 453 / 11 453 Bretter: 0 Abweichungen.
+- 4068 / 4068 Tripel: 0 Abweichungen.
+- 4177 / 4177 gewichtete Stellungen: größte Abweichung 1,0e-9, also Rundung.
+
+**Vergleich mit der Vorhersage.** Keine eigene Vorhersage.
+
+**Schluss.** Die Partien von K-B v4 gelten auch für das bewiesene Modul. Das gilt nun für alle fünf K-B-Stufen
+(v0 bis v4).
+
+**Belege.** `results/provenet/kb_queries_v4_provenet.csv`, `kb_uncertain_v4_provenet.csv`,
+`kb_prob_v4_provenet.csv`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
