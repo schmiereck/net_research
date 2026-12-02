@@ -2039,5 +2039,62 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
     Alle billigen Wege über den festen Zellcode sind ausgeschöpft (0,89–0,91 gegen 0,96 mit wahren Zellen).
     Vorhersage 3 von 3. Nächstes: K2.
 
+### K2 am Arm: gemeinsam gefundene Codes (Plan, 2026-12-02)
+
+**Warum jetzt.** K-A v1–v3 und K1 am Arm zeigen dasselbe Bild. Die von Hand festgelegte Hand-Zelle im 16×16-Bild
+steht nicht eindeutig im Bild. Damit landen alle Wege über diesen Code bei 0,89–0,91 auf der nie geübten Seite:
+- ein besserer Schreiber;
+- eine Tabelle auf den geschriebenen Codes;
+- ein Zeitkontext.
+
+Mit wahren Zellen sind es 0,96. Unser Planer D (R6) erreicht im Latent 0,99 / 0,99, ganz ohne Zellen. Der Code muss
+also tragen, was das Programm braucht, nicht was wir vorgeben.
+
+**Nutzer (2026-12-02):** Die 16×16-Fovea war nur der gemeinsame Nenner der Leiter. Die Kopplung ist eigenständig zu
+betrachten und darf sie verlassen. Der Roboter-Export kann schon eine n-fach dichtere Fovea über dasselbe
+Blickfeld liefern (`export_netresearch.py fine_sample`, 32×32 oder 48×48).
+
+**Aufbau.**
+- **Port:** 16 Bit wie bisher, damit ProveNets Werkzeug (Tabelle über 65 536 Codes, Beweise, C99) bleibt. Die Bits
+  haben aber keine vorgegebene Bedeutung mehr.
+- **Unsere Seite:**
+  - Encoder E (layer_s, zunächst auf der 16×16-Fovea, Stufe K2b dichter) mit einem diskreten Engpass: 16
+    Bernoulli-Bits, Straight-Through.
+  - Mit festgehaltenem Programm T ist die erwartete Übereinstimmung Σ_c p(c | x) · [T(c) = Ziel] exakt
+    berechenbar, als Einsum über 16 binäre Achsen und 65 536 Einträge je Bild. Sie ist differenzierbar in E.
+- **Ziel:**
+  - Die Aktion des Planers D (aus R6, eigene Erfahrung, keine Expertenetiketten).
+  - Daten: Bilder der R6-Tage plus reachseq. D läuft auf jedem Bild als Lehrer.
+- **ProveNets Seite:** Aus den Tupeln (code, D-Aktion, next_code, near_next) synthetisiert ProveNet per CEGIS ein
+  bewiesenes Programm T: code → action. Zu beweisen wären etwa Totalität, gültiger Aktionsbereich und 0xFFFF → fester
+  Schritt. Geometrische Eigenschaften wie die strikte Annäherung entfallen, weil die Bits keine Geometrie mehr haben.
+
+**Ablauf (abwechselnd, je Runde ein Austausch über CSV):**
+- **K2.0 (wir):** E und eine eigene, gelernte Tabelle gemeinsam auf D trainieren. Daraus entsteht ein erster freier
+  Code. Wir exportieren die Tupel.
+- **K2.1 (ProveNet):** T_1 auf diesen Codes synthetisieren.
+- **K2.2 (wir):** E mit festgehaltenem T_1 nachtrainieren (erwartete Übereinstimmung mit D), dann neu exportieren.
+- **Weiter:** K2.1 / K2.2 zwei- bis dreimal wiederholen.
+- **Live nach jeder Runde:** neuer Server-Op `arm_code` (E schreibt den 16-Bit-Code), neuer Spieler `tablecode` im
+  Roboter-Client (Code vom Server → T).
+
+**Messgrößen:**
+- Live: Erfolg geübt / nie geübt.
+- Offline: Übereinstimmung T(E(x)) mit D.
+- Wie viele verschiedene Codes tatsächlich genutzt werden.
+
+Vergleich: D 0,99 / 0,99, v1b mit wahren Zellen 0,97 / 0,96, mit geschriebenen Zellen 0,98 / 0,91.
+
+**Offene Fragen an ProveNet:**
+1. Welche Programmklasse eignet sich für Codes ohne Geometrie: Entscheidungsbaum, BDD über 16 Bit, Ring1D mit
+   gelernter Bit-Zuordnung?
+2. Welche Eigenschaften sind dann noch beweisbar und sinnvoll?
+3. Wie viele Runden sind für ProveNet machbar?
+
+**Risiko:** Ein freier Code von 16 Bit kann D bis auf seinen eigenen Fehler nachbilden. Das bewiesene Programm wäre
+dann nur ein Nachschlagewerk. Interessant wird es, wenn T klein bleibt, etwa ein Programm von wenigen hundert Byte, und
+die Übereinstimmung trotzdem hoch. Deshalb messen wir auch die Größe von T und vergleichen eine Fassung mit
+weniger Bits (8 Bit).
+
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.
