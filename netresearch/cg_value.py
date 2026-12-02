@@ -54,6 +54,11 @@ discrete port (me, op) -> (legal, cap, reply_cap[25]) (SPEC results/provenet/SPE
                 against the enumeration); reply_cap_any[a] = union over the completions in which a is legal and does
                 not capture of the opponent's capturing answers (groups of or through uncertain points included).
                 Q(a) = 1 if a in cap_certain, -1 if reply_cap_any[a], else the mean of V(P(h, a, b)) as before
+    look_kbprob K-B v3 (2026-12-02): as look_kbpess, but the completions sigma of U' are WEIGHTED by the reader:
+                p(sigma) = prod_q softmax(S_q / T)[sigma_q] (T fitted on the validation positions by likelihood),
+                renormalized over U'. Per move a: P_cap = p(a captures), P_rep = p(a legal, no capture, the
+                opponent can capture), P_ill = p(a illegal); Q(a) = P_cap - P_rep - P_ill + (1 - P_cap - P_rep -
+                P_ill) * mean V(P(h, a, b)). Ties thus resolve by V too
 The oracle here is computed with our rules exactly as in scripts/provenet_batch.py; every board it is asked about is
 kept (row field kb_queries, unique (me, op)) so that ProveNet can check its kernel bit-exact on exactly these boards:
 if it agrees everywhere, the games with the kernel would have been the same.
@@ -320,11 +325,59 @@ def kb_pess(me, op, unc, moves):
     return capc, rep
 
 
-def board_scores(X, W):
-    """Reader scores [n, 25, 3] -> (read board [n, 25], margin best - second [n, 25])."""
+def board_scores(X, W, scores=False):
+    """Reader scores [n, 25, 3] -> (read board [n, 25], margin best - second [n, 25][, scores])."""
     S = (X @ W).reshape(len(X), NP, 3)
     top = np.sort(S, -1)
-    return S.argmax(-1), top[..., 2] - top[..., 1]
+    return (S.argmax(-1), top[..., 2] - top[..., 1]) + ((S,) if scores else ())
+
+
+def softmax_t(S, T):
+    e = np.exp((S - S.max(-1, keepdims=True)) / T)
+    return e / e.sum(-1, keepdims=True)
+
+
+def calibrate_temp(Zv, bv, W):
+    """Temperature T of softmax(S / T) over the reader scores, by log-likelihood on the validation positions."""
+    _, _, S = board_scores(np.c_[Zv, np.ones(len(Zv))], W, scores=True)
+    def nll(T):
+        p = softmax_t(S, T)
+        return float(-np.log(np.take_along_axis(p, bv[..., None], -1) + 1e-12).mean())
+    grid = [0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.3, 0.5, 1.0]
+    T = min(grid, key=nll)
+    return T, {"T": T, "nll": round(nll(T), 5)}
+
+
+def kb_prob(me, op, unc, moves, probs):
+    """K-B v3 port: per move in `moves` the weighted probabilities (P_cap, P_rep, P_ill)[25] over all 3^|unc|
+    completions; probs[q] = (p_empty, p_me, p_op) of the uncertain point q (renormalized product weights)."""
+    from itertools import product
+    us = [q for q in range(NP) if (unc >> q) & 1]
+    m0, o0 = me & ~unc, op & ~unc
+    cand = [a for a in range(NP) if (moves >> a) & 1]
+    pc, pr, pi = [0.0] * NP, [0.0] * NP, [0.0] * NP
+    tot = 0.0
+    for vals in product((0, 1, 2), repeat=len(us)):
+        m, o, w = m0, o0, 1.0
+        for q, v in zip(us, vals):
+            w *= probs[q][v]
+            if v == 1:
+                m |= 1 << q
+            elif v == 2:
+                o |= 1 << q
+        if w == 0.0:
+            continue
+        tot += w
+        for a in cand:
+            r = play(m, o, a)
+            if r is None:
+                pi[a] += w
+            elif r[2]:
+                pc[a] += w
+            elif atari_points(r[1], r[0]):
+                pr[a] += w
+    tot = tot or 1.0
+    return [x / tot for x in pc], [x / tot for x in pr], [x / tot for x in pi]
 
 
 def calibrate_uncertain(Zv, bv, W):
@@ -350,7 +403,8 @@ def fit_board_reader(Z, boards, Zv, bv):
 
 
 @torch.no_grad()
-def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=None, ulog=None, plog=None):
+def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=None, ulog=None, plog=None,
+               temp=None):
     """Mean return, win / loss rate of a player against the opponent of cls."""
     rng = np.random.default_rng(seed)
     illegal = misread = turns = 0
@@ -375,19 +429,19 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=
                 p = best_move(g.me, g.op, EXPERT_DEPTH)
             elif kind == "wake":
                 p = lg[int(logits[0, [cl.CaptureGoNum.actions[q] for q in lg]].argmax())]
-            elif kind in ("look_kb", "look_kbnet", "look_kbsafe", "look_kbpess"):
+            elif kind in ("look_kb", "look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob"):
                 turns += 1
                 if kind == "look_kb":
                     me, op = g.me, g.op
                 else:
-                    bd, mg = board_scores(np.c_[z.numpy(), np.ones(1)], reader)
-                    bd, mg = bd[0], mg[0]
+                    bd, mg, sc = board_scores(np.c_[z.numpy(), np.ones(1)], reader, scores=True)
+                    bd, mg, sc = bd[0], mg[0], sc[0]
                     me = sum(1 << q for q in range(NP) if bd[q] == 1)
                     op = sum(1 << q for q in range(NP) if bd[q] == 2)
                     misread += (me, op) != (g.me, g.op)
                 lmask, cmask, rep = kb_oracle(me, op, log)
                 cand = [q for q in range(NP) if (lmask >> q) & 1] or lg
-                if kind in ("look_kbsafe", "look_kbpess"):
+                if kind in ("look_kbsafe", "look_kbpess", "look_kbprob"):
                     unc = sum(1 << q for q in range(NP) if mg[q] < tau)
                     tb = np.array([1 if (g.me >> q) & 1 else 2 if (g.op >> q) & 1 else 0 for q in range(NP)])
                     wr = bd != tb
@@ -401,15 +455,32 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=
                     safe = [q for q in cand if not (unc >> q) & 1 and (lp >> q) & 1 and (lo >> q) & 1]
                     no_safe += not safe
                     cand = safe or cand
-                    if kind == "look_kbpess":
+                    if kind in ("look_kbpess", "look_kbprob"):
                         u6 = sorted((q for q in range(NP) if (unc >> q) & 1), key=lambda q: mg[q])[:PESS_K]
                         u6 = sum(1 << q for q in u6)
                         mv = sum(1 << q for q in cand)
-                        cmask, rep = kb_pess(me, op, u6, mv)
-                        if plog is not None:
-                            plog.add((int(me), int(op), int(u6), int(mv)))
+                        if kind == "look_kbpess":
+                            cmask, rep = kb_pess(me, op, u6, mv)
+                            if plog is not None:
+                                plog.add((int(me), int(op), int(u6), int(mv)))
+                        else:
+                            pr_ = softmax_t(sc, temp)
+                            probs = {q: tuple(float(x) for x in pr_[q]) for q in range(NP) if (u6 >> q) & 1}
+                            pcap, prep, pill = kb_prob(me, op, u6, mv, probs)
+                            if plog is not None:
+                                plog.add((int(me), int(op), int(u6), int(mv),
+                                          tuple(tuple(round(x, 6) for x in probs[q]) for q in sorted(probs))))
                 q_ = []
                 for a in cand:
+                    if kind == "look_kbprob":
+                        rest = max(0.0, 1.0 - pcap[a] - prep[a] - pill[a])
+                        vb = 0.0
+                        bs = [b for b in range(NP) if not ((me | op | (1 << a)) >> b) & 1]
+                        if bs and rest > 0:
+                            zb = z.expand(len(bs), -1)
+                            vb = float(Mo.v(P(zb, torch.full((len(bs),), a), torch.tensor(bs))).mean())
+                        q_.append(pcap[a] - prep[a] - pill[a] + rest * vb)
+                        continue
                     if (cmask >> a) & 1:
                         q_.append(1.0)
                     elif rep[a]:
@@ -476,9 +547,9 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=
     rets = np.array(rets)
     out = {"ret": round(float(rets.mean()), 4), "win": round(float((rets > 0).mean()), 4),
            "loss": round(float((rets < 0).mean()), 4), "n": n}
-    if kind in ("look_kbnet", "look_kbsafe", "look_kbpess"):
+    if kind in ("look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob"):
         out.update({"illegal": illegal, "misread_turns": round(misread / max(turns, 1), 4), "turns": turns})
-    if kind in ("look_kbsafe", "look_kbpess"):
+    if kind in ("look_kbsafe", "look_kbpess", "look_kbprob"):
         out.update({"unc_per_turn": round(unc_pts / max(turns, 1), 3), "wrong_per_turn": round(wrong_pts / max(turns, 1), 3),
                     "cover": round(wrong_flag / max(wrong_pts, 1), 4), "no_safe": no_safe})
     return out
@@ -528,21 +599,25 @@ def job(a):
             res["value_" + t] = check_value(Mo, P, D[t], H[t], mu, sd)
             res["tactics_" + t] = check_tactics(Mo, D[t], H[t], mu, sd)
         pl = players if tv == tactics[0] else [k for k in players if k not in ("random", "wake", "expert")]
-        reader, log, tau, ulog, plog = None, set(), None, set(), set()
-        if {"look_kbnet", "look_kbsafe", "look_kbpess"} & set(pl):
+        reader, log, tau, ulog, plog, prlog, temp = None, set(), None, set(), set(), set(), None
+        if {"look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob"} & set(pl):
             bt = np.stack([l["board"] for g in D["train"][:n_tr] for l in g["lab"]])
             bv = np.stack([l["board"] for g in D["train"][n_tr:] for l in g["lab"]])
             reader, res["board_reader"] = fit_board_reader(Z.numpy(), bt, vset[0].numpy(), bv)
             tau, res["uncertain"] = calibrate_uncertain(vset[0].numpy(), bv, reader)
+            temp, res["reader_temp"] = calibrate_temp(vset[0].numpy(), bv, reader)
         for t, cls in (("rand", CaptureGoNumRand), ("mid", CaptureGoNum)):
             res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed, reader, log, tau,
-                                          ulog if k == "look_kbsafe" else None, plog) for k in pl}
+                                          ulog if k == "look_kbsafe" else None,
+                                          prlog if k == "look_kbprob" else plog, temp) for k in pl}
         if log:
             res["kb_queries"] = sorted(log)
         if ulog:
             res["kb_uncertain"] = sorted(ulog)
         if plog:
             res["kb_pess"] = sorted(plog)
+        if prlog:
+            res["kb_prob"] = sorted(prlog)
         rows.append(res)
     return rows
 

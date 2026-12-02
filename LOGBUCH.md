@@ -7404,5 +7404,24 @@ große Masken?
 
 ## Laufend / offen
 
+- **K-B v3: gewichtete Belegungen (Worker-Job `kb_v3`, gestartet 2026-12-02, vom Nutzer beauftragt):** Aufbau wie
+  K-B v2. Neuer Spieler `look_kbprob`:
+  - **Zugauswahl:** dieselben sicheren Züge wie `look_kbsafe`, dieselben 6 unsichersten Punkte U'.
+  - **Gewichtung:** Jede Belegung von U' wird mit der Wahrscheinlichkeit gewichtet, die der Leser ihr gibt:
+    Softmax der Klassenwerte mit Temperatur T, T per Likelihood auf den Validierungsstellungen.
+  - **Je Zug a:** P_cap (a fängt), P_rep (a legal, fängt nicht, der Gegner kann fangen), P_ill (a illegal).
+  - **Bewertung:** Q = P_cap − P_rep − P_ill + Rest · mittleres V. Gleichstände entscheidet damit V.
+  - **Prüfung:** Die Aufzählung ist konsistent mit v2. P_cap = 1 genau bei `cap_certain`, P_rep > 0 genau bei
+    `reply_cap_any`, 5275 Züge geprüft.
+  - **Vorher gesehen:** nur der Rauchtest (600 Partien, schwacher Leser, 20 Spiele, T = 0,08). `look_kbprob` lag
+    gegen den Zufallsgegner bei 0,50 gegen 0,30 für `look_kbsafe`, gegen den Tiefe-1-Gegner bei −0,60 gegen −0,50.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) Gegen den Zufallsgegner liegt `look_kbprob` im Mittel beider Seeds ≥ 0,82, also mindestens 0,03 über
+    `look_kbsafe` (0,79).
+  - (2) Gegen den Tiefe-1-Gegner liegt `look_kbprob` im Mittel ≥ −0,48, also mindestens 0,05 über `look_kbsafe`
+    (−0,53).
+  - (3) `look_kbprob` bleibt unter dem wahren Brett (`look_kb`: 0,88 und −0,36), gegen beide Gegner.
+  - (4) Abgelehnte Züge je Seed ≤ 5 gegen den Zufallsgegner und ≤ 20 gegen den Tiefe-1-Gegner.
+  - (5) `look_kbsafe` wiederholt v1 exakt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
