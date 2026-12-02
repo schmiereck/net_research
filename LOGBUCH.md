@@ -7294,28 +7294,90 @@ getestet; von uns ist das nicht geprüft.
 
 **Belege.** `results/provenet/kb_queries_v1_provenet.csv`, `kb_uncertain_v1_provenet.csv`.
 
+## 2026-12-02 — K-B v2: pessimistische Taktik über die unsicheren Punkte schadet stark (Zufallsgegner 0,35 statt 0,79): bei jeder Belegung vorsichtig zu sein, macht im Schnitt die Hälfte der Züge zu Verlustzügen
+
+**Frage.** In K-B v1 blieb nach dem Leser mit Unsicherheit die Bewertung als Engpass: Falsch gelesene Punkte
+verfälschen `cap` und `reply_cap`. Hilft es, die Taktik über die unsicheren Punkte pessimistisch zu rechnen? Ein Fang
+zählt dann nur, wenn er bei jeder Belegung gelingt. Eine Gefahr zählt, wenn der Gegner bei irgendeiner Belegung
+fangen kann.
+
+**Gemacht.** `netresearch/cg_value.py`, Spieler `look_kbpess`, `kb_pess`:
+- **Semantik:** mit ProveNet abgestimmt (Gruppen aus oder über unsichere Punkte zählen mit; Belegungen, in denen
+  a illegal ist oder selbst fängt, entfallen).
+- **Vorab-Prüfung:** Unsere Aufzählung und ProveNets Kernel stimmen bit-genau mit der Brute-Force-Referenz
+  überein (1370 Tripel, |U| ≤ 3). Eine erste, aus ProveNets Beschreibung übertragene Formel für die Antworten
+  wich ab; ProveNet hat daraufhin seinen Kernel korrigiert.
+- **Lauf:** Worker-Job `20261202-105946-kb_v2` (18 min).
+- **Export für ProveNet:** `results/provenet/kb_pess_v2_expected.csv` (3556 Zeilen me, op, uncertain = U',
+  moves, `cap_certain`, `reply_cap_any_0..24`) und `kb_queries_v2.csv` mit `kb_queries_v2_expected.csv`
+  (14 192 Bretter).
+
+> - **K-B v2: vorsichtige Taktik über die unsicheren Punkte (Worker-Job `kb_v2`, gestartet 2026-12-02, vom Nutzer
+>   freigegeben in der Variante „6 unsicherste Punkte“):** Aufbau wie K-B v1. Neuer Spieler `look_kbpess`:
+>   - **Zugauswahl:** dieselben sicheren Züge wie `look_kbsafe`.
+>   - **Taktik:** Sie ist pessimistisch über die 6 unsichersten Punkte U' der Maske und exakt über alle 3^|U'|
+>     Belegungen. Die übrigen unsicheren Punkte gelten als richtig gelesen.
+>   - **`cap_certain`:** Züge, die bei jeder Belegung fangen.
+>   - **`reply_cap_any[a]`:** Fangantworten des Gegners bei irgendeiner Belegung, in der a legal ist und nicht fängt.
+>   - **Prüfung:** Unsere Aufzählung stimmt mit der Brute-Force-Referenz (1370 Tripel) überein, ProveNets Kernel
+>     ebenfalls.
+>   - **Vorher gesehen:** Rauchtest mit 600 Partien, schwachem Leser und 20 Spielen. `look_kbpess` lag dort unter
+>     `look_kbsafe` (Zufall 0,00 gegen 0,30, Tiefe-1 −0,70 gegen −0,50). Viele Züge bekommen pessimistisch −1, und
+>     bei Gleichstand wählt der Spieler wie bisher den ersten Zug.
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) Abgelehnte Züge bleiben auf dem Niveau von v1, je Seed ≤ 5 gegen den Zufallsgegner und ≤ 20 gegen den
+>     Tiefe-1-Gegner.
+>   - (2) Gegen den Zufallsgegner liegt `look_kbpess` im Mittel beider Seeds nicht über `look_kbsafe` (± 0,05 oder
+>     darunter). Die Vorsicht kostet dort mehr, als sie nützt.
+>   - (3) Gegen den Tiefe-1-Gegner liegt `look_kbpess` im Mittel mindestens 0,05 über `look_kbsafe`.
+>   - (4) Gegen den Tiefe-1-Gegner schließt `look_kbpess` höchstens die Hälfte der Lücke zum wahren Brett
+>     (`look_kb` −0,36, `look_kbsafe` −0,53), bleibt also ≤ −0,445.
+>   - (5) `look_kbsafe` wiederholt v1 exakt.
+
+**Ergebnis.** Ertrag je 300 Partien, Seed 0 / Seed 1 (abgelehnte Züge):
+
+| Spieler | Zufallsgegner | Tiefe-1-Gegner |
+|---|---|---|
+| `look_kbsafe` (v1) | 0,84 / 0,75 (4 / 4) | −0,42 / −0,63 (12 / 16) |
+| `look_kbpess` | 0,35 / 0,35 (1 / 0) | −0,70 / −0,78 (2 / 4) |
+| zum Vergleich `look_kb` (wahres Brett, v1) | 0,91 / 0,85 | −0,26 / −0,46 |
+
+Gegen den Zufallsgegner ergeben beide Seeds zufällig dasselbe Ergebnis, 202 Siege von 300.
+
+**Diagnose** (danach, auf den 3556 geloggten Stellungen von `look_kbpess`, ohne Gewichtung nach Häufigkeit):
+- Pessimistisch gilt im Mittel 55 % der erlaubten Züge eine Gefahr, mit der Taktik des gelesenen Bretts 17 %.
+- In 36 % der Stellungen sind alle Züge −1, mit dem gelesenen Brett in 6 %.
+- Dann entscheidet der Gleichstand: Der Spieler nimmt den ersten Zug, also einen beliebigen.
+
+**Vergleich mit der Vorhersage.**
+- (1) Getroffen: 1 / 0 und 2 / 4 abgelehnte Züge.
+- (2) Getroffen, aber nur, weil „darunter“ offen gelassen war: 0,35 gegen 0,79. Den Absturz habe ich nicht
+  vorhergesehen.
+- (3) Verfehlt: Gegen den Tiefe-1-Gegner kommt −0,74 statt mindestens −0,48 heraus.
+- (4) Getroffen, aber ebenfalls nur durch den Absturz (−0,74 ≤ −0,445).
+- (5) Getroffen: `look_kbsafe` wiederholt v1 exakt.
+
+Bilanz: 4 von 5. Inhaltlich lag ich falsch: Ich hatte gegen den Tiefe-1-Gegner einen kleinen Gewinn erwartet und
+bekam einen deutlichen Verlust. (2) und (4) treffen nur wegen ihrer offenen Formulierung.
+
+**Schluss.**
+- (a) **Volle Vorsicht ist zu viel.** Schon bei 3–4 unsicheren Punkten gibt es fast immer eine Belegung, bei der
+  der Gegner etwas fangen kann. Meist ist es eine Belegung, die der Leser für sehr unwahrscheinlich hält. Die
+  Bewertung verliert dadurch ihre Unterscheidungskraft.
+- (b) **Die Unsicherheit braucht Wahrscheinlichkeiten, nicht nur eine Maske.** Der Leser hat Klassenwerte je
+  Punkt. Eine Gefahr sollte nach der Wahrscheinlichkeit der Belegungen gewichtet werden, mit der man sie erreicht,
+  statt „irgendeine Belegung“ zu zählen. Eine einfache Stufe davor wäre, nur die zweitbeste Klasse je Punkt
+  zuzulassen.
+- (c) **Der Gleichstand bei −1** sollte nach V entschieden werden und nicht nach dem ersten Zug. Das gilt für alle
+  Orakel-Spieler; bei v1 betraf es nur 6 % der Stellungen.
+- (d) **Für die Kopplung** bleibt das bewiesene Modul brauchbar, als Rechenwerk für alle Belegungen. Wie man die
+  Belegungen gewichtet, muss unser Teil beitragen.
+
+**Belege.** `results/cg_value_kb.jsonl` (2 Zeilen `tag` kb_v2), Worker-Job `20261202-105946-kb_v2`,
+`results/provenet/kb_pess_v2_expected.csv`, `kb_queries_v2*.csv`, `kb_v2_reference_small*.csv`,
+`scripts/provenet_kb_export.py`.
+
 ## Laufend / offen
 
-- **K-B v2: vorsichtige Taktik über die unsicheren Punkte (Worker-Job `kb_v2`, gestartet 2026-12-02, vom Nutzer
-  freigegeben in der Variante „6 unsicherste Punkte“):** Aufbau wie K-B v1. Neuer Spieler `look_kbpess`:
-  - **Zugauswahl:** dieselben sicheren Züge wie `look_kbsafe`.
-  - **Taktik:** Sie ist pessimistisch über die 6 unsichersten Punkte U' der Maske und exakt über alle 3^|U'|
-    Belegungen. Die übrigen unsicheren Punkte gelten als richtig gelesen.
-  - **`cap_certain`:** Züge, die bei jeder Belegung fangen.
-  - **`reply_cap_any[a]`:** Fangantworten des Gegners bei irgendeiner Belegung, in der a legal ist und nicht fängt.
-  - **Prüfung:** Unsere Aufzählung stimmt mit der Brute-Force-Referenz (1370 Tripel) überein, ProveNets Kernel
-    ebenfalls.
-  - **Vorher gesehen:** Rauchtest mit 600 Partien, schwachem Leser und 20 Spielen. `look_kbpess` lag dort unter
-    `look_kbsafe` (Zufall 0,00 gegen 0,30, Tiefe-1 −0,70 gegen −0,50). Viele Züge bekommen pessimistisch −1, und
-    bei Gleichstand wählt der Spieler wie bisher den ersten Zug.
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) Abgelehnte Züge bleiben auf dem Niveau von v1, je Seed ≤ 5 gegen den Zufallsgegner und ≤ 20 gegen den
-    Tiefe-1-Gegner.
-  - (2) Gegen den Zufallsgegner liegt `look_kbpess` im Mittel beider Seeds nicht über `look_kbsafe` (± 0,05 oder
-    darunter). Die Vorsicht kostet dort mehr, als sie nützt.
-  - (3) Gegen den Tiefe-1-Gegner liegt `look_kbpess` im Mittel mindestens 0,05 über `look_kbsafe`.
-  - (4) Gegen den Tiefe-1-Gegner schließt `look_kbpess` höchstens die Hälfte der Lücke zum wahren Brett
-    (`look_kb` −0,36, `look_kbsafe` −0,53), bleibt also ≤ −0,445.
-  - (5) `look_kbsafe` wiederholt v1 exakt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

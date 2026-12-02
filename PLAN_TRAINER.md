@@ -2002,7 +2002,12 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
   - **K-B v1 erledigt (2026-12-02, LOGBUCH):** Leser mit Unsicherheitsmaske (99 % der Fehllesungen markiert), nur
     sichere Züge. Ablehnungen fallen auf ein Zehntel (Tiefe-1-Gegner 101 / 168 → 12 / 16), der Ertrag steigt kaum
     (Zufallsgegner 0,79 / 0,75, Tiefe-1 −0,42 / −0,63). Der Engpass ist jetzt die Bewertung auf dem falsch
-    gelesenen Brett. Vorhersage 2 von 6. Nächstes: Unsicherheit auch in `cap` / `reply_cap` (pessimistisch). Nächstes:
+    gelesenen Brett. Vorhersage 2 von 6. Nächstes: Unsicherheit auch in `cap` / `reply_cap` (pessimistisch).
+  - **K-B v2 erledigt (2026-12-02, LOGBUCH):** Taktik pessimistisch über die 6 unsichersten Punkte, exakt über alle
+    Belegungen (mit ProveNets Kernel bit-genau abgestimmt). Schadet stark: Zufallsgegner 0,35 statt 0,79, Tiefe-1
+    −0,74 statt −0,53. Pessimistisch gilt die Hälfte der Züge als Verlust, in 36 % der Stellungen alle.
+    Vorhersage 4 von 5 (inhaltlich daneben). Nächstes: Belegungen nach den Wahrscheinlichkeiten des Lesers
+    gewichten; Gleichstand nach V. Nächstes:
     Leser mit Unsicherheit, dann K1 (unser Netz lernt die Codes zu schreiben).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das

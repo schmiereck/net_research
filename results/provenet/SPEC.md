@@ -114,6 +114,19 @@ gefragt wurde, mit unseren Ausgaben im Schema von v0. `kb_uncertain_v1_expected.
 
 Bitte wie in v0 bit-genau mit eurem Kernel prüfen.
 
+## K-B v2: pessimistische Taktik (2026-12-02)
+
+`kb_pess_v2_expected.csv`: 3556 Zeilen des Spielers `look_kbpess`. Spalten:
+- `me`, `op`;
+- `uncertain`: die 6 unsichersten Punkte U';
+- `moves`: die erlaubten sicheren Züge;
+- `cap_certain`: Züge aus `moves`, die bei jeder der 3^|U'| Belegungen fangen;
+- `reply_cap_any_a`: für a in `moves & ~cap_certain` die Vereinigung der gegnerischen Fangantworten über alle
+  Belegungen, in denen a legal ist und nicht fängt; sonst 0.
+
+Dazu `kb_queries_v2.csv` / `_expected.csv` (14 192 Bretter, Schema v0). Referenz für kleine |U|:
+`kb_v2_reference_small.csv`.
+
 ## Später: gemeinsamer Code-Bus
 
 v0 legt die Codes von Hand fest (Zelle, Brett). Ziel ist ein gemeinsamer diskreter Teil des Latents. Unser Netz
