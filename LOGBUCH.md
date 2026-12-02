@@ -7676,5 +7676,24 @@ hatte nach 6 Epochen erst 0,77 erreicht.
 
 ## Laufend / offen
 
+- **K1 am Arm: unser Netz schreibt die Hand-Zelle (Worker-Job `k1_arm`, dann live; gestartet 2026-12-02, vom
+  Nutzer beauftragt):**
+  - **Ausgangslage:** In K-A v0/v1 schrieb schon ein eigenes Netz die Zelle: der R3b-Encoder `robot_handcell`,
+    Ende zu Ende auf die Zelle trainiert, 6000 Updates. Er trifft aber nur zu 0,79 die exakte Spalte und zu 0,81
+    die Zeile.
+  - **Neue Schreiber** (`netresearch/arm_writer.py`, layer_s 100k wie der Encoder, je 50 000 Updates):
+    - `long`: nur die reachseq-Trainingsbilder.
+    - `r6`: dazu die R6-Tagesbilder (eigenes Handeln, beide Seiten).
+  - **Danach live in MuJoCo** mit der v1b-Tabelle, Spieler `tablenet`, 100 + 100 Szenen wie in v0/v1: einmal mit
+    jedem neuen Schreiber (`policy_server.py --cells-net`). Die Spieler `table` (wahre Zellen, 0,97 / 0,96) und der
+    alte Encoder (0,98 / 0,91) sind aus K-A v1 bekannt.
+  - **Vorher gesehen:** der alte Encoder auf den reachseq-Testbildern: exakte Zelle (Spalte und Zeile) 0,657,
+    geübt 0,649, nie geübt 0,665, ±1 Zelle 0,93. Dazu Rauchtests mit 50–200 Updates, ohne Aussage.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) Der Schreiber `r6` trifft auf den reachseq-Testbildern die exakte Zelle zu ≥ 0,80 (alter Encoder 0,657).
+  - (2) `r6` liegt dabei mindestens so hoch wie `long`.
+  - (3) Live mit dem besten Schreiber erreicht `tablenet` auf der nie geübten Seite ≥ 0,94 (alter Encoder 0,91,
+    wahre Zellen 0,96) und auf der geübten Seite ≥ 0,96.
+  - (4) Auf der nie geübten Seite liegt dieser Schreiber höchstens 0,02 unter den wahren Zellen.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

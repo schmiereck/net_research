@@ -339,9 +339,11 @@ class Planner:
     @torch.no_grad()
     def cells(self, frames):
         """ProveNet K-A (b): the hand's fovea cell as the frozen broad-perception net reads it (robot_handcell encoder,
-        logits 0-16 column, 17-33 row; 16 = out of view) -> int [n, 2] (col, row)."""
+        logits 0-16 column, 17-33 row; 16 = out of view) -> int [n, 2] (col, row). K1 at the arm: if cells_net is
+        set (a writer from scripts/arm_writer.py, same logit layout), it writes the cell instead."""
+        net = getattr(self, "cells_net", None) or self.net
         x = torch.from_numpy(frames.astype(np.float32) / 255.0)
-        lg, _ = self.net(x, self.net.init_state(len(x)) if self.net.stateful else ())
+        lg, _ = net(x, net.init_state(len(x)) if net.stateful else ())
         return np.stack([lg[:, :17].argmax(-1).numpy(), lg[:, 17:34].argmax(-1).numpy()], -1)
 
     @torch.no_grad()

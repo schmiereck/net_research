@@ -61,10 +61,16 @@ def send(conn, head, arrays=None):
         conn.send_bytes(np.ascontiguousarray(v).tobytes())
 
 
+CELLS_NET = None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=6071)
+    ap.add_argument("--cells-net", default=None, help="K1 at the arm: writer net for op arm_cells")
     a = ap.parse_args()
+    global CELLS_NET
+    CELLS_NET = a.cells_net
     torch.set_num_threads(2)
     model, task, state, eye, arm, arm_rng = None, None, None, None, None, None
     with Listener(("127.0.0.1", a.port), authkey=b"netresearch-live") as lst:
@@ -144,6 +150,9 @@ def main():
                 elif op == "load_arm":
                     from netresearch.arm_plan import Planner
                     arm = Planner(head["plan"])
+                    if CELLS_NET:                           # K1 at the arm: a writer net writes the hand cell
+                        from netresearch.train import load_checkpoint
+                        arm.cells_net = load_checkpoint("layer_s", "robot_handcell", 0, path=CELLS_NET).eval()
                     arm_rng = np.random.default_rng(int(head.get("seed", 0)))
                     send(conn, {"ok": True})
                 elif op == "arm_cells":                     # ProveNet K-A (b): hand cell read by the net
