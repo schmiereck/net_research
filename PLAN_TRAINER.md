@@ -2032,6 +2032,9 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
   - **K-A v2 erledigt (2026-12-02, LOGBUCH):** Auch auf den geschriebenen Codes synthetisiert, bleibt die nie geübte
     Seite live bei 0,91 (wahre Zellen 0,96). Die Lücke liegt im Code selbst, keine Funktion Code → Schritt schließt
     sie. Vorhersage 2 von 5. Nächstes: Code mit Zeitkontext (vorige Zelle, letzter Schritt) oder K2.
+  - **K-A v3 übergeben (2026-12-02, Nutzer: vor K2):** Code mit Zeitkontext. Die oberen 8 Bit tragen die vorige
+    geschriebene Hand-Zelle statt der konstanten Würfel-Zelle (`ka_v3_transitions.csv`; Spieler `tablenet_ctx` im
+    Roboter-Client). Danach K2.
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.

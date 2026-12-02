@@ -130,6 +130,30 @@ Vorgeschlagene Namen: `ka_truth_table_v2_enc.csv` und `ka_truth_table_v2_long.cs
 genau ihrem Schreiber (`policy_server.py --cells-net`). Vergleich: v1b mit wahren Zellen 0,97 / 0,96, mit dem
 jeweiligen Schreiber 0,98 / 0,91 bzw. 0,98 / 0,89.
 
+## K-A v3: Code mit Zeitkontext (2026-12-02)
+
+`ka_v3_transitions.csv` (128 000 Zeilen, `scripts/provenet_ka_v3.py`). Es sind dieselben R6-Schritte wie in v1/v2,
+mit einem neuen Code.
+
+K-A v2 hat gezeigt: Eine Funktion der geschriebenen Hand-Zelle allein bleibt auf der zurückgehaltenen Seite bei 0,91.
+Die Würfel-Zelle im Code ist immer (7, 7), weil der Blick auf dem Würfel ruht. Ihre 8 Bit tragen jetzt die
+**vorige** geschriebene Hand-Zelle:
+
+`code = col | row << 4 | prev_col << 8 | prev_row << 12`
+
+- Alle Zellen schreibt der R3b-Encoder, wie `code_enc` in v2.
+- `prev` ist die Zelle einen Schritt früher. Bei t = 0 oder wenn die Hand davor außer Sicht war, ist `prev` die
+  aktuelle Zelle.
+- `0xFFFF` bedeutet: Die Hand ist jetzt außer Sicht.
+- Die Spalten sind wie in v1: `seed`, `day`, `episode`, `t`, `side`, `code`, `action`, `next_code`, `near_next`,
+  `success_end`.
+- In 69 % der Zeilen unterscheidet sich die vorige von der aktuellen Zelle. Es kommen 6105 verschiedene Codes vor.
+
+**Bitte:** eine Tabelle `code,action` für alle 65 536 Codes aus allen Tagen, `ka_truth_table_v3.csv`. Das Programm
+darf die Bewegung (aktuelle minus vorige Zelle) nutzen, etwa um am Würfel nicht zu früh anzuhalten. Live misst
+unser Spieler `tablenet_ctx` (rdf_thalamus_sml), der den Code genauso bildet. Vergleich: v2_enc mit
+Encoder-Zellen 0,98 / 0,91, mit wahren Zellen 0,98 / 0,96.
+
 ## K-B v1: Leser mit Unsicherheit (2026-12-02)
 
 `kb_queries_v1.csv` / `kb_queries_v1_expected.csv`: alle 11 486 Bretter (me, op), die das Orakel im Lauf K-B v1
