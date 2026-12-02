@@ -7089,7 +7089,45 @@ Bilanz: 4 von 5.
 `misread_turns`), `results/provenet/kb_queries_v0.csv` (4688 Bretter), `kb_queries_v0_expected.csv`; Commits 91af92b,
 ac41591; ProveNet Commit a35efa5 (Testausgaben `exp31_kb_cg_test_predictions.csv`).
 
+## 2026-12-02 — K-B Nachprüfung: ProveNets Kernel stimmt auf allen 4688 im Spiel abgefragten Brettern bit-genau
+
+**Frage.** Hätte ProveNets bewiesener Kernel in den Partien von K-B v0 (Eintrag 2026-12-01) dieselben Ausgaben
+geliefert wie unser Orakel, das dort mit unseren Regeln rechnete?
+
+**Gemacht.** ProveNet hat die 4688 abgefragten Bretter (`results/provenet/kb_queries_v0.csv`) durch seinen
+Kernel gerechnet (ProveNet-Commit 852db30) und als `results/provenet/kb_queries_v0_provenet.csv` zurückgegeben.
+Wir haben sie Spalte für Spalte (`legal`, `cap`, `reply_cap_0..24`) mit `kb_queries_v0_expected.csv` verglichen.
+Ihren Code haben wir nicht ausgeführt, verglichen werden nur die Daten.
+
+**Ergebnis.** 4688 / 4688 Bretter, dieselben Schlüssel (me, op), 0 Abweichungen. Darunter sind auch die
+fehlgelesenen Bretter aus `look_kbnet`, die im Spiel nie vorkommen können.
+
+**Vergleich mit der Vorhersage.** Keine eigene Vorhersage. Die Prüfung war im Eintrag K-B v0 als offen vermerkt.
+
+**Schluss.** Alle Partien von K-B v0 wären mit ProveNets Kernel identisch verlaufen. Die Zahlen dort (0,88 auf dem
+wahren, 0,77 auf dem gelesenen Brett) gelten damit für das bewiesene Modul selbst.
+
+ProveNet schlägt für K1 eine dritte 25-Bit-Maske `uncertain` vor (Punkte, die unser Leser nicht sicher liest).
+`legal & ~uncertain` gäbe dann Züge, die nie abgelehnt werden. Das ist ein Kandidat für den nächsten Schritt
+(Leser mit Unsicherheit).
+
+**Belege.** `results/provenet/kb_queries_v0.csv`, `kb_queries_v0_expected.csv`, `kb_queries_v0_provenet.csv`.
+
 ## Laufend / offen
 
+- **K-A v1 (live in MuJoCo, gestartet 2026-12-02):** ProveNet hat aus unseren R6-Tagesdaten
+  (`ka_v1_transitions.csv`: nur eigene Aktionen und Erfolgsbit, kein Experte) zwei Tabellen synthetisiert: v1a nur
+  aus Tag 1, v1b aus allen Tagen. Je Tabelle laufen `table` (wahre Zellen) und `tablenet` (Hand-Zelle von unserem
+  Netz gelesen), 100 + 100 Szenen, dieselben Szenen wie in v0. Vorher gesehen:
+  - ProveNets eigene Schätzung im empirischen Modell (v1a 0,96 / 0,98, v1b 0,98 / 0,99; für v0 schätzten sie
+    0,94 / 0,92, live waren es 0,91 / 0,65);
+  - die Übereinstimmung mit v0 auf den Codes mit Würfel in (7, 7): 0,70 (v1a) und 0,75 (v1b).
+  Live ist nichts gesehen.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) v1b `table`: geübte Seite ≥ 0,85, zurückgehaltene ≥ 0,75.
+  - (2) v1b `table` zurückgehalten liegt mindestens 0,05 über v0 `table` (0,65).
+  - (3) v1a `table` zurückgehalten liegt unter v1b `table` zurückgehalten, weil Tag 1 links kaum Erfolge hat.
+  - (4) `tablenet` liegt bei beiden Tabellen je Seite höchstens 0,15 unter `table`.
+  - (5) Alle Tabellen-Spieler bleiben auf der zurückgehaltenen Seite ≤ 0,95, also unter D nach R6 (0,99).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
