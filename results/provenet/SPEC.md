@@ -62,6 +62,46 @@ Mit gelernten Modellen für C und E spielt sie 0,24–0,37, mit den exakten Rege
    erreichen. Danach bekommt es die Bretter, die unser Latent liest (Brett-Lesung 0,99–1,00 je Punkt). Die Frage
    ist dann, wie viel ein einzelner falsch gelesener Punkt kostet.
 
+## K-A v1: eigene Erfahrung statt Experte (2026-12-02)
+
+`ka_v1_transitions.csv` (128 000 Zeilen), erzeugt mit `scripts/provenet_ka_v1.py`. Inhalt sind die Tage aus R6 (Wiki
+„Arm-Planen“, Abschnitt R6). Unser System handelt dort selbst: der destillierte Spieler D plus 30 % zufällige
+Aktionen. Die Startlagen liegen auf beiden Seiten, je 2000 Szenen pro Tag, Tage 1–4, Seeds 0 und 1. Jede Zeile ist ein
+Schritt t → t+1.
+
+Es gibt **keine Expertenaktion und keinen metrischen Abstand**. Die Zeilen enthalten nur, was unser System selbst
+hatte: Zelle vorher und nachher, eigene Aktion und das Erfolgsereignis. Dasselbe Erfolgsereignis S benutzt unser
+Planer nachts.
+
+| Spalte | Bedeutung |
+|---|---|
+| `seed`, `day`, `episode`, `t` | Herkunft; `t` = 0..7, acht Schritte je Episode |
+| `side` | 0 = Hand startet rechts vom Würfel (geübte Seite), 1 = links (zurückgehaltene Seite) |
+| `code` | Zellcode vor dem Schritt, wie in v0 (`0xFFFF` = Hand außer Sicht, 4,7 %); Zellen aus dem Simulator |
+| `action` | die tatsächlich ausgeführte eigene Aktion 0..8 (Bedeutung wie in v0), auch die zufälligen |
+| `next_code` | Zellcode nach dem Schritt |
+| `near_next` | 1, wenn die Hand nach dem Schritt näher als 1,5 cm am Würfel ist (Erfolgsereignis) |
+| `success_end` | 1, wenn die Episode erfolgreich endet (`near_next` im letzten Schritt) |
+
+Erfolg am Ende der Episode, geübte / zurückgehaltene Seite, Mittel über beide Seeds (inklusive der 30 % Zufall):
+
+| Tag | geübt | zurückgehalten |
+|---|---|---|
+| 1 (vor der ersten Nacht) | 0,59 | 0,16 |
+| 2 | 0,61 | 0,58 |
+| 3 | 0,65 | 0,63 |
+| 4 | 0,63 | 0,64 |
+
+**Frage:** Kann ProveNet aus dieser Erfahrung allein ein Programm code → action synthetisieren, ohne
+Expertenetiketten? Der Weg ist offen, zum Beispiel ein Modell code × action → next_code, Erfolg als Ziel und ein
+bewiesener Plan darüber. Interessant sind zwei Varianten:
+- (a) nur Tag 1. Das ist die Erfahrung, bevor unser System die linke Seite beherrschte (Erfolg dort 0,16).
+- (b) alle Tage.
+
+Rückgabe wie in v0: eine Wahrheitstabelle `code,action` für alle 65 536 Codes. Wir messen sie live in MuJoCo mit
+wahren und mit gelesenen Zellen und vergleichen mit v0 (0,91 / 0,65 und 0,90 / 0,59) und mit unserem D nach den
+Nächten (0,99 / 0,99).
+
 ## Später: gemeinsamer Code-Bus
 
 v0 legt die Codes von Hand fest (Zelle, Brett). Ziel ist ein gemeinsamer diskreter Teil des Latents. Unser Netz

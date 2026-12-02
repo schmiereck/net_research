@@ -1986,6 +1986,9 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
     Codes). Live geübt / nie geübt: wahre Zellen 0,91 / 0,65, von unserem Netz gelesene Zellen 0,90 / 0,59.
     Die Wahrnehmung kostet fast nichts; links hält das Programm zu früh an. Vorhersage 2 von 4. Nächstes:
     Synthese aus der eigenen Erfahrung (R6-Tagesdaten, Erfolg statt Experte), dann K-B.
+  - **K-A v1 übergeben (2026-12-02):** `results/provenet/ka_v1_transitions.csv`, 128 000 Schritte aus den
+    R6-Tagen (code, eigene Aktion, next_code, Erfolgsbit; kein Experte, kein Abstand). ProveNet soll daraus eine
+    Tabelle synthetisieren, (a) nur aus Tag 1, (b) aus allen Tagen. Vor dem Live-Lauf kommt die Vorhersage ins LOGBUCH.
 - **K-B:** Ein bewiesenes Taktik-Orakel (legal, Fang, fangende Antworten) ersetzt C und E in unserer Vorausschau.
   - Mit wahren Brettern sollte es 0,89–0,94 erreichen (Regeln).
   - Danach mit den gelesenen Brettern, im Vergleich zu den gelernten Modellen (0,24–0,37).
