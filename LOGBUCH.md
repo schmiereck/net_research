@@ -7478,6 +7478,28 @@ Bilanz: 3 von 5. Die Richtung stimmt, die Gewinne sind aber kleiner als vorherge
 **Belege.** `results/cg_value_kb.jsonl` (2 Zeilen `tag` kb_v3), Worker-Job `20261202-121748-kb_v3`,
 `results/provenet/kb_prob_v3_expected.csv`, `kb_queries_v3*.csv`, `scripts/provenet_kb_export.py`.
 
+## 2026-12-02 — K-B v3 Nachprüfung: ProveNets Kernel rechnet auch die gewichtete Taktik bis auf Rundung gleich
+
+**Frage.** Liefert ProveNets Kernel für K-B v3 dieselben Wahrscheinlichkeiten P_cap, P_rep und P_ill wie unsere
+Aufzählung, und dieselben Ausgaben auf den abgefragten Brettern?
+
+**Gemacht.** ProveNet hat die Exporte von v3 gerechnet (ProveNet-Commit 05bf57e). Für die Wahrscheinlichkeiten
+nutzt es laut eigener Angabe gewichtetes Modellzählen über ein Entscheidungsdiagramm. Die Ergebnisse liegen in
+`results/provenet/kb_prob_v3_provenet.csv` und `kb_queries_v3_provenet.csv`. Wir haben sie mit unseren Dateien
+verglichen, nur die Daten.
+
+**Ergebnis.**
+- 4126 / 4126 Zeilen. Die größte Abweichung über alle 75 Wahrscheinlichkeiten je Zeile beträgt 1,0e-9; das ist die
+  Rundung in der 9. Nachkommastelle.
+- 10 848 / 10 848 Bretter: 0 Abweichungen.
+
+**Vergleich mit der Vorhersage.** Keine eigene Vorhersage.
+
+**Schluss.** Auch die gewichtete Taktik gilt für das bewiesene Modul. In allen vier K-B-Stufen hat der Kernel
+dieselben Ausgaben geliefert wie unsere Rechnung. Ob das Orakel hilft, hängt allein an unserer Wahrnehmung.
+
+**Belege.** `results/provenet/kb_prob_v3_provenet.csv`, `kb_queries_v3_provenet.csv`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
