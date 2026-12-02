@@ -471,4 +471,6 @@ Erfahrungen, die in die Pipeline gehören:
   schon Tag 1 allein gibt 0,94 / 0,91. K-B v1: Ein Leser, der unsichere Punkte meldet, beseitigt fast alle abgelehnten
   Züge, der Ertrag steigt aber kaum, weil falsch gelesene Punkte auch die Bewertung verfälschen. K-B v2: Die Taktik
   über die unsicheren Punkte pessimistisch zu rechnen (jede Belegung) schadet stark (0,35 statt 0,79); die
-  Unsicherheit braucht Wahrscheinlichkeiten, nicht nur eine Maske.
+  Unsicherheit braucht Wahrscheinlichkeiten, nicht nur eine Maske. K-B v3: Mit den Wahrscheinlichkeiten des Lesers
+  gewichtet, ist der Absturz weg, aber kaum Gewinn über v1; die Fehler des Lesers entstehen mit Zuversicht, der
+  Engpass ist die Wahrnehmung.

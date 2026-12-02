@@ -2007,7 +2007,11 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
     Belegungen (mit ProveNets Kernel bit-genau abgestimmt). Schadet stark: Zufallsgegner 0,35 statt 0,79, Tiefe-1
     −0,74 statt −0,53. Pessimistisch gilt die Hälfte der Züge als Verlust, in 36 % der Stellungen alle.
     Vorhersage 4 von 5 (inhaltlich daneben). Nächstes: Belegungen nach den Wahrscheinlichkeiten des Lesers
-    gewichten; Gleichstand nach V. Nächstes:
+    gewichten; Gleichstand nach V.
+  - **K-B v3 erledigt (2026-12-02, LOGBUCH):** Belegungen nach den kalibrierten Wahrscheinlichkeiten des Lesers
+    gewichtet: Der Absturz von v2 ist weg, gegenüber v1 kaum Gewinn (0,80 gegen 0,79; −0,50 gegen −0,53). Der Leser
+    legt auf unsichere Punkte im Median nur 1,3 % Gegenmasse; seine Fehler entstehen mit Zuversicht. Vorhersage
+    3 von 5. Engpass ist die Wahrnehmung: Leser auf Stellungen gegen den Tiefe-1-Gegner nachlernen, dann K1. Nächstes:
     Leser mit Unsicherheit, dann K1 (unser Netz lernt die Codes zu schreiben).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das

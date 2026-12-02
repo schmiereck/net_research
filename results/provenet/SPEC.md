@@ -127,6 +127,17 @@ Bitte wie in v0 bit-genau mit eurem Kernel prüfen.
 Dazu `kb_queries_v2.csv` / `_expected.csv` (14 192 Bretter, Schema v0). Referenz für kleine |U|:
 `kb_v2_reference_small.csv`.
 
+## K-B v3: gewichtete Belegungen (2026-12-02)
+
+`kb_prob_v3_expected.csv`: 4126 Zeilen des Spielers `look_kbprob`. Spalten:
+- `me`, `op`, `uncertain` (U', die 6 unsichersten Punkte), `moves`;
+- `probs`: je Punkt q aus U' die Wahrscheinlichkeiten des Lesers als `q:p_empty/p_me/p_op`. Das Gewicht einer
+  Belegung ist das Produkt, normiert über alle 3^|U'| Belegungen.
+- je Zug a: `p_cap_a` (a fängt), `p_rep_a` (a legal, fängt nicht, Gegner kann fangen), `p_ill_a` (a illegal);
+  0 für Züge außerhalb von `moves`. Die Werte haben 9 Nachkommastellen.
+
+Dazu `kb_queries_v3.csv` / `_expected.csv` (10 848 Bretter, Schema v0).
+
 ## Später: gemeinsamer Code-Bus
 
 v0 legt die Codes von Hand fest (Zelle, Brett). Ziel ist ein gemeinsamer diskreter Teil des Latents. Unser Netz

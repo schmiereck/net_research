@@ -7402,26 +7402,83 @@ große Masken?
 
 **Belege.** `results/provenet/kb_pess_v2_provenet.csv`, `kb_queries_v2_provenet.csv`.
 
+## 2026-12-02 — K-B v3: nach den Wahrscheinlichkeiten des Lesers gewichtete Belegungen heben den Absturz von v2 auf, bringen gegenüber v1 aber kaum etwas (Zufallsgegner 0,80 gegen 0,79, Tiefe-1 −0,50 gegen −0,53); der kalibrierte Leser legt auf die unsicheren Punkte im Median nur 1,3 % Gegenmasse
+
+**Frage.** K-B v2 zeigte: Zählt jede Belegung der unsicheren Punkte, wird die Bewertung wertlos. Hilft es, die
+Belegungen nach den Wahrscheinlichkeiten des Lesers zu gewichten?
+
+**Gemacht.** `netresearch/cg_value.py`, Spieler `look_kbprob`, `kb_prob`, `calibrate_temp`. Worker-Job
+`20261202-121748-kb_v3` (17 min).
+- Die Temperatur kommt aus den Validierungsstellungen: T = 0,06, NLL 0,0097 je Punkt.
+- Export für ProveNet: `results/provenet/kb_prob_v3_expected.csv`. Das sind 4126 Zeilen mit me, op, U', Zügen,
+  den Wahrscheinlichkeiten je Punkt und P_cap, P_rep, P_ill je Zug auf 9 Stellen. Dazu `kb_queries_v3.csv` mit
+  `_expected` (10 848 Bretter).
+
+> - **K-B v3: gewichtete Belegungen (Worker-Job `kb_v3`, gestartet 2026-12-02, vom Nutzer beauftragt):** Aufbau wie
+>   K-B v2. Neuer Spieler `look_kbprob`:
+>   - **Zugauswahl:** dieselben sicheren Züge wie `look_kbsafe`, dieselben 6 unsichersten Punkte U'.
+>   - **Gewichtung:** Jede Belegung von U' wird mit der Wahrscheinlichkeit gewichtet, die der Leser ihr gibt:
+>     Softmax der Klassenwerte mit Temperatur T, T per Likelihood auf den Validierungsstellungen.
+>   - **Je Zug a:** P_cap (a fängt), P_rep (a legal, fängt nicht, der Gegner kann fangen), P_ill (a illegal).
+>   - **Bewertung:** Q = P_cap − P_rep − P_ill + Rest · mittleres V. Gleichstände entscheidet damit V.
+>   - **Prüfung:** Die Aufzählung ist konsistent mit v2. P_cap = 1 genau bei `cap_certain`, P_rep > 0 genau bei
+>     `reply_cap_any`, 5275 Züge geprüft.
+>   - **Vorher gesehen:** nur der Rauchtest (600 Partien, schwacher Leser, 20 Spiele, T = 0,08). `look_kbprob` lag
+>     gegen den Zufallsgegner bei 0,50 gegen 0,30 für `look_kbsafe`, gegen den Tiefe-1-Gegner bei −0,60 gegen −0,50.
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) Gegen den Zufallsgegner liegt `look_kbprob` im Mittel beider Seeds ≥ 0,82, also mindestens 0,03 über
+>     `look_kbsafe` (0,79).
+>   - (2) Gegen den Tiefe-1-Gegner liegt `look_kbprob` im Mittel ≥ −0,48, also mindestens 0,05 über `look_kbsafe`
+>     (−0,53).
+>   - (3) `look_kbprob` bleibt unter dem wahren Brett (`look_kb`: 0,88 und −0,36), gegen beide Gegner.
+>   - (4) Abgelehnte Züge je Seed ≤ 5 gegen den Zufallsgegner und ≤ 20 gegen den Tiefe-1-Gegner.
+>   - (5) `look_kbsafe` wiederholt v1 exakt.
+
+**Ergebnis.** Ertrag je 300 Partien, Seed 0 / Seed 1 (abgelehnte Züge):
+
+| Spieler | Zufallsgegner | Tiefe-1-Gegner |
+|---|---|---|
+| `look_kbsafe` (v1) | 0,84 / 0,75 (4 / 4) | −0,42 / −0,63 (12 / 16) |
+| `look_kbpess` (v2) | 0,35 / 0,35 | −0,70 / −0,78 |
+| `look_kbprob` (v3) | 0,86 / 0,74 (3 / 3) | −0,39 / −0,61 (13 / 13) |
+| `look_kb` (wahres Brett, v1) | 0,91 / 0,85 | −0,26 / −0,46 |
+
+**Diagnose** (danach, auf den 17 641 unsicheren Punkten der geloggten Stellungen von `look_kbprob`):
+- Auf die anderen Klassen entfällt im Median nur 1,3 % der Wahrscheinlichkeit, bei 30 % der Punkte ≥ 5 %, bei 13 %
+  ≥ 20 %.
+- Mit T = 0,06 bekommt die zweite Klasse bei einem Abstand von 0,2 nur noch 3,6 %. An der Schwelle tau = 0,47 sind
+  es 0,04 %.
+- Die Gewichte liegen also fast ganz auf dem gelesenen Brett. `look_kbprob` spielt darum fast wie `look_kbsafe`,
+  dazu entscheidet bei Gleichstand V.
+
+**Vergleich mit der Vorhersage.**
+- (1) Verfehlt: Im Mittel 0,80 statt ≥ 0,82 (+0,01 über v1).
+- (2) Verfehlt: Im Mittel −0,50 statt ≥ −0,48 (+0,03 über v1).
+- (3) Getroffen: Gegen beide Gegner bleibt `look_kbprob` unter dem wahren Brett.
+- (4) Getroffen: 3 / 3 und 13 / 13 abgelehnte Züge.
+- (5) Getroffen: `look_kbsafe` wiederholt v1 exakt.
+
+Bilanz: 3 von 5. Die Richtung stimmt, die Gewinne sind aber kleiner als vorhergesagt und liegen im Rauschen. Bei
+300 Partien beträgt der Standardfehler des Ertrags etwa 0,05.
+
+**Schluss.**
+- (a) **Die Gewichtung repariert v2.** Unwahrscheinliche Belegungen zählen nicht mehr, und der Absturz verschwindet
+  (0,80 statt 0,35).
+- (b) **Über v1 hinaus bringt sie fast nichts**, weil der Leser selbst kaum unsicher ist. Die Fehllesungen gegen
+  den Tiefe-1-Gegner (31–41 % der Züge) entstehen mit hoher Zuversicht. Die Gewichte können nur die Unsicherheit
+  weitergeben, die der Leser ausdrückt.
+- (c) **Vermutung, nicht geprüft:** Kalibriert ist der Leser nur auf Stellungen gegen den Zufallsgegner. Gegen den
+  Tiefe-1-Gegner ist er vermutlich überzuversichtlich.
+- (d) **Der Engpass ist die Wahrnehmung, nicht die Taktik.** Ein bewiesenes Orakel kann ein falsch gelesenes Brett
+  nicht retten. Nächste Schritte:
+  - ein Leser, der auf Stellungen gegen den Tiefe-1-Gegner nachlernt;
+  - eine Kalibrierung auf genau diesen Stellungen, um (c) zu prüfen;
+  - K1: Unser Netz lernt, die Brett-Codes so zu schreiben, dass das Orakel sie richtig bekommt.
+
+**Belege.** `results/cg_value_kb.jsonl` (2 Zeilen `tag` kb_v3), Worker-Job `20261202-121748-kb_v3`,
+`results/provenet/kb_prob_v3_expected.csv`, `kb_queries_v3*.csv`, `scripts/provenet_kb_export.py`.
+
 ## Laufend / offen
 
-- **K-B v3: gewichtete Belegungen (Worker-Job `kb_v3`, gestartet 2026-12-02, vom Nutzer beauftragt):** Aufbau wie
-  K-B v2. Neuer Spieler `look_kbprob`:
-  - **Zugauswahl:** dieselben sicheren Züge wie `look_kbsafe`, dieselben 6 unsichersten Punkte U'.
-  - **Gewichtung:** Jede Belegung von U' wird mit der Wahrscheinlichkeit gewichtet, die der Leser ihr gibt:
-    Softmax der Klassenwerte mit Temperatur T, T per Likelihood auf den Validierungsstellungen.
-  - **Je Zug a:** P_cap (a fängt), P_rep (a legal, fängt nicht, der Gegner kann fangen), P_ill (a illegal).
-  - **Bewertung:** Q = P_cap − P_rep − P_ill + Rest · mittleres V. Gleichstände entscheidet damit V.
-  - **Prüfung:** Die Aufzählung ist konsistent mit v2. P_cap = 1 genau bei `cap_certain`, P_rep > 0 genau bei
-    `reply_cap_any`, 5275 Züge geprüft.
-  - **Vorher gesehen:** nur der Rauchtest (600 Partien, schwacher Leser, 20 Spiele, T = 0,08). `look_kbprob` lag
-    gegen den Zufallsgegner bei 0,50 gegen 0,30 für `look_kbsafe`, gegen den Tiefe-1-Gegner bei −0,60 gegen −0,50.
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) Gegen den Zufallsgegner liegt `look_kbprob` im Mittel beider Seeds ≥ 0,82, also mindestens 0,03 über
-    `look_kbsafe` (0,79).
-  - (2) Gegen den Tiefe-1-Gegner liegt `look_kbprob` im Mittel ≥ −0,48, also mindestens 0,05 über `look_kbsafe`
-    (−0,53).
-  - (3) `look_kbprob` bleibt unter dem wahren Brett (`look_kb`: 0,88 und −0,36), gegen beide Gegner.
-  - (4) Abgelehnte Züge je Seed ≤ 5 gegen den Zufallsgegner und ≤ 20 gegen den Tiefe-1-Gegner.
-  - (5) `look_kbsafe` wiederholt v1 exakt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
