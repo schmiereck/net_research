@@ -7971,5 +7971,23 @@ Bilanz: 5 von 5.
 
 ## Laufend / offen
 
+- **K2.1 am Arm: kleine bewiesene Programme auf dem freien Code, live (gestartet 2026-12-02):**
+  - **Synthese bei ProveNet** (Commit 813a03e): auf den K2.0-Tupeln vier Bit-Entscheidungsbäume, jeweils als Tabelle
+    `code,action`. Größen: T_tiny 16 innere Knoten (Baum-ROM 49 B), T_small 32 Knoten (97 B), je für 16 und 8 Bit;
+    bewiesen über alle 65 536 Codes.
+  - **Live in MuJoCo:** Spieler `tablecode` mit genau dem K2.0-Encoder der jeweiligen Code-Breite, 100 + 100 Szenen
+    wie bisher.
+  - **Vorher gesehen:**
+    - ProveNets Übereinstimmung mit D auf den Tupeln (also auf den Trainingsdaten): 0,92–0,93.
+    - Unsere eigene Prüfung auf den reachseq-Testbildern: tiny_b16 0,888, small_b16 0,894, tiny_b8 0,884,
+      small_b8 0,885. Die volle Tabelle schafft dort 0,896 bzw. 0,885.
+    - Live nichts.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) T_small_b16 erreicht live auf beiden Seiten ≥ 0,95.
+  - (2) Alle vier Programme erreichen auf der nie geübten Seite ≥ 0,93 und liegen damit über dem festen Zellcode
+    (0,89–0,91).
+  - (3) tiny und small unterscheiden sich je Code-Breite und Seite um höchstens 0,03.
+  - (4) 8 und 16 Bit unterscheiden sich bei gleicher Programmgröße je Seite um höchstens 0,03.
+  - (5) Das beste Programm erreicht auf der nie geübten Seite ≥ 0,96, so viel wie die wahren Zellen.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
