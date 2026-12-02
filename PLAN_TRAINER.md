@@ -2021,6 +2021,10 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
     bewiesenen Orakel spielt damit exakt wie auf dem wahren Brett (0,91 / 0,85, −0,26 / −0,46). Vorhersage 6 von 6.
     Der Engpass von K-B v0–v4 war das lineare Ablesen aus dem eingefrorenen Latent. Nächstes: K2 (Codes gemeinsam
     gefunden) oder K-A mit geschriebener Hand-Zelle.
+  - **K1 am Arm erledigt (2026-12-02, LOGBUCH):** Länger und mit R6-Erfahrung trainierte Schreiber treffen die
+    Hand-Zelle öfter exakt (0,73 statt 0,66), live mit der v1b-Tabelle aber nicht besser (nie geübt 0,89 gegen 0,91,
+    wahre Zellen 0,96). Die Zelle steht nicht eindeutig im Bild. Vorhersage 1 von 4. Folgerung: die Tabelle auf den
+    geschriebenen Codes synthetisieren (Übergang zu K2).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.
