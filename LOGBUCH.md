@@ -7674,6 +7674,24 @@ hatte nach 6 Epochen erst 0,77 erreicht.
 **Belege.** `results/cg_value_kb.jsonl` (2 Zeilen `tag` k1_v0), Worker-Job `20261202-150650-k1_v0`,
 `results/provenet/kb_queries_k1*.csv`.
 
+## 2026-12-02 — K1 Nachprüfung: ProveNets Kernel stimmt auf allen 4352 Brettern von K1 bit-genau
+
+**Frage.** Liefert ProveNets Kernel auf den Brettern, die das Orakel in K1 gefragt wurde, dieselben Ausgaben wie
+unser Orakel?
+
+**Gemacht.** ProveNet hat `kb_queries_k1.csv` mit seinem Kernel gerechnet (ProveNet-Commit eddf831); die Rückgabe
+liegt in `results/provenet/kb_queries_k1_provenet.csv`. Wir haben sie Spalte für Spalte mit
+`kb_queries_k1_expected.csv` verglichen, nur die Daten.
+
+**Ergebnis.** 4352 / 4352 Bretter, 0 Abweichungen.
+
+**Vergleich mit der Vorhersage.** Keine eigene Vorhersage.
+
+**Schluss.** Die K1-Partien gelten auch für das bewiesene Modul. Unser Netz schreibt den Code, ProveNets Kernel
+rechnet, und das Spiel ist exakt das auf dem wahren Brett.
+
+**Belege.** `results/provenet/kb_queries_k1_provenet.csv`.
+
 ## Laufend / offen
 
 - **K1 am Arm: unser Netz schreibt die Hand-Zelle (Worker-Job `k1_arm`, dann live; gestartet 2026-12-02, vom
