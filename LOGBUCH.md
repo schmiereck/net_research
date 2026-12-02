@@ -7538,8 +7538,10 @@ Leser auf den zurückgehaltenen mid-Stellungen (7842 Stellungen, beide Seeds gle
 | alt (nur Trainingsstellungen gegen den Zufallsgegner) | 0,990 | 0,813 |
 | mix | 0,997 | 0,926 |
 
-Auf den bisherigen Validierungsstellungen bleibt der Mix-Leser so gut wie der alte (Brett 0,929 gegen 0,928).
-Die Kalibrierung ändert sich kaum: tau 0,47, T 0,06.
+Auf der gemeinsamen Validierung beider Verteilungen liest der Mix-Leser 0,929 der Bretter richtig. Wie gut er auf
+der alten Verteilung allein liest, ist nicht getrennt gemessen. Im Spiel gegen den Zufallsgegner sinkt der Anteil
+der Züge auf falsch gelesenem Brett bei `look_kbnet` von 0,11 / 0,08 auf 0,08 / 0,06. Die Kalibrierung ändert sich
+kaum: tau 0,47, T 0,06.
 
 Ertrag je 300 Partien, Seed 0 / Seed 1 (abgelehnte Züge; Anteil der Züge auf falsch gelesenem Brett):
 
@@ -7561,7 +7563,7 @@ Bilanz: 2 von 5. Die Richtung stimmt überall, die Schwellen lagen etwas zu hoch
 
 **Schluss.**
 - (a) **Nachlernen auf der richtigen Verteilung wirkt.** Die Brett-Lesung gegen den Tiefe-1-Gegner steigt von 0,81
-  auf 0,93, ohne auf der alten Verteilung etwas zu kosten. Alle drei Spieler legen gegen den Tiefe-1-Gegner zu, um
+  auf 0,93. Gegen den Zufallsgegner liest der Mix-Leser im Spiel eher besser als der alte. Alle drei Spieler legen gegen den Tiefe-1-Gegner zu, um
   0,10 (`look_kbnet`), 0,07 (`look_kbsafe`) und 0,03 (`look_kbprob`). Die Lücke zum wahren Brett (−0,36) beträgt
   nun 0,07–0,11.
 - (b) **Mit dem besseren Leser bringen Absicherungen kaum noch etwas.** `look_kbnet` ohne jede Absicherung ist gegen
