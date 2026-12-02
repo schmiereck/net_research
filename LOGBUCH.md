@@ -7271,6 +7271,29 @@ auf andere Weise verloren.
 **Belege.** `results/cg_value_kb.jsonl` (2 Zeilen `tag` kb_v1), Worker-Job `20261202-083440-kb_v1`,
 `results/provenet/kb_queries_v1*.csv`, `kb_uncertain_v1_expected.csv`, `scripts/provenet_kb_export.py`.
 
+## 2026-12-02 — K-B v1 Nachprüfung: ProveNets Kernel stimmt auch auf den Brettern und Unsicherheits-Tripeln von v1 bit-genau
+
+**Frage.** Hätte ProveNets Kernel in K-B v1 dieselben Ausgaben geliefert wie unser Orakel, auch für `safe_legal`?
+
+**Gemacht.** ProveNet hat die Exporte von v1 durch seinen Kernel gerechnet (ProveNet-Commit 45e72e8):
+- `kb_queries_v1.csv` → `results/provenet/kb_queries_v1_provenet.csv`;
+- `kb_uncertain_v1_expected.csv` → `kb_uncertain_v1_provenet.csv`.
+
+Wir haben beide Spalte für Spalte mit unseren Dateien verglichen, nur die Daten, ohne ihren Code.
+
+**Ergebnis.** 11 486 / 11 486 Bretter (27 Spalten) und 3980 / 3980 Tripel (`legal`, `legal_pess`, `legal_opt`,
+`safe_legal`), dieselben Schlüssel, 0 Abweichungen.
+
+**Vergleich mit der Vorhersage.** Keine eigene Vorhersage.
+
+**Schluss.** Die Partien von K-B v1 gelten auch für das bewiesene Modul. ProveNet bietet für v2 eine pessimistische
+Taktik über die unsicheren Punkte an. Laut ProveNet ist sie exakt über alle 3^|U| Belegungen und gegen Brute Force
+getestet; von uns ist das nicht geprüft.
+- `cap_certain`: Fänge, die bei jeder Belegung gelten.
+- `reply_cap_pess`: Antworten des Gegners, die bei irgendeiner Belegung fangen.
+
+**Belege.** `results/provenet/kb_queries_v1_provenet.csv`, `kb_uncertain_v1_provenet.csv`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
