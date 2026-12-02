@@ -7377,6 +7377,31 @@ bekam einen deutlichen Verlust. (2) und (4) treffen nur wegen ihrer offenen Form
 `results/provenet/kb_pess_v2_expected.csv`, `kb_queries_v2*.csv`, `kb_v2_reference_small*.csv`,
 `scripts/provenet_kb_export.py`.
 
+## 2026-12-02 — K-B v2 Nachprüfung: ProveNets Kernel stimmt auf allen Stellungen der pessimistischen Taktik bit-genau
+
+**Frage.** Hätte ProveNets Kernel in K-B v2 dieselbe pessimistische Taktik geliefert wie unsere Aufzählung, auch für
+große Masken?
+
+**Gemacht.** ProveNet hat `kb_pess_v2_expected.csv` und `kb_queries_v2.csv` durch seinen Kernel gerechnet
+(ProveNet-Commit 45f920d). Die Ergebnisse liegen in `results/provenet/kb_pess_v2_provenet.csv` und
+`kb_queries_v2_provenet.csv`. Wir haben sie Spalte für Spalte verglichen, nur die Daten.
+
+**Ergebnis.**
+- 3556 / 3556 Stellungen (`cap_certain`, `reply_cap_any_0..24`), darunter laut ProveNet 1445 mit |U'| = 6:
+  0 Abweichungen.
+- 14 192 / 14 192 Bretter: 0 Abweichungen.
+
+**Vergleich mit der Vorhersage.** Keine eigene Vorhersage.
+
+**Schluss.**
+- **Das Ergebnis gilt auch für den Kernel:** ProveNets Kernel rechnet die Taktik ohne Aufzählung und stimmt mit
+  der exakten Aufzählung über 3^6 Belegungen überein. Das schlechte Ergebnis von v2 ist also ein Ergebnis der
+  Semantik („irgendeine Belegung“), nicht der Rechnung.
+- **ProveNets Angebot für den nächsten Schritt:** statt der Vereinigung die Bedingung über U', unter der eine
+  Antwort fängt, als BDD oder als kurze Konjunktionen. Unser Leser kann dann die Wahrscheinlichkeit berechnen.
+
+**Belege.** `results/provenet/kb_pess_v2_provenet.csv`, `kb_queries_v2_provenet.csv`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
