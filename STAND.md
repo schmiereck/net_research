@@ -479,4 +479,5 @@ Erfahrungen, die in die Pipeline gehören:
   und die Vorausschau mit dem bewiesenen Orakel spielt exakt wie auf dem wahren Brett. Am Arm hilft ein besserer
   Schreiber nicht: Die Hand-Zelle steht nicht eindeutig im Bild (exakt 0,73), live bleibt es bei 0,89–0,91 auf der
   nie geübten Seite. K-A v2: Auch Tabellen, die ProveNet auf unseren geschriebenen Zellen synthetisiert, bleiben bei
-  0,91. Die Lücke liegt im groben Code selbst.
+  0,91. Die Lücke liegt im groben Code selbst. K-A v3: Auch die vorige Zelle als Zeitkontext im Code hilft nicht
+  (0,90); der Weg geht zu K2, gemeinsam gefundenen Codes.

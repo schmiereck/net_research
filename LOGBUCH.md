@@ -7845,20 +7845,71 @@ Bilanz: 2 von 5. ProveNets Schätzung von etwa +0,01 war die bessere.
 `results/provenet/ka_v2_transitions.csv`, `ka_truth_table_v2_enc.csv`, `ka_truth_table_v2_long.csv`,
 `scripts/provenet_ka_v2.py`.
 
+## 2026-12-02 — K-A v3: der Zeitkontext im Code (vorige geschriebene Hand-Zelle) bringt live nichts (nie geübte Seite 0,90 gegen 0,91); die Grenze des groben Zellcodes bleibt
+
+**Frage.** K-A v2: Mit geschriebenen Zellen bleibt jede Tabelle auf der nie geübten Seite bei 0,91. Hilft es, wenn
+der Code zusätzlich die vorige Zelle trägt, sodass das Programm die Bewegung sieht?
+
+**Gemacht.**
+- Export `scripts/provenet_ka_v3.py` → `results/provenet/ka_v3_transitions.csv`. Die oberen 8 Bit des Codes tragen
+  die vorige geschriebene Zelle statt der konstanten Würfel-Zelle.
+- Roboter-Client: neuer Spieler `tablenet_ctx` (rdf_thalamus_sml b708d6c).
+- ProveNet hat die Tabelle `ka_truth_table_v3.csv` synthetisiert (ProveNet-Commit edcc022).
+- Live in MuJoCo, lokal mit niedriger Priorität, 100 + 100 Szenen wie bisher.
+
+> - **K-A v3: Code mit Zeitkontext, live (gestartet 2026-12-02, vom Nutzer beauftragt):**
+>   - **Tabelle:** ProveNet hat `ka_truth_table_v3.csv` aus `ka_v3_transitions.csv` synthetisiert (ProveNet-Commit
+>     edcc022): Basis wie v2 plus 26 Ausnahmen für die aktuelle Zelle und 16 Ausnahmen, die die Bewegung nutzen. Ein
+>     Beispiel: nicht zu früh anhalten, wenn die Hand sich noch bewegt.
+>   - **Live:** Spieler `tablenet_ctx`; die Zellen schreibt der R3b-Encoder. 100 + 100 Szenen wie bisher.
+>   - **Vorher gesehen:** ProveNets Schätzung im eigenen Modell mit Bewegung, mit Kontext gegen ohne. Bei H = 8 sind es
+>     0,937 / 0,965 gegen 0,934 / 0,964, in der Kreuzvalidierung über die Seeds 0,933 / 0,959 gegen 0,932 / 0,958.
+>     Das ist also kaum ein Gewinn.
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) Auf der nie geübten Seite liegt `tablenet_ctx` innerhalb von ± 0,03 um 0,91 (v2_enc mit Encoder-Zellen). Der
+>     Zeitkontext bringt keinen klaren Gewinn, wie ProveNets Modell schätzt.
+>   - (2) Auf der geübten Seite bleibt es bei ≥ 0,96.
+>   - (3) Auf der nie geübten Seite bleibt `tablenet_ctx` unter den wahren Zellen (0,96).
+
+**Ergebnis.** Live, geübte / nie geübte Seite: am Ende über dem Würfel 0,98 / 0,90, irgendwann erreicht 0,99 / 0,93.
+Abstand am Ende auf der nie geübten Seite 1,7 cm.
+
+| Code und Tabelle | geübt | nie geübt |
+|---|---|---|
+| v2_enc, Encoder-Zelle | 0,98 | 0,91 |
+| v3, Encoder-Zelle + vorige Zelle | 0,98 | 0,90 |
+| wahre Zelle (v1b / v2) | 0,97–0,98 | 0,96 |
+
+**Vergleich mit der Vorhersage.**
+- (1) Getroffen: 0,90, also innerhalb von ± 0,03 um 0,91.
+- (2) Getroffen: 0,98 auf der geübten Seite.
+- (3) Getroffen: Auf der nie geübten Seite bleibt v3 unter den wahren Zellen (0,96).
+
+Bilanz: 3 von 3. Ich bin ProveNets Modellschätzung gefolgt, die in v1b und v2 realistisch war.
+
+**Schluss.**
+- (a) **Die vorige Zelle hilft nicht.** Sie ist genauso grob und genauso fehlerhaft geschrieben wie die aktuelle.
+  Die Bewegung zwischen zwei unsicheren Zellen ist kein besseres Signal. Die 16 Bewegungs-Ausnahmen der Tabelle
+  ändern live nichts.
+- (b) **Damit sind alle billigen Wege über den festen Zellcode ausgeschöpft:**
+  - ein besserer Schreiber (K1 am Arm);
+  - eine Tabelle auf den geschriebenen Codes (v2);
+  - ein Zeitkontext (v3).
+
+  Alle landen bei 0,89–0,91 gegen 0,96 mit wahren Zellen. Der Engpass ist der von Hand festgelegte Code selbst: die
+  Zelle des Greifpunkts im 16×16-Bild.
+- (c) **Das spricht für K2.** Der Code wird nicht mehr vorgegeben, sondern von beiden Seiten gemeinsam gefunden:
+  - ein diskreter Engpass in unserem Netz;
+  - ProveNet synthetisiert per CEGIS auf diesen Codes;
+  - unser Netz lernt per Gradient mit festgehaltenem Programm.
+
+  So kann der Code tragen, was das Programm wirklich braucht, etwa „noch eine Zelle links vom Würfel“, statt einer
+  Quantisierung, die das Bild nicht hergibt.
+
+**Belege.** `results/robot_live_arm.jsonl` (1 Zeile `ka_v3`), `results/provenet/ka_v3_transitions.csv`,
+`ka_truth_table_v3.csv`, `scripts/provenet_ka_v3.py`; rdf_thalamus_sml b708d6c (`tablenet_ctx`).
+
 ## Laufend / offen
 
-- **K-A v3: Code mit Zeitkontext, live (gestartet 2026-12-02, vom Nutzer beauftragt):**
-  - **Tabelle:** ProveNet hat `ka_truth_table_v3.csv` aus `ka_v3_transitions.csv` synthetisiert (ProveNet-Commit
-    edcc022): Basis wie v2 plus 26 Ausnahmen für die aktuelle Zelle und 16 Ausnahmen, die die Bewegung nutzen. Ein
-    Beispiel: nicht zu früh anhalten, wenn die Hand sich noch bewegt.
-  - **Live:** Spieler `tablenet_ctx`; die Zellen schreibt der R3b-Encoder. 100 + 100 Szenen wie bisher.
-  - **Vorher gesehen:** ProveNets Schätzung im eigenen Modell mit Bewegung, mit Kontext gegen ohne. Bei H = 8 sind es
-    0,937 / 0,965 gegen 0,934 / 0,964, in der Kreuzvalidierung über die Seeds 0,933 / 0,959 gegen 0,932 / 0,958.
-    Das ist also kaum ein Gewinn.
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) Auf der nie geübten Seite liegt `tablenet_ctx` innerhalb von ± 0,03 um 0,91 (v2_enc mit Encoder-Zellen). Der
-    Zeitkontext bringt keinen klaren Gewinn, wie ProveNets Modell schätzt.
-  - (2) Auf der geübten Seite bleibt es bei ≥ 0,96.
-  - (3) Auf der nie geübten Seite bleibt `tablenet_ctx` unter den wahren Zellen (0,96).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

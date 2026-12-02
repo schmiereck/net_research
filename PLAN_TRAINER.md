@@ -2035,6 +2035,9 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
   - **K-A v3 übergeben (2026-12-02, Nutzer: vor K2):** Code mit Zeitkontext. Die oberen 8 Bit tragen die vorige
     geschriebene Hand-Zelle statt der konstanten Würfel-Zelle (`ka_v3_transitions.csv`; Spieler `tablenet_ctx` im
     Roboter-Client). Danach K2.
+  - **K-A v3 erledigt (2026-12-02, LOGBUCH):** Zeitkontext bringt live nichts (0,98 / 0,90 gegen 0,98 / 0,91).
+    Alle billigen Wege über den festen Zellcode sind ausgeschöpft (0,89–0,91 gegen 0,96 mit wahren Zellen).
+    Vorhersage 3 von 3. Nächstes: K2.
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.
