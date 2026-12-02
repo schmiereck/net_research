@@ -7296,5 +7296,26 @@ getestet; von uns ist das nicht geprüft.
 
 ## Laufend / offen
 
+- **K-B v2: vorsichtige Taktik über die unsicheren Punkte (Worker-Job `kb_v2`, gestartet 2026-12-02, vom Nutzer
+  freigegeben in der Variante „6 unsicherste Punkte“):** Aufbau wie K-B v1. Neuer Spieler `look_kbpess`:
+  - **Zugauswahl:** dieselben sicheren Züge wie `look_kbsafe`.
+  - **Taktik:** Sie ist pessimistisch über die 6 unsichersten Punkte U' der Maske und exakt über alle 3^|U'|
+    Belegungen. Die übrigen unsicheren Punkte gelten als richtig gelesen.
+  - **`cap_certain`:** Züge, die bei jeder Belegung fangen.
+  - **`reply_cap_any[a]`:** Fangantworten des Gegners bei irgendeiner Belegung, in der a legal ist und nicht fängt.
+  - **Prüfung:** Unsere Aufzählung stimmt mit der Brute-Force-Referenz (1370 Tripel) überein, ProveNets Kernel
+    ebenfalls.
+  - **Vorher gesehen:** Rauchtest mit 600 Partien, schwachem Leser und 20 Spielen. `look_kbpess` lag dort unter
+    `look_kbsafe` (Zufall 0,00 gegen 0,30, Tiefe-1 −0,70 gegen −0,50). Viele Züge bekommen pessimistisch −1, und
+    bei Gleichstand wählt der Spieler wie bisher den ersten Zug.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) Abgelehnte Züge bleiben auf dem Niveau von v1, je Seed ≤ 5 gegen den Zufallsgegner und ≤ 20 gegen den
+    Tiefe-1-Gegner.
+  - (2) Gegen den Zufallsgegner liegt `look_kbpess` im Mittel beider Seeds nicht über `look_kbsafe` (± 0,05 oder
+    darunter). Die Vorsicht kostet dort mehr, als sie nützt.
+  - (3) Gegen den Tiefe-1-Gegner liegt `look_kbpess` im Mittel mindestens 0,05 über `look_kbsafe`.
+  - (4) Gegen den Tiefe-1-Gegner schließt `look_kbpess` höchstens die Hälfte der Lücke zum wahren Brett
+    (`look_kb` −0,36, `look_kbsafe` −0,53), bleibt also ≤ −0,445.
+  - (5) `look_kbsafe` wiederholt v1 exakt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
