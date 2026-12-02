@@ -465,5 +465,7 @@ Erfahrungen, die in die Pipeline gehören:
   bewiesenes Programm von 544 Byte steuert den Arm mit der Hand-Zelle, die unser Netz liest, zu 0,90 auf der
   geübten und 0,59 auf der nie geübten Seite (mit wahren Zellen 0,91 / 0,65). K-B v0: Ein bewiesenes
   Taktik-Orakel ersetzt in der Capture-Go-Vorausschau die Regeln (0,88 gegen 0,89); mit dem aus dem Latent gelesenen
-  Brett 0,77, weil ein falsch gelesener Punkt zu illegalen Zügen führt. K-A v1: Die R6-Tagesdaten (nur eigene Erfahrung, Erfolg statt Experte)
-  sind als Übergänge an ProveNet gegangen.
+  Brett 0,77, weil ein falsch gelesener Punkt zu illegalen Zügen führt. ProveNets Kernel stimmt auf allen 4688 im Spiel
+  abgefragten Brettern bit-genau. K-A v1: Aus unseren R6-Tagesdaten (nur eigene Erfahrung, Erfolg statt Experte)
+  synthetisiert, steuert das bewiesene Programm live 0,97 / 0,96 mit wahren und 0,98 / 0,91 mit gelesenen Zellen;
+  schon Tag 1 allein gibt 0,94 / 0,91.

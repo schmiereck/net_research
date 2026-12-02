@@ -1989,12 +1989,16 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
   - **K-A v1 übergeben (2026-12-02):** `results/provenet/ka_v1_transitions.csv`, 128 000 Schritte aus den
     R6-Tagen (code, eigene Aktion, next_code, Erfolgsbit; kein Experte, kein Abstand). ProveNet soll daraus eine
     Tabelle synthetisieren, (a) nur aus Tag 1, (b) aus allen Tagen. Vor dem Live-Lauf kommt die Vorhersage ins LOGBUCH.
+  - **K-A v1 erledigt (2026-12-02, LOGBUCH):** Live, geübt / nie geübt: v1a (nur Tag 1) wahre Zellen 0,94 / 0,91,
+    gelesene 0,89 / 0,89; v1b (Tage 1–4) 0,97 / 0,96 und 0,98 / 0,91. Eigene Erfahrung ersetzt den Experten und
+    überträgt besser (v0 0,65 / 0,59); D nach R6 0,99 / 0,99. Vorhersage 4 von 5.
 - **K-B:** Ein bewiesenes Taktik-Orakel (legal, Fang, fangende Antworten) ersetzt C und E in unserer Vorausschau.
   - Mit wahren Brettern sollte es 0,89–0,94 erreichen (Regeln).
   - Danach mit den gelesenen Brettern, im Vergleich zu den gelernten Modellen (0,24–0,37).
   - **K-B v0 erledigt (2026-12-01, LOGBUCH):** Orakel auf dem wahren Brett 0,88 (Regeln 0,89, wach 0,90); auf dem
     aus dem Latent gelesenen Brett 0,77, fast nur durch abgelehnte Züge (ein falsch gelesener Punkt genügt).
-    Vorhersage 4 von 5. Prüfung des Kernels auf den 4688 abgefragten Brettern bei ProveNet offen. Nächstes:
+    Vorhersage 4 von 5. ProveNets Kernel stimmt auf allen 4688 abgefragten Brettern bit-genau (2026-12-02).
+    ProveNet schlägt für K1 eine Maske `uncertain` vor (legal & ~uncertain). Nächstes:
     Leser mit Unsicherheit, dann K1 (unser Netz lernt die Codes zu schreiben).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das

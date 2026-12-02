@@ -7113,21 +7113,78 @@ ProveNet schlägt für K1 eine dritte 25-Bit-Maske `uncertain` vor (Punkte, die 
 
 **Belege.** `results/provenet/kb_queries_v0.csv`, `kb_queries_v0_expected.csv`, `kb_queries_v0_provenet.csv`.
 
+## 2026-12-02 — K-A v1: aus unserer eigenen Erfahrung synthetisiert, steuert ein bewiesenes ProveNet-Programm den Arm live auch auf der nie geübten Seite (0,96 mit wahren, 0,91 mit gelesenen Zellen; v0 aus Expertenetiketten 0,65 / 0,59)
+
+**Frage.** In v0 (Eintrag 2026-12-01) hat ProveNet aus Expertenaktionen der geübten Seite synthetisiert. Kann es
+ein Programm Code → Schritt allein aus dem gewinnen, was unser System selbst erlebt hat? Das sind die R6-Tage mit
+Zelle vorher und nachher, eigener Aktion und Erfolgsbit, ohne Experte und ohne Abstand. Und wie viel trägt dafür
+schon Tag 1, als unser System links noch kaum Erfolg hatte (0,16)?
+
+**Gemacht.**
+- Export `scripts/provenet_ka_v1.py` → `results/provenet/ka_v1_transitions.csv`: 128 000 Schritte, Tage 1–4,
+  Seeds 0 und 1, beide Startseiten.
+- ProveNet (laut ihrer ACC-Antwort, nicht von uns geprüft außer den Tabellen):
+  - Sie bauen aus den Übergängen ein geglättetes empirisches Modell (257 Zustände) und optimieren darin ein
+    12-Bit-Ring1D(4)-Programm auf Erfolg am Ende (Horizont 10).
+  - Die Eigenschaften sind über alle 65 536 Codes bewiesen; der C99-Export ist 544 B groß.
+  - v1a ist nur aus Tag 1 synthetisiert, v1b aus allen Tagen.
+- Live in MuJoCo (`netresearch_live_arm.py --table`): je Tabelle `table` (wahre Zellen) und `tablenet` (Hand-Zelle
+  von unserem eingefrorenen Netz gelesen, `arm_cells`), 100 + 100 Szenen, dieselben wie in v0 (`scene_seed` 77000).
+  Lokal mit niedriger Priorität, je Tabelle ein frischer Server.
+
+> - **K-A v1 (live in MuJoCo, gestartet 2026-12-02):** ProveNet hat aus unseren R6-Tagesdaten
+>   (`ka_v1_transitions.csv`: nur eigene Aktionen und Erfolgsbit, kein Experte) zwei Tabellen synthetisiert: v1a nur
+>   aus Tag 1, v1b aus allen Tagen. Je Tabelle laufen `table` (wahre Zellen) und `tablenet` (Hand-Zelle von unserem
+>   Netz gelesen), 100 + 100 Szenen, dieselben Szenen wie in v0. Vorher gesehen:
+>   - ProveNets eigene Schätzung im empirischen Modell (v1a 0,96 / 0,98, v1b 0,98 / 0,99; für v0 schätzten sie
+>     0,94 / 0,92, live waren es 0,91 / 0,65);
+>   - die Übereinstimmung mit v0 auf den Codes mit Würfel in (7, 7): 0,70 (v1a) und 0,75 (v1b).
+>   Live ist nichts gesehen.
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) v1b `table`: geübte Seite ≥ 0,85, zurückgehaltene ≥ 0,75.
+>   - (2) v1b `table` zurückgehalten liegt mindestens 0,05 über v0 `table` (0,65).
+>   - (3) v1a `table` zurückgehalten liegt unter v1b `table` zurückgehalten, weil Tag 1 links kaum Erfolge hat.
+>   - (4) `tablenet` liegt bei beiden Tabellen je Seite höchstens 0,15 unter `table`.
+>   - (5) Alle Tabellen-Spieler bleiben auf der zurückgehaltenen Seite ≤ 0,95, also unter D nach R6 (0,99).
+
+**Ergebnis.** Live, am Ende über dem Würfel, geübte / nie geübte Seite (Abstand am Ende auf der nie geübten
+Seite):
+
+| Spieler | v0 (Experte, nur geübte Seite) | v1a (eigene Erfahrung, Tag 1) | v1b (eigene Erfahrung, Tage 1–4) |
+|---|---|---|---|
+| `table` (wahre Zellen) | 0,91 / 0,65 (1,4 cm) | 0,94 / 0,91 (1,2 cm) | 0,97 / 0,96 (1,0 cm) |
+| `tablenet` (gelesene Zelle) | 0,90 / 0,59 (2,2 cm) | 0,89 / 0,89 (1,5 cm) | 0,98 / 0,91 (1,7 cm) |
+
+Experte in denselben Szenen 0,99 / 1,00, D nach R6 0,99 / 0,99. Schritte bis erreicht auf der nie geübten Seite
+(`table`): v1a 5,1, v1b 5,0, Experte 4,7.
+
+**Vergleich mit der Vorhersage.**
+- (1) Getroffen: 0,97 / 0,96.
+- (2) Getroffen: 0,96 gegen 0,65, also 0,31 darüber.
+- (3) Getroffen, aber knapp: 0,91 gegen 0,96, das sind 5 von 100 Szenen.
+- (4) Getroffen: Der größte Abstand ist 0,05 (v1a geübt, v1b nie geübt).
+- (5) Verfehlt: v1b `table` erreicht auf der nie geübten Seite 0,96 (> 0,95); die anderen drei liegen darunter.
+
+Bilanz: 4 von 5. Unterschätzt habe ich, wie viel schon Tag 1 trägt.
+
+**Schluss.**
+- (a) **Eigene Erfahrung ersetzt den Experten und überträgt besser.** Ohne ein einziges Expertenetikett schlägt das
+  Programm v0 mit wahren Zellen auf beiden Seiten (mit gelesenen Zellen geübt v1a 0,89 gegen 0,90, sonst auch). Auf der nie geübten Seite liegt es mit wahren Zellen 0,26–0,31 und mit gelesenen
+  0,30–0,32 darüber.
+- (b) **Schon Tag 1 genügt fast.** Unser System hatte links nur 0,16 Erfolg, die Episoden dort enthielten aber
+  30 % Zufallsschritte und Erfolge in der Nähe des Würfels. Daraus allein kommt das Programm auf 0,91 / 0,89. Unser
+  eigenes Netz brauchte dafür eine Nacht Schlaf: D nach Nacht 1 hatte 0,91–0,92.
+- (c) **Die Wahrnehmung kostet weiter wenig:** höchstens 0,05.
+- (d) **Unser Planer bleibt vorn, aber knapp.** D nach vier Nächten kommt auf 0,99 / 0,99. Das bewiesene Programm
+  aus denselben Daten erreicht 0,97 / 0,96 und ist 544 Byte groß. Die Lücke ist kleiner als zwischen v0 und D.
+- (e) **ProveNets Modellschätzung ist diesmal realistisch:** v1b 0,98 / 0,99 geschätzt, live 0,97 / 0,96. Für v0
+  lag die Schätzung auf der nie geübten Seite um 0,27 daneben. Ihr Modell aus Übergängen beider Seiten kennt die
+  linke Seite, das Expertenmodell aus v0 kannte sie nicht.
+
+**Belege.** `results/provenet/ka_v1_transitions.csv`, `ka_truth_table_v1a.csv`, `ka_truth_table_v1b.csv`,
+`results/robot_live_arm.jsonl` (5 Zeilen `ka_v1a` / `ka_v1b`), `scripts/provenet_ka_v1.py`; ProveNet-Commit 852db30.
+
 ## Laufend / offen
 
-- **K-A v1 (live in MuJoCo, gestartet 2026-12-02):** ProveNet hat aus unseren R6-Tagesdaten
-  (`ka_v1_transitions.csv`: nur eigene Aktionen und Erfolgsbit, kein Experte) zwei Tabellen synthetisiert: v1a nur
-  aus Tag 1, v1b aus allen Tagen. Je Tabelle laufen `table` (wahre Zellen) und `tablenet` (Hand-Zelle von unserem
-  Netz gelesen), 100 + 100 Szenen, dieselben Szenen wie in v0. Vorher gesehen:
-  - ProveNets eigene Schätzung im empirischen Modell (v1a 0,96 / 0,98, v1b 0,98 / 0,99; für v0 schätzten sie
-    0,94 / 0,92, live waren es 0,91 / 0,65);
-  - die Übereinstimmung mit v0 auf den Codes mit Würfel in (7, 7): 0,70 (v1a) und 0,75 (v1b).
-  Live ist nichts gesehen.
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) v1b `table`: geübte Seite ≥ 0,85, zurückgehaltene ≥ 0,75.
-  - (2) v1b `table` zurückgehalten liegt mindestens 0,05 über v0 `table` (0,65).
-  - (3) v1a `table` zurückgehalten liegt unter v1b `table` zurückgehalten, weil Tag 1 links kaum Erfolge hat.
-  - (4) `tablenet` liegt bei beiden Tabellen je Seite höchstens 0,15 unter `table`.
-  - (5) Alle Tabellen-Spieler bleiben auf der zurückgehaltenen Seite ≤ 0,95, also unter D nach R6 (0,99).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
