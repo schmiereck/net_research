@@ -2091,6 +2091,21 @@ Vergleich: D 0,99 / 0,99, v1b mit wahren Zellen 0,97 / 0,96, mit geschriebenen Z
 2. Welche Eigenschaften sind dann noch beweisbar und sinnvoll?
 3. Wie viele Runden sind für ProveNet machbar?
 
+**Antwort ProveNet (2026-12-02):**
+- **Programmklasse:** größenbeschränkte Bit-Entscheidungsbäume bzw. BDDs, kompiliert in Ring1D(4) + C99.
+- **Budgets:** T_tiny (≤ 16 Knoten, etwa 150–300 B) und T_small (≤ 32 Knoten, etwa 300–600 B). Eine Tabelle über alle
+  Codes dient nur als Referenz-Obergrenze.
+- **Beweise:**
+  - Totalität und Aktionsbereich;
+  - Bit-Äquivalenz C99 ↔ Spezifikation;
+  - welche Bits T wirklich nutzt (Bit-Support);
+  - optional Robustheit gegen 1-Bit-Fehler auf den Prototyp-Codes.
+- **Runden:** 3–5 sind machbar, die Synthese dauert je etwa 10–30 s.
+- **Entschieden:**
+  - Kein Code ist für „Hand außer Sicht“ reserviert; E lernt das frei mit.
+  - Bei 8 Bit bleibt die Tabelle 65 536 Zeilen lang. Unsere oberen 8 Bit sind 0, und T hängt beweisbar nicht von
+    ihnen ab.
+
 **Risiko:** Ein freier Code von 16 Bit kann D bis auf seinen eigenen Fehler nachbilden. Das bewiesene Programm wäre
 dann nur ein Nachschlagewerk. Interessant wird es, wenn T klein bleibt, etwa ein Programm von wenigen hundert Byte, und
 die Übereinstimmung trotzdem hoch. Deshalb messen wir auch die Größe von T und vergleichen eine Fassung mit
