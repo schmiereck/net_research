@@ -483,3 +483,9 @@ Erfahrungen, die in die Pipeline gehören:
   (0,90); der Weg geht zu K2, gemeinsam gefundenen Codes. K2.1: Auf einem frei gelernten 8-Bit-Code führt ein
   bewiesener Entscheidungsbaum von 49 Byte die Hand live auf beiden Seiten zum Würfel (0,97 / 0,98, 0,6 cm), besser
   als jeder feste Zellcode.
+- HexaPush (ab 2026-12-02): echter Hexapod RaspClaws schiebt Dosen in Tore. Das gemeinsame Repo `HexaPush` hat
+  eine SPEC (Retina 48×48 + 16×16, 13 Aktionen, 16-Bit-Port mit 12 freien Bits für uns und 4 festen
+  Sicherheitsbits). ProveNet hält die Hardware. Wir haben die S1-MuJoCo-Simulation in `HexaPush/sim/` gebaut
+  (`sim_s1_v0`): Tisch, Banden, Dosen, Tore, Störobjekte, Domain Randomization, Batch-Generator. Ein gescripteter
+  Prüfstein auf der Wahrheit schafft 12 von 20 Aufgaben. Die Kamerageometrie ist noch geschätzt. Mit ihr springen
+  zwei Sicherheitsbits falsch an: „Dose im Schieber“ bei Dosen 25–50 cm voraus, „Bande nah“ nie.

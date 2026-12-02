@@ -2122,3 +2122,29 @@ weniger Bits (8 Bit).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.
+
+### HexaPush: Hexapod-Dosenspiel (ab 2026-12-02)
+
+Gemeinsames Repo `C:\Users\thomas\Projekte\HexaPush` (github.com/schmiereck/HexaPush), Vertrag `spec/SPEC.md`
+v0.1.1. ProveNet hält die Hardware (`robot/`), wir fahren den echten Roboter nicht. Der Nutzer hat am 2026-12-02
+freigegeben, dass wir den gemeinsamen Code in `sim/` ausführen (Retina, Sicherheitsdetektor) und die S1-Szene
+bauen.
+
+**S1 erledigt (2026-12-02, HexaPush d1f5dad):**
+- `sim/hexapush_sim.py`: Szene mit kinematisch geführtem Rumpf und physikalischen Dosen.
+- `sim/policies.py`: Babble und ein gescripteter Prüfstein auf `gt_*`.
+- `sim/generate.py`: Batch-Generator, NPZ nach SPEC 5.
+- Tests 5/5, etwa 25 Schritte/s je Prozess. Der Prüfstein schafft 12 von 20 Aufgaben.
+
+**Offen:**
+- Kamerageometrie kalibrieren; die Messwerte und Rohbilder sind bei ProveNet angefragt.
+- Danach den Detektor-Sweep wiederholen.
+- Torform klären.
+
+**Nächste Stufen für uns (Entwurf, vor Beginn mit dem Nutzer abstimmen):**
+- **S2:** Wahrnehmung auf Fovea + Peripherie. Ein Encoder lernt aus eigener Babble-Erfahrung Dosen, Tore und
+  Banden. Geprüft wird an `gt_*` nur als Messlatte, nie als Eingabe.
+- **S3:** Weltmodell und Planer im Latent, ohne Bildvorhersage, nach dem Vorbild von R6 am Arm. Dazu freie Bits 0..11
+  wie in K2, auf denen ProveNet einen bewiesenen Regler mit Schild synthetisiert.
+- Vorher eine Leiter-Stufe in NetResearch: ein kleines Abbild der Aufgabe, das den Erfolg in der Simulation vorhersagt.
+
