@@ -2110,6 +2110,11 @@ Vergleich: D 0,99 / 0,99, v1b mit wahren Zellen 0,97 / 0,96, mit geschriebenen Z
 145 Codes). Mehr kann auch eine volle Tabelle nicht herausholen. Die Tupel sind als `k2_k20_b{16,8}_tuples.csv`
 an ProveNet übergeben (K2.1). Vorhersage 5 von 5.
 
+**K2.1 erledigt (2026-12-02, LOGBUCH):** Vier bewiesene Bit-Entscheidungsbäume (16 / 32 Knoten, 49 / 97 B) auf dem
+freien Code führen die Hand live zu 0,97–0,98 / 0,96–0,98 (Abstand 0,56–0,64 cm). Das ist besser als der feste Code
+mit wahren Zellen (0,96, 0,96 cm). 8 Bit und 16 Knoten reichen. Vorhersage 5 von 5. Offen: K2.2 (E mit festem T
+nachtrainieren), zweiter Seed, Bedeutung der Bits.
+
 **Risiko:** Ein freier Code von 16 Bit kann D bis auf seinen eigenen Fehler nachbilden. Das bewiesene Programm wäre
 dann nur ein Nachschlagewerk. Interessant wird es, wenn T klein bleibt, etwa ein Programm von wenigen hundert Byte, und
 die Übereinstimmung trotzdem hoch. Deshalb messen wir auch die Größe von T und vergleichen eine Fassung mit

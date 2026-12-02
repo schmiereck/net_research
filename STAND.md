@@ -480,4 +480,6 @@ Erfahrungen, die in die Pipeline gehören:
   Schreiber nicht: Die Hand-Zelle steht nicht eindeutig im Bild (exakt 0,73), live bleibt es bei 0,89–0,91 auf der
   nie geübten Seite. K-A v2: Auch Tabellen, die ProveNet auf unseren geschriebenen Zellen synthetisiert, bleiben bei
   0,91. Die Lücke liegt im groben Code selbst. K-A v3: Auch die vorige Zelle als Zeitkontext im Code hilft nicht
-  (0,90); der Weg geht zu K2, gemeinsam gefundenen Codes.
+  (0,90); der Weg geht zu K2, gemeinsam gefundenen Codes. K2.1: Auf einem frei gelernten 8-Bit-Code führt ein
+  bewiesener Entscheidungsbaum von 49 Byte die Hand live auf beiden Seiten zum Würfel (0,97 / 0,98, 0,6 cm), besser
+  als jeder feste Zellcode.

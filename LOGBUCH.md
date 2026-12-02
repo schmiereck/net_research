@@ -7969,25 +7969,93 @@ Bilanz: 5 von 5.
 **Belege.** `results/arm_code.jsonl` (2 Zeilen), `results/provenet/k2_k20_b16_tuples.csv`,
 `k2_k20_b8_tuples.csv`, `netresearch/arm_code.py`, Worker-Job `20261202-191804-k20`.
 
+## 2026-12-02 — K2.1 am Arm: auf einem frei gelernten 8-Bit-Code führt ein bewiesener Entscheidungsbaum von 49 Byte die Hand live auch auf der nie geübten Seite zum Würfel (0,97 / 0,98, Abstand 0,6 cm), besser als jeder feste Zellcode, selbst mit wahren Zellen (0,96, 0,9 cm)
+
+**Frage.** In K2.0 lernte unser Encoder einen freien Code, der die Entscheidung des Planers D trägt. Wie gut steuern
+kleine, bewiesene ProveNet-Programme auf diesem Code den Arm live? Wie viel kosten kleinere Programme und weniger
+Bits?
+
+**Gemacht.**
+- ProveNet hat vier Programme synthetisiert (ProveNet-Commit 813a03e). Es sind Bit-Entscheidungsbäume, bewiesen
+  über alle 65 536 Codes:
+
+| Programm | innere Knoten | Baum-ROM | genutzte Bits |
+|---|---|---|---|
+| T_tiny_b16 | 16 | 49 B | 12 von 16 |
+| T_small_b16 | 32 | 97 B | 13 von 16 |
+| T_tiny_b8 | 16 | 49 B | ≤ 8 |
+| T_small_b8 | 32 | 97 B | ≤ 8 |
+
+  Die genutzten Bits sind laut ProveNet bewiesen; bei 8 Bit haben die Bits 8–15 beweisbar keinen Einfluss.
+- Live in MuJoCo, lokal mit niedriger Priorität: Spieler `tablecode` (rdf_thalamus_sml e890301). Der Server läuft mit
+  `--code-net` und dem K2.0-Encoder der jeweiligen Code-Breite, 100 + 100 Szenen wie bisher.
+
+> - **K2.1 am Arm: kleine bewiesene Programme auf dem freien Code, live (gestartet 2026-12-02):**
+>   - **Synthese bei ProveNet** (Commit 813a03e): auf den K2.0-Tupeln vier Bit-Entscheidungsbäume, jeweils als Tabelle
+>     `code,action`. Größen: T_tiny 16 innere Knoten (Baum-ROM 49 B), T_small 32 Knoten (97 B), je für 16 und 8 Bit;
+>     bewiesen über alle 65 536 Codes.
+>   - **Live in MuJoCo:** Spieler `tablecode` mit genau dem K2.0-Encoder der jeweiligen Code-Breite, 100 + 100 Szenen
+>     wie bisher.
+>   - **Vorher gesehen:**
+>     - ProveNets Übereinstimmung mit D auf den Tupeln (also auf den Trainingsdaten): 0,92–0,93.
+>     - Unsere eigene Prüfung auf den reachseq-Testbildern: tiny_b16 0,888, small_b16 0,894, tiny_b8 0,884,
+>       small_b8 0,885. Die volle Tabelle schafft dort 0,896 bzw. 0,885.
+>     - Live nichts.
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) T_small_b16 erreicht live auf beiden Seiten ≥ 0,95.
+>   - (2) Alle vier Programme erreichen auf der nie geübten Seite ≥ 0,93 und liegen damit über dem festen Zellcode
+>     (0,89–0,91).
+>   - (3) tiny und small unterscheiden sich je Code-Breite und Seite um höchstens 0,03.
+>   - (4) 8 und 16 Bit unterscheiden sich bei gleicher Programmgröße je Seite um höchstens 0,03.
+>   - (5) Das beste Programm erreicht auf der nie geübten Seite ≥ 0,96, so viel wie die wahren Zellen.
+
+**Ergebnis.** Live, am Ende über dem Würfel, geübte / nie geübte Seite (Abstand am Ende auf der nie geübten Seite):
+
+| Programm auf freiem Code | Erfolg | Abstand | Schritte bis erreicht |
+|---|---|---|---|
+| T_small_b16 (97 B) | 0,98 / 0,97 | 0,60 cm | 4,8 |
+| T_tiny_b16 (49 B) | 0,98 / 0,96 | 0,64 cm | 4,9 |
+| T_small_b8 (97 B) | 0,98 / 0,98 | 0,56 cm | 4,8 |
+| T_tiny_b8 (49 B) | 0,97 / 0,98 | 0,59 cm | 4,8 |
+| zum Vergleich: | | | |
+| fester Zellcode, wahre Zellen (v1b) | 0,97 / 0,96 | 0,96 cm | 5,0 |
+| fester Zellcode, geschriebene Zellen (v1b–v3) | 0,96–0,99 / 0,89–0,91 | 1,4–1,7 cm | |
+| Planer D (R6) | 0,99 / 0,99 | | |
+| Experte | 0,99 / 1,00 | 0,52 cm | 4,7 |
+
+Irgendwann erreicht, nie geübte Seite: 0,98–1,00.
+
+**Vergleich mit der Vorhersage.**
+- (1) Getroffen: T_small_b16 erreicht 0,98 / 0,97.
+- (2) Getroffen: Alle vier liegen auf der nie geübten Seite bei 0,96–0,98 (≥ 0,93).
+- (3) Getroffen: tiny und small unterscheiden sich um höchstens 0,01.
+- (4) Getroffen: 8 und 16 Bit unterscheiden sich um höchstens 0,02.
+- (5) Getroffen: Das beste Programm kommt auf 0,98 (≥ 0,96).
+
+Bilanz: 5 von 5.
+
+**Schluss.**
+- (a) **K2 löst, was der feste Code nicht konnte.** Alle Wege über die von Hand festgelegte Hand-Zelle endeten mit
+  geschriebenen Zellen bei 0,89–0,91. Ein Code, den unser Netz frei auf die Entscheidung des Planers lernt, bringt
+  ein bewiesenes Programm auf 0,96–0,98. Es ist sogar genauer als der feste Code mit wahren Zellen: 0,6 cm Abstand
+  am Ende statt 0,96 cm, und das Experten-Niveau liegt bei 0,52 cm.
+- (b) **Klein reicht.** 8 Bit (145 Codes) und ein Baum mit 16 Knoten (49 Byte Baum-ROM) genügen. Doppelte Größe oder
+  doppelte Bitbreite bringen nichts Messbares. Das bewiesene Programm ist damit kein Nachschlagewerk, das D einfach
+  durchreicht. Es ist ein winziger Regler auf einem gelernten Merkmal.
+- (c) **Rollen in der Kopplung:** Unser Netz übernimmt die Wahrnehmung und das, was der Code bedeutet. ProveNet
+  übernimmt die bewiesene Entscheidung. Der Planer D bleibt mit 0,99 / 0,99 knapp vorn. Das Programm erreicht das
+  Niveau aber mit 49 Byte und mit Beweisen über alle Codes.
+- (d) **Offen:**
+  - K2.2: E mit festgehaltenem T nachtrainieren. Bei 0,97–0,98 bleibt wenig Spielraum, ein Test mit T_tiny_b8 wäre
+    die strengste Probe.
+  - Ein zweiter Seed für E.
+  - Prüfen, ob die 8 Bit etwas Lesbares tragen, zum Beispiel Richtung oder Abstand zum Würfel.
+
+**Belege.** `results/robot_live_arm.jsonl` (4 Zeilen `k21_*`), `results/provenet/k2_T_*.csv`,
+`results/arm_code.jsonl`, Encoder `<share>/data/robot/robot_k2enc_k20_b{16,8}_s0.pt`; rdf_thalamus_sml e890301
+(`tablecode`).
+
 ## Laufend / offen
 
-- **K2.1 am Arm: kleine bewiesene Programme auf dem freien Code, live (gestartet 2026-12-02):**
-  - **Synthese bei ProveNet** (Commit 813a03e): auf den K2.0-Tupeln vier Bit-Entscheidungsbäume, jeweils als Tabelle
-    `code,action`. Größen: T_tiny 16 innere Knoten (Baum-ROM 49 B), T_small 32 Knoten (97 B), je für 16 und 8 Bit;
-    bewiesen über alle 65 536 Codes.
-  - **Live in MuJoCo:** Spieler `tablecode` mit genau dem K2.0-Encoder der jeweiligen Code-Breite, 100 + 100 Szenen
-    wie bisher.
-  - **Vorher gesehen:**
-    - ProveNets Übereinstimmung mit D auf den Tupeln (also auf den Trainingsdaten): 0,92–0,93.
-    - Unsere eigene Prüfung auf den reachseq-Testbildern: tiny_b16 0,888, small_b16 0,894, tiny_b8 0,884,
-      small_b8 0,885. Die volle Tabelle schafft dort 0,896 bzw. 0,885.
-    - Live nichts.
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) T_small_b16 erreicht live auf beiden Seiten ≥ 0,95.
-  - (2) Alle vier Programme erreichen auf der nie geübten Seite ≥ 0,93 und liegen damit über dem festen Zellcode
-    (0,89–0,91).
-  - (3) tiny und small unterscheiden sich je Code-Breite und Seite um höchstens 0,03.
-  - (4) 8 und 16 Bit unterscheiden sich bei gleicher Programmgröße je Seite um höchstens 0,03.
-  - (5) Das beste Programm erreicht auf der nie geübten Seite ≥ 0,96, so viel wie die wahren Zellen.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
