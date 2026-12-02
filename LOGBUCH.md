@@ -7186,5 +7186,27 @@ Bilanz: 4 von 5. Unterschätzt habe ich, wie viel schon Tag 1 trägt.
 
 ## Laufend / offen
 
+- **K-B v1: Leser mit Unsicherheit (Worker-Job `kb_v1`, gestartet 2026-12-02):**
+  - Aufbau wie K-B v0: 30 000 Partien, `--val 0.1`, Seeds 0 und 1, je 300 Partien gegen den Zufallsgegner und
+    gegen den Tiefe-1-Gegner.
+  - Neuer Spieler `look_kbsafe`:
+    - Der Leser meldet eine 25-Bit-Maske `uncertain`: Punkte, deren Abstand zwischen bester und zweitbester
+      Klasse unter tau liegt.
+    - tau wird auf den Validierungsstellungen so gewählt, dass 99 % der falsch gelesenen Punkte markiert sind.
+    - Erlaubt sind nur Züge in `legal & ~uncertain`, die außerdem legal sind, wenn man die unsicheren Punkte als
+      Gegner liest (pessimistisch) und wenn man sie als leer liest (optimistisch).
+  - Vorher gesehen nur der Rauchtest (600 Partien, schwacher Leser, 20 Spiele): Mit `legal & ~uncertain` allein kam
+    ein Selbstmordzug durch, weil nur ein Nachbar falsch gelesen war. Daher gibt es die Prüfung über die beiden
+    Brettvarianten. Live-Werte des echten Laufs habe ich nicht gesehen.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) Gegen den Zufallsgegner endet höchstens 1 % der Partien von `look_kbsafe` mit einem abgelehnten Zug, je
+    Seed ≤ 3 von 300 (v0: 18 / 17).
+  - (2) Gegen den Zufallsgegner liegt `look_kbsafe` im Mittel beider Seeds höchstens 0,05 unter `look_kb`
+    (v0: 0,88).
+  - (3) Gegen den Tiefe-1-Gegner sinken die abgelehnten Züge mindestens auf die Hälfte (v0: 101 / 168).
+  - (4) Gegen den Tiefe-1-Gegner liegt `look_kbsafe` im Mittel mindestens 0,10 über `look_kbnet`.
+  - (5) Die Abdeckung der falsch gelesenen Punkte im Spiel ist gegen den Zufallsgegner ≥ 0,97 und gegen den
+    Tiefe-1-Gegner niedriger, weil solche Stellungen nicht im Training vorkommen.
+  - (6) `look_kbnet` wiederholt die v0-Werte je Seed und Gegner auf ±0,02 (gleiche Seeds).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

@@ -42,6 +42,12 @@ discrete port (me, op) -> (legal, cap, reply_cap[25]) (SPEC results/provenet/SPE
     look_kbnet  the same, but the board is the one READ from the latent (linear reader per point, fitted on the
                 training positions, lambda on the validation games): our perception writes the code. A move the
                 read board calls legal but the true board does not is rejected: the game counts as lost (`illegal`)
+    look_kbsafe K-B with an uncertain reader (2026-12-02): the board read as in look_kbnet, plus a 25-bit mask
+                `uncertain` of the points whose reader margin (best minus second class score) is below tau; only
+                moves in legal & ~uncertain that are also legal with the uncertain points read as the opponent's
+                (pessimistic) and as empty (optimistic) are considered (ProveNet's proposal: legal & ~uncertain
+                alone lets suicides through when only a neighbour is misread; if none is left, legal). tau is
+                fixed on the validation positions: the smallest margin that flags UNC_COVER of the misread points
 The oracle here is computed with our rules exactly as in scripts/provenet_batch.py; every board it is asked about is
 kept (row field kb_queries, unique (me, op)) so that ProveNet can check its kernel bit-exact on exactly these boards:
 if it agrees everywhere, the games with the kernel would have been the same.
@@ -282,6 +288,27 @@ def kb_oracle(me, op, log=None):
     return lmask, atari_points(me, op), rep
 
 
+UNC_COVER = 0.99
+
+
+def board_scores(X, W):
+    """Reader scores [n, 25, 3] -> (read board [n, 25], margin best - second [n, 25])."""
+    S = (X @ W).reshape(len(X), NP, 3)
+    top = np.sort(S, -1)
+    return S.argmax(-1), top[..., 2] - top[..., 1]
+
+
+def calibrate_uncertain(Zv, bv, W):
+    """tau: the smallest margin that flags UNC_COVER of the misread points of the validation positions."""
+    pv, mg = board_scores(np.c_[Zv, np.ones(len(Zv))], W)
+    wrong = pv != bv
+    tau = float(np.quantile(mg[wrong], UNC_COVER)) if wrong.any() else 0.0
+    flag = mg < tau
+    return tau, {"tau": round(tau, 4), "flag_rate": round(float(flag.mean()), 4),
+                 "cover": round(float(flag[wrong].mean()), 4) if wrong.any() else 1.0,
+                 "boards_unflagged_wrong": round(float((wrong & ~flag).any(1).mean()), 4)}
+
+
 def fit_board_reader(Z, boards, Zv, bv):
     """Linear reader latent -> board (3 classes per point), lambda by board accuracy on the validation positions."""
     X, Xv = np.c_[Z, np.ones(len(Z))], np.c_[Zv, np.ones(len(Zv))]
@@ -294,10 +321,11 @@ def fit_board_reader(Z, boards, Zv, bv):
 
 
 @torch.no_grad()
-def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None):
+def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=None, ulog=None):
     """Mean return, win / loss rate of a player against the opponent of cls."""
     rng = np.random.default_rng(seed)
     illegal = misread = turns = 0
+    unc_pts = wrong_pts = wrong_flag = no_safe = 0
     mu_t, sd_t = torch.from_numpy(mu.astype(np.float32)), torch.from_numpy(sd.astype(np.float32))
     rets = []
     for _ in range(n):
@@ -318,17 +346,32 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None):
                 p = best_move(g.me, g.op, EXPERT_DEPTH)
             elif kind == "wake":
                 p = lg[int(logits[0, [cl.CaptureGoNum.actions[q] for q in lg]].argmax())]
-            elif kind in ("look_kb", "look_kbnet"):
+            elif kind in ("look_kb", "look_kbnet", "look_kbsafe"):
                 turns += 1
                 if kind == "look_kb":
                     me, op = g.me, g.op
                 else:
-                    bd = cl.predict("board", np.c_[z.numpy(), np.ones(1)], reader)[0]
+                    bd, mg = board_scores(np.c_[z.numpy(), np.ones(1)], reader)
+                    bd, mg = bd[0], mg[0]
                     me = sum(1 << q for q in range(NP) if bd[q] == 1)
                     op = sum(1 << q for q in range(NP) if bd[q] == 2)
                     misread += (me, op) != (g.me, g.op)
                 lmask, cmask, rep = kb_oracle(me, op, log)
                 cand = [q for q in range(NP) if (lmask >> q) & 1] or lg
+                if kind == "look_kbsafe":
+                    unc = sum(1 << q for q in range(NP) if mg[q] < tau)
+                    tb = np.array([1 if (g.me >> q) & 1 else 2 if (g.op >> q) & 1 else 0 for q in range(NP)])
+                    wr = bd != tb
+                    unc_pts += bin(unc).count("1")
+                    wrong_pts += int(wr.sum())
+                    wrong_flag += int((wr & (mg < tau)).sum())
+                    if ulog is not None:
+                        ulog.add((int(me), int(op), int(unc)))
+                    lp = kb_oracle(me & ~unc, op | unc, log)[0]          # uncertain read as the opponent's
+                    lo = kb_oracle(me & ~unc, op & ~unc, log)[0]         # uncertain read as empty
+                    safe = [q for q in cand if not (unc >> q) & 1 and (lp >> q) & 1 and (lo >> q) & 1]
+                    no_safe += not safe
+                    cand = safe or cand
                 q_ = []
                 for a in cand:
                     if (cmask >> a) & 1:
@@ -397,8 +440,11 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None):
     rets = np.array(rets)
     out = {"ret": round(float(rets.mean()), 4), "win": round(float((rets > 0).mean()), 4),
            "loss": round(float((rets < 0).mean()), 4), "n": n}
-    if kind == "look_kbnet":
+    if kind in ("look_kbnet", "look_kbsafe"):
         out.update({"illegal": illegal, "misread_turns": round(misread / max(turns, 1), 4), "turns": turns})
+    if kind == "look_kbsafe":
+        out.update({"unc_per_turn": round(unc_pts / max(turns, 1), 3), "wrong_per_turn": round(wrong_pts / max(turns, 1), 3),
+                    "cover": round(wrong_flag / max(wrong_pts, 1), 4), "no_safe": no_safe})
     return out
 
 
@@ -446,15 +492,19 @@ def job(a):
             res["value_" + t] = check_value(Mo, P, D[t], H[t], mu, sd)
             res["tactics_" + t] = check_tactics(Mo, D[t], H[t], mu, sd)
         pl = players if tv == tactics[0] else [k for k in players if k not in ("random", "wake", "expert")]
-        reader, log = None, set()
-        if "look_kbnet" in pl:
+        reader, log, tau, ulog = None, set(), None, set()
+        if "look_kbnet" in pl or "look_kbsafe" in pl:
             bt = np.stack([l["board"] for g in D["train"][:n_tr] for l in g["lab"]])
             bv = np.stack([l["board"] for g in D["train"][n_tr:] for l in g["lab"]])
             reader, res["board_reader"] = fit_board_reader(Z.numpy(), bt, vset[0].numpy(), bv)
+            tau, res["uncertain"] = calibrate_uncertain(vset[0].numpy(), bv, reader)
         for t, cls in (("rand", CaptureGoNumRand), ("mid", CaptureGoNum)):
-            res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed, reader, log) for k in pl}
+            res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed, reader, log, tau, ulog)
+                                for k in pl}
         if log:
             res["kb_queries"] = sorted(log)
+        if ulog:
+            res["kb_uncertain"] = sorted(ulog)
         rows.append(res)
     return rows
 
