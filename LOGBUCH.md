@@ -7502,5 +7502,22 @@ dieselben Ausgaben geliefert wie unsere Rechnung. Ob das Orakel hilft, hängt al
 
 ## Laufend / offen
 
+- **K-B v4: Leser lernt auf Stellungen gegen den Tiefe-1-Gegner nach (Worker-Job `kb_v4`, gestartet 2026-12-02,
+  vom Nutzer beauftragt):** Aufbau wie K-B v3, mit `--reader mix`.
+  - **Training des Lesers:** zusätzlich auf 80 % der Partien des Datensatzes `mid`. Das sind Partien der
+    Datenpolitik gegen den Tiefe-1-Gegner mit Brett-Etiketten aus dem Simulator, nicht die Auswertungspartien.
+  - **Validierung:** lambda, tau und T auf den zurückgehaltenen Stellungen beider Verteilungen.
+  - **Spieler:** `look_kbnet`, `look_kbsafe` und `look_kbprob` mit diesem Leser.
+  - **Vorher gesehen:** nur der Rauchtest (600 Partien, 10 Spiele). Brett-Lesung auf zurückgehaltenen
+    mid-Stellungen: ohne Nachlernen 0,72, mit 0,83 (163 Stellungen).
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) Ganze Bretter auf den zurückgehaltenen mid-Stellungen: Der Mix-Leser liegt mindestens 0,03 über dem alten
+    Leser.
+  - (2) Gegen den Tiefe-1-Gegner sinkt der Anteil der Züge auf falsch gelesenem Brett bei `look_kbnet` von
+    0,37 / 0,25 auf ≤ 0,20 je Seed.
+  - (3) Gegen den Tiefe-1-Gegner halbieren sich die Partien mit abgelehntem Zug bei `look_kbnet` mindestens
+    (v0: 101 / 168, also ≤ 50 / 84).
+  - (4) Gegen den Tiefe-1-Gegner liegt `look_kbprob` im Mittel beider Seeds ≥ −0,45 (v3: −0,50, wahres Brett −0,36).
+  - (5) Gegen den Zufallsgegner verliert `look_kbprob` nichts: Mittel ≥ 0,78 (v3: 0,80).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

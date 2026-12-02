@@ -59,6 +59,11 @@ discrete port (me, op) -> (legal, cap, reply_cap[25]) (SPEC results/provenet/SPE
                 renormalized over U'. Per move a: P_cap = p(a captures), P_rep = p(a legal, no capture, the
                 opponent can capture), P_ill = p(a illegal); Q(a) = P_cap - P_rep - P_ill + (1 - P_cap - P_rep -
                 P_ill) * mean V(P(h, a, b)). Ties thus resolve by V too
+K-B v4 (2026-12-02), --reader mix: the board reader (and tau, T) is fitted on the training positions PLUS the first
+    READER_MID_TRAIN of the games against the depth-1 opponent (data set "mid": the data policy against CaptureGoNum,
+    board labels from the simulator, not the evaluation games); lambda, tau and T on the held-out positions of both
+    (the last rand-training games and the remaining mid games). The row field reader_mid reports the board reading
+    of the plain and the mix reader on the held-out mid positions
 The oracle here is computed with our rules exactly as in scripts/provenet_batch.py; every board it is asked about is
 kept (row field kb_queries, unique (me, op)) so that ProveNet can check its kernel bit-exact on exactly these boards:
 if it agrees everywhere, the games with the kernel would have been the same.
@@ -300,6 +305,7 @@ def kb_oracle(me, op, log=None):
 
 
 UNC_COVER = 0.99
+READER_MID_TRAIN = 0.8
 PESS_K = 6
 
 
@@ -557,7 +563,7 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=
 
 # ------------------------------------------------------------------------------------------------- run
 def job(a):
-    seed, n_games, n_play, ckpt_dir, threads, steps, eps, val, players, tactics = a
+    seed, n_games, n_play, ckpt_dir, threads, steps, eps, val, players, tactics, reader_kind = a
     cl.EPS = eps
     torch.set_num_threads(threads)
     torch.manual_seed(seed)
@@ -603,9 +609,28 @@ def job(a):
         if {"look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob"} & set(pl):
             bt = np.stack([l["board"] for g in D["train"][:n_tr] for l in g["lab"]])
             bv = np.stack([l["board"] for g in D["train"][n_tr:] for l in g["lab"]])
-            reader, res["board_reader"] = fit_board_reader(Z.numpy(), bt, vset[0].numpy(), bv)
-            tau, res["uncertain"] = calibrate_uncertain(vset[0].numpy(), bv, reader)
-            temp, res["reader_temp"] = calibrate_temp(vset[0].numpy(), bv, reader)
+            Zr, Zrv = Z.numpy(), vset[0].numpy()
+            n_mt = int(round(READER_MID_TRAIN * len(D["mid"])))
+            n_mp = sum(len(g["obs"]) for g in D["mid"][:n_mt])
+            Zm = ((H["mid"] - mu) / sd).astype(np.float32)
+            bm = np.stack([l["board"] for g in D["mid"] for l in g["lab"]])
+            Zmt, bmt, Zmv, bmv = Zm[:n_mp], bm[:n_mp], Zm[n_mp:], bm[n_mp:]
+            plain = fit_board_reader(Zr, bt, Zrv, bv)[0]
+            if reader_kind == "mix":
+                Zr, bt = np.concatenate([Zr, Zmt]), np.concatenate([bt, bmt])
+                Zrv, bv = np.concatenate([Zrv, Zmv]), np.concatenate([bv, bmv])
+            reader, res["board_reader"] = fit_board_reader(Zr, bt, Zrv, bv)
+            tau, res["uncertain"] = calibrate_uncertain(Zrv, bv, reader)
+            temp, res["reader_temp"] = calibrate_temp(Zrv, bv, reader)
+            res["reader_kind"] = reader_kind
+            Xmv = np.c_[Zmv, np.ones(len(Zmv))]
+            res["reader_mid"] = {}
+            for nm, W in (("plain", plain), ("mix", reader if reader_kind == "mix" else fit_board_reader(
+                    np.concatenate([Z.numpy(), Zmt]), np.concatenate([bt, bmt]),
+                    np.concatenate([vset[0].numpy(), Zmv]), np.concatenate([bv, bmv]))[0])):
+                pv = board_scores(Xmv, W)[0]
+                res["reader_mid"][nm] = {"point_acc": round(float((pv == bmv).mean()), 4),
+                                         "board_acc": round(float((pv == bmv).all(1).mean()), 4), "n": int(len(bmv))}
         for t, cls in (("rand", CaptureGoNumRand), ("mid", CaptureGoNum)):
             res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed, reader, log, tau,
                                           ulog if k == "look_kbsafe" else None,
@@ -636,9 +661,10 @@ def main():
     ap.add_argument("--val", type=float, default=0.0)
     ap.add_argument("--players", nargs="+", default=["random", "wake", "look", "look_true", "expert"])
     ap.add_argument("--tactics", nargs="+", default=["pair"])
+    ap.add_argument("--reader", choices=["plain", "mix"], default="plain", help="K-B v4: board reader also on mid")
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
-    jobs = [(s, a.games, a.play, a.ckpt_dir, a.threads, a.steps, e, a.val, a.players, a.tactics)
+    jobs = [(s, a.games, a.play, a.ckpt_dir, a.threads, a.steps, e, a.val, a.players, a.tactics, a.reader)
             for e in a.eps for s in a.seeds]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
