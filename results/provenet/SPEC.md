@@ -102,6 +102,34 @@ Rückgabe wie in v0: eine Wahrheitstabelle `code,action` für alle 65 536 Codes.
 wahren und mit gelesenen Zellen und vergleichen mit v0 (0,91 / 0,65 und 0,90 / 0,59) und mit unserem D nach den
 Nächten (0,99 / 0,99).
 
+## K-A v2: Übergänge mit der geschriebenen Hand-Zelle (2026-12-02)
+
+`ka_v2_transitions.csv` (128 000 Zeilen, `scripts/provenet_ka_v2.py`): dieselben R6-Tagesschritte wie in K-A v1,
+aber der Code enthält die Hand-Zelle so, wie unsere Netze sie aus dem Kamerabild **schreiben**, nicht die wahre aus
+dem Simulator.
+
+Hintergrund: In K1 am Arm (LOGBUCH 2026-12-02) treffen auch besser trainierte Schreiber die exakte Zelle nur zu
+0,72–0,73. Live mit v1b kostet das auf der zurückgehaltenen Seite 0,05–0,07, und mehr Training hilft nicht. Die
+Zelle steht vermutlich nicht eindeutig im Bild. Darum soll das Programm auf den Codes entstehen, die unsere
+Wahrnehmung tatsächlich liefert.
+
+Zwei Schreiber, keiner hat die R6-Tagesbilder im Training gesehen:
+
+| Spalten | Schreiber | exakt wie Simulator auf diesen Bildern | live (Tabelle v1b) |
+|---|---|---|---|
+| `code_enc`, `next_code_enc` | R3b-Encoder `robot_handcell` (der von K-A v0/v1) | 0,675 | 0,98 / 0,91 |
+| `code_long`, `next_code_long` | K1-Schreiber `long` | 0,736 | 0,98 / 0,89 |
+
+Die übrigen Spalten sind wie in v1: `seed`, `day`, `episode`, `t`, `side`, `action`, `near_next`, `success_end`.
+- Die Würfel-Zelle kommt wie live aus dem Simulator (Blick auf dem Würfel).
+- `0xFFFF` bedeutet, dass der Schreiber die Hand außer Sicht meldet.
+- Die wahre Zelle ist absichtlich nicht enthalten.
+
+**Bitte:** je Schreiber eine Tabelle `code,action` für alle 65 536 Codes, aus allen Tagen synthetisiert wie v1b.
+Vorgeschlagene Namen: `ka_truth_table_v2_enc.csv` und `ka_truth_table_v2_long.csv`. Live messen wir jede Tabelle mit
+genau ihrem Schreiber (`policy_server.py --cells-net`). Vergleich: v1b mit wahren Zellen 0,97 / 0,96, mit dem
+jeweiligen Schreiber 0,98 / 0,91 bzw. 0,98 / 0,89.
+
 ## K-B v1: Leser mit Unsicherheit (2026-12-02)
 
 `kb_queries_v1.csv` / `kb_queries_v1_expected.csv`: alle 11 486 Bretter (me, op), die das Orakel im Lauf K-B v1

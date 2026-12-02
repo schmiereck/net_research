@@ -2025,6 +2025,10 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
     Hand-Zelle öfter exakt (0,73 statt 0,66), live mit der v1b-Tabelle aber nicht besser (nie geübt 0,89 gegen 0,91,
     wahre Zellen 0,96). Die Zelle steht nicht eindeutig im Bild. Vorhersage 1 von 4. Folgerung: die Tabelle auf den
     geschriebenen Codes synthetisieren (Übergang zu K2).
+  - **K-A v2 übergeben (2026-12-02):** `results/provenet/ka_v2_transitions.csv`, die R6-Übergänge mit der von
+    unseren Netzen geschriebenen Hand-Zelle (zwei Schreiber, beide ohne R6-Bilder im Training). ProveNet
+    synthetisiert je Schreiber eine Tabelle; live mit genau diesem Schreiber. Vor dem Lauf kommt die Vorhersage ins
+    LOGBUCH.
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.
