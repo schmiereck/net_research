@@ -7847,5 +7847,18 @@ Bilanz: 2 von 5. ProveNets Schätzung von etwa +0,01 war die bessere.
 
 ## Laufend / offen
 
+- **K-A v3: Code mit Zeitkontext, live (gestartet 2026-12-02, vom Nutzer beauftragt):**
+  - **Tabelle:** ProveNet hat `ka_truth_table_v3.csv` aus `ka_v3_transitions.csv` synthetisiert (ProveNet-Commit
+    edcc022): Basis wie v2 plus 26 Ausnahmen für die aktuelle Zelle und 16 Ausnahmen, die die Bewegung nutzen. Ein
+    Beispiel: nicht zu früh anhalten, wenn die Hand sich noch bewegt.
+  - **Live:** Spieler `tablenet_ctx`; die Zellen schreibt der R3b-Encoder. 100 + 100 Szenen wie bisher.
+  - **Vorher gesehen:** ProveNets Schätzung im eigenen Modell mit Bewegung, mit Kontext gegen ohne. Bei H = 8 sind es
+    0,937 / 0,965 gegen 0,934 / 0,964, in der Kreuzvalidierung über die Seeds 0,933 / 0,959 gegen 0,932 / 0,958.
+    Das ist also kaum ein Gewinn.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) Auf der nie geübten Seite liegt `tablenet_ctx` innerhalb von ± 0,03 um 0,91 (v2_enc mit Encoder-Zellen). Der
+    Zeitkontext bringt keinen klaren Gewinn, wie ProveNets Modell schätzt.
+  - (2) Auf der geübten Seite bleibt es bei ≥ 0,96.
+  - (3) Auf der nie geübten Seite bleibt `tablenet_ctx` unter den wahren Zellen (0,96).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
