@@ -7909,27 +7909,67 @@ Bilanz: 3 von 3. Ich bin ProveNets Modellschätzung gefolgt, die in v1b und v2 r
 **Belege.** `results/robot_live_arm.jsonl` (1 Zeile `ka_v3`), `results/provenet/ka_v3_transitions.csv`,
 `ka_truth_table_v3.csv`, `scripts/provenet_ka_v3.py`; rdf_thalamus_sml b708d6c (`tablenet_ctx`).
 
+## 2026-12-02 — K2.0 am Arm: ein frei gelernter Code bildet den Planer D ab, mit 16 Bit zu 0,90 (1917 Codes) und mit 8 Bit zu 0,88 (145 Codes)
+
+**Frage.** Erster Schritt von K2 (PLAN_TRAINER Abschnitt 10, „K2 am Arm“). Der Code hat keine vorgegebene Bedeutung
+mehr. Wie gut kann ein B-Bit-Code, den unser Netz frei lernt, die Entscheidung des Planers D tragen? Wie viele
+Codes braucht es dafür?
+
+**Gemacht.** `netresearch/arm_code.py`, Worker-Job `20261202-191804-k20` (11 min). Danach lokal der Export für
+ProveNet: `results/provenet/k2_k20_b16_tuples.csv` und `k2_k20_b8_tuples.csv`, je 288 000 Schritte aus R6-Tagen und
+reachseq-Training. Die Encoder liegen auf dem Share als `data/robot/robot_k2enc_k20_b<B>_s0.pt`.
+
+> - **K2.0 am Arm: freier Code, gelernt auf den Planer D (Worker-Job `k20`, gestartet 2026-12-02, vom Nutzer
+>   beauftragt):**
+>   - **Training** (`netresearch/arm_code.py run --bits 16 8 --updates 30000`): Encoder E (layer_s 100k) mit
+>     B-Bit-Engpass (Straight-Through) und ein kleiner Decoder (Bits → 2 × 32 → 9), gemeinsam auf die Aktion von D.
+>     D ist der R6-Kopf; seine Etiketten kommen aus eigener Erfahrung.
+>   - **Daten:** reachseq-Training plus R6-Tagesbilder (324 000 Bilder).
+>   - **Prüfung auf den reachseq-Testbildern:**
+>     - Übereinstimmung mit D für den Decoder;
+>     - Übereinstimmung mit D für die beste Tabelle Code → Aktion (Mehrheit je Code auf dem Training, die
+>       LUT-Obergrenze);
+>     - Zahl der genutzten Codes.
+>   - **Danach:** Export der Tupel für ProveNet (K2.1).
+>   - **Vorher gesehen:** nur der Rauchtest (8 Bit, 300 Updates): Decoder 0,69, LUT 0,70, 105 Codes.
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) 16 Bit: Der Decoder stimmt auf den Testbildern zu ≥ 0,88 mit D überein.
+>   - (2) 8 Bit: ≥ 0,85.
+>   - (3) Geübte und nie geübte Seite liegen je Variante höchstens 0,05 auseinander. D ist auf beiden Seiten gleich
+>     gut.
+>   - (4) Die LUT-Obergrenze liegt je Variante höchstens 0,02 über dem Decoder. Der Decoder schöpft den Code also aus.
+>   - (5) 16 Bit nutzt auf dem Training höchstens 3000 verschiedene Codes.
+
+**Ergebnis.** Übereinstimmung mit D auf den reachseq-Testbildern (36 000), geübt / nie geübt:
+
+| Bits | Decoder | beste Tabelle (LUT) | Codes Training / Test | Test-Codes nie im Training |
+|---|---|---|---|---|
+| 16 | 0,898 (0,891 / 0,905) | 0,896 | 1917 / 812 | 0,4 % |
+| 8 | 0,885 (0,868 / 0,903) | 0,885 | 145 / 98 | 0,03 % |
+
+**Vergleich mit der Vorhersage.**
+- (1) Getroffen: 16 Bit erreichen 0,898 (≥ 0,88).
+- (2) Getroffen: 8 Bit erreichen 0,885 (≥ 0,85).
+- (3) Getroffen: Geübte und nie geübte Seite liegen 0,015 bzw. 0,034 auseinander.
+- (4) Getroffen: Die beste Tabelle liegt nicht über dem Decoder (0,896 gegen 0,898).
+- (5) Getroffen: 16 Bit nutzen 1917 Codes (≤ 3000).
+
+Bilanz: 5 von 5.
+
+**Schluss.**
+- (a) **Ein freier Code trägt die Entscheidung des Planers zu etwa 0,9.** Der Rest sind vermutlich Fälle, in denen D
+  zwischen Nachbarrichtungen schwankt; geprüft ist das nicht. Wichtiger ist die Live-Messung.
+- (b) **8 Bit reichen fast:** 145 Codes statt 1917, bei 0,013 weniger. Für ProveNets kleine Programme (≤ 16 oder
+  ≤ 32 Knoten) ist das der interessantere Kandidat.
+- (c) **Keine Tabelle kann mehr aus dem Code holen als der Decoder.** Ein bewiesenes Programm T kann also höchstens
+  0,90 bzw. 0,89 Übereinstimmung erreichen. Die Frage für K2.1 ist, wie nah ein kleines T daran kommt.
+- (d) **Nächster Schritt:** ProveNet synthetisiert T_tiny und T_small auf beiden Codes (K2.1). Danach messen wir
+  live und trainieren E mit festem T nach (K2.2).
+
+**Belege.** `results/arm_code.jsonl` (2 Zeilen), `results/provenet/k2_k20_b16_tuples.csv`,
+`k2_k20_b8_tuples.csv`, `netresearch/arm_code.py`, Worker-Job `20261202-191804-k20`.
+
 ## Laufend / offen
 
-- **K2.0 am Arm: freier Code, gelernt auf den Planer D (Worker-Job `k20`, gestartet 2026-12-02, vom Nutzer
-  beauftragt):**
-  - **Training** (`netresearch/arm_code.py run --bits 16 8 --updates 30000`): Encoder E (layer_s 100k) mit
-    B-Bit-Engpass (Straight-Through) und ein kleiner Decoder (Bits → 2 × 32 → 9), gemeinsam auf die Aktion von D.
-    D ist der R6-Kopf; seine Etiketten kommen aus eigener Erfahrung.
-  - **Daten:** reachseq-Training plus R6-Tagesbilder (324 000 Bilder).
-  - **Prüfung auf den reachseq-Testbildern:**
-    - Übereinstimmung mit D für den Decoder;
-    - Übereinstimmung mit D für die beste Tabelle Code → Aktion (Mehrheit je Code auf dem Training, die
-      LUT-Obergrenze);
-    - Zahl der genutzten Codes.
-  - **Danach:** Export der Tupel für ProveNet (K2.1).
-  - **Vorher gesehen:** nur der Rauchtest (8 Bit, 300 Updates): Decoder 0,69, LUT 0,70, 105 Codes.
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) 16 Bit: Der Decoder stimmt auf den Testbildern zu ≥ 0,88 mit D überein.
-  - (2) 8 Bit: ≥ 0,85.
-  - (3) Geübte und nie geübte Seite liegen je Variante höchstens 0,05 auseinander. D ist auf beiden Seiten gleich
-    gut.
-  - (4) Die LUT-Obergrenze liegt je Variante höchstens 0,02 über dem Decoder. Der Decoder schöpft den Code also aus.
-  - (5) 16 Bit nutzt auf dem Training höchstens 3000 verschiedene Codes.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

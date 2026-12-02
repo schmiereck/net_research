@@ -2106,6 +2106,10 @@ Vergleich: D 0,99 / 0,99, v1b mit wahren Zellen 0,97 / 0,96, mit geschriebenen Z
   - Bei 8 Bit bleibt die Tabelle 65 536 Zeilen lang. Unsere oberen 8 Bit sind 0, und T hängt beweisbar nicht von
     ihnen ab.
 
+**K2.0 erledigt (2026-12-02, LOGBUCH):** Der freie Code trägt D zu 0,898 (16 Bit, 1917 Codes) bzw. 0,885 (8 Bit,
+145 Codes). Mehr kann auch eine volle Tabelle nicht herausholen. Die Tupel sind als `k2_k20_b{16,8}_tuples.csv`
+an ProveNet übergeben (K2.1). Vorhersage 5 von 5.
+
 **Risiko:** Ein freier Code von 16 Bit kann D bis auf seinen eigenen Fehler nachbilden. Das bewiesene Programm wäre
 dann nur ein Nachschlagewerk. Interessant wird es, wenn T klein bleibt, etwa ein Programm von wenigen hundert Byte, und
 die Übereinstimmung trotzdem hoch. Deshalb messen wir auch die Größe von T und vergleichen eine Fassung mit

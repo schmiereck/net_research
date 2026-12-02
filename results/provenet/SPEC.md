@@ -154,6 +154,29 @@ darf die Bewegung (aktuelle minus vorige Zelle) nutzen, etwa um am Würfel nicht
 unser Spieler `tablenet_ctx` (rdf_thalamus_sml), der den Code genauso bildet. Vergleich: v2_enc mit
 Encoder-Zellen 0,98 / 0,91, mit wahren Zellen 0,98 / 0,96.
 
+## K2.0 am Arm: freier Code (2026-12-02)
+
+`k2_k20_b16_tuples.csv` und `k2_k20_b8_tuples.csv` (je 288 000 Zeilen, `netresearch/arm_code.py export`). Der Code
+hat **keine vorgegebene Bedeutung**. Unser Encoder schreibt ihn mit 16 bzw. 8 Bit, gelernt darauf, die Aktion
+unseres Planers D (R6) zu treffen. Bei 8 Bit sind die oberen 8 Bit 0. Kein Code ist reserviert, auch „Hand außer
+Sicht“ lernt der Encoder frei mit.
+
+| Spalte | Bedeutung |
+|---|---|
+| `source`, `seed`, `day`, `episode`, `t` | Herkunft: `r6` (R6-Tage, eigenes Handeln) oder `reachseq` (Trainingsfolgen; dort `seed`, `day` = −1) |
+| `side` | 0 = geübte Seite, 1 = nie geübte Seite (Startlage) |
+| `code` | der geschriebene Code dieses Bildes |
+| `d_action` | die Aktion von D auf diesem Bild, 0..8, Bedeutung wie in K-A |
+| `next_code` | der Code des nächsten Bildes der Folge |
+| `near_next` | 1, wenn die Hand danach näher als 1,5 cm am Würfel ist |
+
+Offline-Obergrenze (beste Tabelle je Code auf unseren Trainingsbildern, geprüft auf reachseq-Test): 16 Bit 0,896,
+8 Bit 0,885 Übereinstimmung mit D, bei 1917 bzw. 145 genutzten Codes.
+
+**Bitte (K2.1):** je Code-Breite T_tiny (≤ 16 Knoten) und T_small (≤ 32 Knoten) als Tabelle `code,action` über alle
+65 536 Codes. Namen: `k2_T_<tiny|small>_b<16|8>.csv`. Ziel ist die Übereinstimmung mit `d_action`. Live misst unser
+Spieler `tablecode` jede Tabelle mit genau dem Encoder ihrer Code-Breite.
+
 ## K-B v1: Leser mit Unsicherheit (2026-12-02)
 
 `kb_queries_v1.csv` / `kb_queries_v1_expected.csv`: alle 11 486 Bretter (me, op), die das Orakel im Lauf K-B v1
