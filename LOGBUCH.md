@@ -7770,5 +7770,25 @@ eindeutig im Bild steht.
 
 ## Laufend / offen
 
+- **K-A v2: Tabellen auf den geschriebenen Zellen, live (gestartet 2026-12-02, vom Nutzer beauftragt):**
+  - **Synthese bei ProveNet:** aus `ka_v2_transitions.csv` je Schreiber eine Tabelle (ProveNet-Commit 52935f1),
+    ohne wahre Zellen. `ka_truth_table_v2_enc.csv` gehört zum R3b-Encoder, `ka_truth_table_v2_long.csv` zum
+    K1-Schreiber `long`.
+  - **Live in MuJoCo** mit der v1b-Tabelle als Vergleich, 100 + 100 Szenen wie bisher; je Tabelle `tablenet` mit
+    genau ihrem Schreiber und `table` mit wahren Zellen.
+  - **Vorher gesehen:**
+    - ProveNets Schätzung im eigenen Modell der Übergänge, v2 gegen v1b: H = 8 0,94 / 0,97 gegen 0,93 / 0,96, also
+      etwa +0,01.
+    - Die Zahl der Codes mit Würfel in (7, 7), auf denen sich v2 von v1b unterscheidet, habe ich mir angesehen.
+    - Live nichts.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) v2_enc mit dem Encoder (`tablenet`) erreicht auf der nie geübten Seite ≥ 0,93 (v1b mit demselben Encoder
+    0,91).
+  - (2) v2_long mit dem Schreiber `long` erreicht auf der nie geübten Seite ≥ 0,92 (v1b mit `long` 0,89).
+  - (3) Auf der geübten Seite bleiben beide ≥ 0,96.
+  - (4) Mindestens eine der beiden liegt auf der nie geübten Seite höchstens 0,03 unter v1b mit wahren Zellen
+    (0,96).
+  - (5) Mit wahren Zellen (`table`) sind die v2-Tabellen auf der nie geübten Seite nicht besser als v1b (≤ 0,96).
+    Sie sind auf geschriebene Codes zugeschnitten.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
