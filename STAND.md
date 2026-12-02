@@ -473,4 +473,5 @@ Erfahrungen, die in die Pipeline gehören:
   über die unsicheren Punkte pessimistisch zu rechnen (jede Belegung) schadet stark (0,35 statt 0,79); die
   Unsicherheit braucht Wahrscheinlichkeiten, nicht nur eine Maske. K-B v3: Mit den Wahrscheinlichkeiten des Lesers
   gewichtet, ist der Absturz weg, aber kaum Gewinn über v1; die Fehler des Lesers entstehen mit Zuversicht, der
-  Engpass ist die Wahrnehmung.
+  Engpass ist die Wahrnehmung. K-B v4: Lernt der Leser auf Stellungen gegen den Tiefe-1-Gegner nach, liest er dort
+  0,93 statt 0,81 der Bretter richtig, und die Orakel-Spieler kommen bis auf 0,07–0,11 an das wahre Brett heran.

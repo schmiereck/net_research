@@ -7500,24 +7500,86 @@ dieselben Ausgaben geliefert wie unsere Rechnung. Ob das Orakel hilft, hängt al
 
 **Belege.** `results/provenet/kb_prob_v3_provenet.csv`, `kb_queries_v3_provenet.csv`.
 
+## 2026-12-02 — K-B v4: lernt der Leser auf Stellungen gegen den Tiefe-1-Gegner nach, liest er dort 0,93 statt 0,81 der Bretter richtig, und alle Orakel-Spieler gewinnen gegen diesen Gegner 0,03–0,10; die Lücke zum wahren Brett schrumpft auf etwa 0,1
+
+**Frage.** K-B v3 ergab: Der Engpass ist die Wahrnehmung. Gegen den Tiefe-1-Gegner irrt der Leser mit Zuversicht.
+Hilft es, den Leser auch auf Stellungen dieser Verteilung zu trainieren?
+
+**Gemacht.** `netresearch/cg_value.py --reader mix`, Worker-Job `20261202-133140-kb_v4` (46 min, drei Spieler).
+Der Export für ProveNet steht in `results/provenet/`:
+- `kb_queries_v4.csv` mit `_expected` (11 453 Bretter);
+- `kb_uncertain_v4_expected.csv` (4068 Tripel);
+- `kb_prob_v4_expected.csv` (4177 Zeilen).
+
+> - **K-B v4: Leser lernt auf Stellungen gegen den Tiefe-1-Gegner nach (Worker-Job `kb_v4`, gestartet 2026-12-02,
+>   vom Nutzer beauftragt):** Aufbau wie K-B v3, mit `--reader mix`.
+>   - **Training des Lesers:** zusätzlich auf 80 % der Partien des Datensatzes `mid`. Das sind Partien der
+>     Datenpolitik gegen den Tiefe-1-Gegner mit Brett-Etiketten aus dem Simulator, nicht die Auswertungspartien.
+>   - **Validierung:** lambda, tau und T auf den zurückgehaltenen Stellungen beider Verteilungen.
+>   - **Spieler:** `look_kbnet`, `look_kbsafe` und `look_kbprob` mit diesem Leser.
+>   - **Vorher gesehen:** nur der Rauchtest (600 Partien, 10 Spiele). Brett-Lesung auf zurückgehaltenen
+>     mid-Stellungen: ohne Nachlernen 0,72, mit 0,83 (163 Stellungen).
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) Ganze Bretter auf den zurückgehaltenen mid-Stellungen: Der Mix-Leser liegt mindestens 0,03 über dem alten
+>     Leser.
+>   - (2) Gegen den Tiefe-1-Gegner sinkt der Anteil der Züge auf falsch gelesenem Brett bei `look_kbnet` von
+>     0,37 / 0,25 auf ≤ 0,20 je Seed.
+>   - (3) Gegen den Tiefe-1-Gegner halbieren sich die Partien mit abgelehntem Zug bei `look_kbnet` mindestens
+>     (v0: 101 / 168, also ≤ 50 / 84).
+>   - (4) Gegen den Tiefe-1-Gegner liegt `look_kbprob` im Mittel beider Seeds ≥ −0,45 (v3: −0,50, wahres Brett −0,36).
+>   - (5) Gegen den Zufallsgegner verliert `look_kbprob` nichts: Mittel ≥ 0,78 (v3: 0,80).
+
+**Ergebnis.**
+
+Leser auf den zurückgehaltenen mid-Stellungen (7842 Stellungen, beide Seeds gleich):
+
+| Leser | je Punkt | ganzes Brett |
+|---|---|---|
+| alt (nur Trainingsstellungen gegen den Zufallsgegner) | 0,990 | 0,813 |
+| mix | 0,997 | 0,926 |
+
+Auf den bisherigen Validierungsstellungen bleibt der Mix-Leser so gut wie der alte (Brett 0,929 gegen 0,928).
+Die Kalibrierung ändert sich kaum: tau 0,47, T 0,06.
+
+Ertrag je 300 Partien, Seed 0 / Seed 1 (abgelehnte Züge; Anteil der Züge auf falsch gelesenem Brett):
+
+| Spieler | Zufallsgegner v4 | Zufallsgegner vorher | Tiefe-1 v4 | Tiefe-1 vorher |
+|---|---|---|---|---|
+| `look_kbnet` | 0,82 / 0,79 (12 / 12) | 0,79 / 0,74 (18 / 17) | −0,32 / −0,53 (52 / 89; 0,21 / 0,08) | −0,44 / −0,62 (101 / 168; 0,37 / 0,25) |
+| `look_kbsafe` | 0,85 / 0,75 (3 / 2) | 0,84 / 0,75 | −0,35 / −0,56 (4 / 3) | −0,42 / −0,63 |
+| `look_kbprob` | 0,83 / 0,75 (3 / 1) | 0,86 / 0,74 | −0,37 / −0,57 (5 / 5) | −0,39 / −0,61 |
+| `look_kb` (wahres Brett) | | 0,91 / 0,85 | | −0,26 / −0,46 |
+
+**Vergleich mit der Vorhersage.**
+- (1) Getroffen: Der Mix-Leser liest 0,11 mehr ganze Bretter richtig (0,93 gegen 0,81).
+- (2) Verfehlt: Seed 0 liegt bei 0,21 (≤ 0,20 vorhergesagt), Seed 1 bei 0,08.
+- (3) Knapp verfehlt: 52 / 89 abgelehnte Züge statt ≤ 50 / 84, also fast genau halbiert.
+- (4) Verfehlt: Im Mittel −0,47 statt ≥ −0,45.
+- (5) Getroffen: Gegen den Zufallsgegner im Mittel 0,79 (≥ 0,78).
+
+Bilanz: 2 von 5. Die Richtung stimmt überall, die Schwellen lagen etwas zu hoch.
+
+**Schluss.**
+- (a) **Nachlernen auf der richtigen Verteilung wirkt.** Die Brett-Lesung gegen den Tiefe-1-Gegner steigt von 0,81
+  auf 0,93, ohne auf der alten Verteilung etwas zu kosten. Alle drei Spieler legen gegen den Tiefe-1-Gegner zu, um
+  0,10 (`look_kbnet`), 0,07 (`look_kbsafe`) und 0,03 (`look_kbprob`). Die Lücke zum wahren Brett (−0,36) beträgt
+  nun 0,07–0,11.
+- (b) **Mit dem besseren Leser bringen Absicherungen kaum noch etwas.** `look_kbnet` ohne jede Absicherung ist gegen
+  den Tiefe-1-Gegner im Mittel am besten (−0,43), obwohl 52 / 89 Partien mit einem abgelehnten Zug enden. Die
+  Unterschiede zwischen den drei Spielern liegen aber im Rauschen (Standardfehler etwa 0,05). Die Maske vermeidet
+  Ablehnungen und verliert diese Partien dann auf andere Weise; das zeigte schon v1.
+- (c) **Seed 0 liest im Spiel weiter schlecht** (21 % der Züge auf falsch gelesenem Brett gegen 8 % bei Seed 1),
+  bei gleichem Leser. Die Auswertungspartien von Seed 0 führen offenbar in Stellungen, die auch der Datensatz
+  `mid` (Datenpolitik gegen den Tiefe-1-Gegner) kaum enthält. Die eigenen Partien des Spielers bilden eine dritte
+  Verteilung.
+- (d) **Nächster Schritt:** Der Leser lernt auf den Stellungen, die die Orakel-Spieler selbst erreichen (Tag und
+  Nacht wie in R6, Etiketten aus dem Simulator). Oder er geht über zu K1: Unser Netz lernt, die Brett-Codes so zu
+  schreiben, dass das Orakel sie braucht.
+
+**Belege.** `results/cg_value_kb.jsonl` (2 Zeilen `tag` kb_v4), Worker-Job `20261202-133140-kb_v4`,
+`results/provenet/kb_*_v4*.csv`.
+
 ## Laufend / offen
 
-- **K-B v4: Leser lernt auf Stellungen gegen den Tiefe-1-Gegner nach (Worker-Job `kb_v4`, gestartet 2026-12-02,
-  vom Nutzer beauftragt):** Aufbau wie K-B v3, mit `--reader mix`.
-  - **Training des Lesers:** zusätzlich auf 80 % der Partien des Datensatzes `mid`. Das sind Partien der
-    Datenpolitik gegen den Tiefe-1-Gegner mit Brett-Etiketten aus dem Simulator, nicht die Auswertungspartien.
-  - **Validierung:** lambda, tau und T auf den zurückgehaltenen Stellungen beider Verteilungen.
-  - **Spieler:** `look_kbnet`, `look_kbsafe` und `look_kbprob` mit diesem Leser.
-  - **Vorher gesehen:** nur der Rauchtest (600 Partien, 10 Spiele). Brett-Lesung auf zurückgehaltenen
-    mid-Stellungen: ohne Nachlernen 0,72, mit 0,83 (163 Stellungen).
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) Ganze Bretter auf den zurückgehaltenen mid-Stellungen: Der Mix-Leser liegt mindestens 0,03 über dem alten
-    Leser.
-  - (2) Gegen den Tiefe-1-Gegner sinkt der Anteil der Züge auf falsch gelesenem Brett bei `look_kbnet` von
-    0,37 / 0,25 auf ≤ 0,20 je Seed.
-  - (3) Gegen den Tiefe-1-Gegner halbieren sich die Partien mit abgelehntem Zug bei `look_kbnet` mindestens
-    (v0: 101 / 168, also ≤ 50 / 84).
-  - (4) Gegen den Tiefe-1-Gegner liegt `look_kbprob` im Mittel beider Seeds ≥ −0,45 (v3: −0,50, wahres Brett −0,36).
-  - (5) Gegen den Zufallsgegner verliert `look_kbprob` nichts: Mittel ≥ 0,78 (v3: 0,80).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

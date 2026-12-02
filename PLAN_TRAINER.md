@@ -2011,7 +2011,11 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
   - **K-B v3 erledigt (2026-12-02, LOGBUCH):** Belegungen nach den kalibrierten Wahrscheinlichkeiten des Lesers
     gewichtet: Der Absturz von v2 ist weg, gegenüber v1 kaum Gewinn (0,80 gegen 0,79; −0,50 gegen −0,53). Der Leser
     legt auf unsichere Punkte im Median nur 1,3 % Gegenmasse; seine Fehler entstehen mit Zuversicht. Vorhersage
-    3 von 5. Engpass ist die Wahrnehmung: Leser auf Stellungen gegen den Tiefe-1-Gegner nachlernen, dann K1. Nächstes:
+    3 von 5. Engpass ist die Wahrnehmung: Leser auf Stellungen gegen den Tiefe-1-Gegner nachlernen, dann K1.
+  - **K-B v4 erledigt (2026-12-02, LOGBUCH):** Leser zusätzlich auf Stellungen gegen den Tiefe-1-Gegner: Brett-Lesung
+    dort 0,93 statt 0,81; alle Orakel-Spieler gegen diesen Gegner +0,03 bis +0,10, Lücke zum wahren Brett 0,07–0,11.
+    Absicherungen bringen mit dem besseren Leser kaum noch etwas. Vorhersage 2 von 5 (Richtung überall richtig).
+    Nächstes: Leser auf den eigenen Partien der Spieler (Tag und Nacht) oder K1. Nächstes:
     Leser mit Unsicherheit, dann K1 (unser Netz lernt die Codes zu schreiben).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
