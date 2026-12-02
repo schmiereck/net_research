@@ -1998,7 +1998,11 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
   - **K-B v0 erledigt (2026-12-01, LOGBUCH):** Orakel auf dem wahren Brett 0,88 (Regeln 0,89, wach 0,90); auf dem
     aus dem Latent gelesenen Brett 0,77, fast nur durch abgelehnte Züge (ein falsch gelesener Punkt genügt).
     Vorhersage 4 von 5. ProveNets Kernel stimmt auf allen 4688 abgefragten Brettern bit-genau (2026-12-02).
-    ProveNet schlägt für K1 eine Maske `uncertain` vor (legal & ~uncertain). Nächstes:
+    ProveNet schlägt für K1 eine Maske `uncertain` vor (legal & ~uncertain).
+  - **K-B v1 erledigt (2026-12-02, LOGBUCH):** Leser mit Unsicherheitsmaske (99 % der Fehllesungen markiert), nur
+    sichere Züge. Ablehnungen fallen auf ein Zehntel (Tiefe-1-Gegner 101 / 168 → 12 / 16), der Ertrag steigt kaum
+    (Zufallsgegner 0,79 / 0,75, Tiefe-1 −0,42 / −0,63). Der Engpass ist jetzt die Bewertung auf dem falsch
+    gelesenen Brett. Vorhersage 2 von 6. Nächstes: Unsicherheit auch in `cap` / `reply_cap` (pessimistisch). Nächstes:
     Leser mit Unsicherheit, dann K1 (unser Netz lernt die Codes zu schreiben).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das

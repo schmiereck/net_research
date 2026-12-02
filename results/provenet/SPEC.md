@@ -102,6 +102,18 @@ Rückgabe wie in v0: eine Wahrheitstabelle `code,action` für alle 65 536 Codes.
 wahren und mit gelesenen Zellen und vergleichen mit v0 (0,91 / 0,65 und 0,90 / 0,59) und mit unserem D nach den
 Nächten (0,99 / 0,99).
 
+## K-B v1: Leser mit Unsicherheit (2026-12-02)
+
+`kb_queries_v1.csv` / `kb_queries_v1_expected.csv`: alle 11 486 Bretter (me, op), die das Orakel im Lauf K-B v1
+gefragt wurde, mit unseren Ausgaben im Schema von v0. `kb_uncertain_v1_expected.csv`: 3980 Tripel
+(`me`, `op`, `uncertain`) des Spielers `look_kbsafe` mit:
+- `legal`: auf dem gelesenen Brett;
+- `legal_pess`: unsichere Punkte als Gegner gelesen;
+- `legal_opt`: unsichere Punkte als leer gelesen;
+- `safe_legal` = `legal & ~uncertain & legal_pess & legal_opt`.
+
+Bitte wie in v0 bit-genau mit eurem Kernel prüfen.
+
 ## Später: gemeinsamer Code-Bus
 
 v0 legt die Codes von Hand fest (Zelle, Brett). Ziel ist ein gemeinsamer diskreter Teil des Latents. Unser Netz

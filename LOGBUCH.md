@@ -7184,29 +7184,94 @@ Bilanz: 4 von 5. Unterschätzt habe ich, wie viel schon Tag 1 trägt.
 **Belege.** `results/provenet/ka_v1_transitions.csv`, `ka_truth_table_v1a.csv`, `ka_truth_table_v1b.csv`,
 `results/robot_live_arm.jsonl` (5 Zeilen `ka_v1a` / `ka_v1b`), `scripts/provenet_ka_v1.py`; ProveNet-Commit 852db30.
 
+## 2026-12-02 — K-B v1: ein Leser, der unsichere Punkte meldet, beseitigt fast alle abgelehnten Züge (Tiefe-1-Gegner 101 / 168 → 12 / 16), der Ertrag steigt aber kaum; der Engpass wandert von der Legalität zur Bewertung auf dem falsch gelesenen Brett
+
+**Frage.** In K-B v0 (2026-12-01) verlor die Vorausschau mit dem aus dem Latent gelesenen Brett vor allem durch
+abgelehnte Züge: Ein falsch gelesener Punkt genügte, damit das Orakel einen besetzten Punkt oder einen
+Selbstmordzug für legal hielt. Hilft es, wenn der Leser meldet, wo er unsicher ist, und nur sichere Züge
+erlaubt sind?
+
+**Gemacht.** `netresearch/cg_value.py`, Spieler `look_kbsafe`:
+- **Unsicherheitsmaske:** Der Leser bildet aus seinen Klassenwerten die Maske `uncertain`.
+- **Schwelle tau:** Sie ist auf den Validierungsstellungen festgelegt, sodass 99 % der falsch gelesenen Punkte
+  markiert sind. tau = 0,47; markiert sind 8 % der Punkte, 0,1 % der Bretter haben einen falsch gelesenen Punkt
+  ohne Markierung.
+- **Erlaubte Züge:** `legal & ~uncertain`, die außerdem legal bleiben, wenn die unsicheren Punkte als Gegner und als
+  leer gelesen werden. Bleibt kein Zug übrig, gilt `legal`.
+- **Lauf:** Worker-Job `20261202-083440-kb_v1`, sonst wie v0.
+- **Export für ProveNet** (`scripts/provenet_kb_export.py`):
+  - `results/provenet/kb_queries_v1.csv` mit `kb_queries_v1_expected.csv`: 11 486 abgefragte Bretter;
+  - `kb_uncertain_v1_expected.csv`: 3980 Tripel (me, op, uncertain) mit `safe_legal`.
+
+> - **K-B v1: Leser mit Unsicherheit (Worker-Job `kb_v1`, gestartet 2026-12-02):**
+>   - Aufbau wie K-B v0: 30 000 Partien, `--val 0.1`, Seeds 0 und 1, je 300 Partien gegen den Zufallsgegner und
+>     gegen den Tiefe-1-Gegner.
+>   - Neuer Spieler `look_kbsafe`:
+>     - Der Leser meldet eine 25-Bit-Maske `uncertain`: Punkte, deren Abstand zwischen bester und zweitbester
+>       Klasse unter tau liegt.
+>     - tau wird auf den Validierungsstellungen so gewählt, dass 99 % der falsch gelesenen Punkte markiert sind.
+>     - Erlaubt sind nur Züge in `legal & ~uncertain`, die außerdem legal sind, wenn man die unsicheren Punkte als
+>       Gegner liest (pessimistisch) und wenn man sie als leer liest (optimistisch).
+>   - Vorher gesehen nur der Rauchtest (600 Partien, schwacher Leser, 20 Spiele): Mit `legal & ~uncertain` allein kam
+>     ein Selbstmordzug durch, weil nur ein Nachbar falsch gelesen war. Daher gibt es die Prüfung über die beiden
+>     Brettvarianten. Live-Werte des echten Laufs habe ich nicht gesehen.
+>   **Vorhersage vor dem Lauf (2026-12-02):**
+>   - (1) Gegen den Zufallsgegner endet höchstens 1 % der Partien von `look_kbsafe` mit einem abgelehnten Zug, je
+>     Seed ≤ 3 von 300 (v0: 18 / 17).
+>   - (2) Gegen den Zufallsgegner liegt `look_kbsafe` im Mittel beider Seeds höchstens 0,05 unter `look_kb`
+>     (v0: 0,88).
+>   - (3) Gegen den Tiefe-1-Gegner sinken die abgelehnten Züge mindestens auf die Hälfte (v0: 101 / 168).
+>   - (4) Gegen den Tiefe-1-Gegner liegt `look_kbsafe` im Mittel mindestens 0,10 über `look_kbnet`.
+>   - (5) Die Abdeckung der falsch gelesenen Punkte im Spiel ist gegen den Zufallsgegner ≥ 0,97 und gegen den
+>     Tiefe-1-Gegner niedriger, weil solche Stellungen nicht im Training vorkommen.
+>   - (6) `look_kbnet` wiederholt die v0-Werte je Seed und Gegner auf ±0,02 (gleiche Seeds).
+
+**Ergebnis.** Ertrag je 300 Partien, Seed 0 / Seed 1:
+
+| Spieler | Zufallsgegner | abgelehnte Züge | Tiefe-1-Gegner | abgelehnte Züge |
+|---|---|---|---|---|
+| `look_kb` (wahres Brett) | 0,91 / 0,85 | – | −0,26 / −0,46 | – |
+| `look_kbnet` (gelesen, v0) | 0,79 / 0,74 | 18 / 17 | −0,44 / −0,62 | 101 / 168 |
+| `look_kbsafe` (gelesen, mit Unsicherheit) | 0,84 / 0,75 | 4 / 4 | −0,42 / −0,63 | 12 / 16 |
+
+Im Spiel:
+- **Markierte Punkte je Zug:** 3,2 / 2,7 gegen den Zufallsgegner, 5,1 / 5,7 gegen den Tiefe-1-Gegner.
+- **Falsch gelesene Punkte je Zug:** 0,14 / 0,12 und 0,64 / 0,49.
+- **Abdeckung** (Anteil der falsch gelesenen Punkte, die markiert sind): 0,986 / 0,983 und 0,991 / 0,998.
+- **Kein sicherer Zug übrig:** 11 / 10 und 19 / 25 Züge. Dann spielt der Spieler einen Zug aus `legal`. Wie viele
+  der verbliebenen Ablehnungen daher kommen, ist nicht protokolliert.
+- **Partien werden länger:** Mit Unsicherheit dauern sie länger (Züge 1587 statt 1524 usw.). Partien, die vorher
+  durch einen abgelehnten Zug endeten, laufen jetzt weiter.
+
+**Vergleich mit der Vorhersage.**
+- (1) Verfehlt: Je Seed endeten 4 Partien mit einem abgelehnten Zug, vorhergesagt waren ≤ 3 (1,3 % statt ≤ 1 %).
+- (2) Verfehlt: Im Mittel 0,79 gegen 0,88 für `look_kb`, das sind 0,09 statt ≤ 0,05 Abstand.
+- (3) Getroffen: Die Ablehnungen sinken von 101 / 168 auf 12 / 16.
+- (4) Verfehlt: Im Mittel −0,53 gegen −0,53, keine Verbesserung (vorhergesagt ≥ 0,10).
+- (5) Verfehlt: Gegen den Zufallsgegner trifft ≥ 0,97 zu (0,986 / 0,983). Gegen den Tiefe-1-Gegner ist die Abdeckung
+  aber höher (0,991 / 0,998), nicht niedriger. Die Schwelle markiert dort mehr Punkte (5–6 je Zug).
+- (6) Getroffen: `look_kbnet` wiederholt v0 exakt.
+
+Bilanz: 2 von 6. Falsch war die Annahme, dass die abgelehnten Züge die Partien kosten. Diese Partien gehen jetzt
+auf andere Weise verloren.
+
+**Schluss.**
+- (a) **Die Unsicherheit wirkt, wofür sie gebaut ist.** Gegen den Tiefe-1-Gegner fallen die Ablehnungen auf
+  ein Zehntel, obwohl dort 25–39 % der Züge auf einem falsch gelesenen Brett beruhen. Der Leser weiß also, wo er
+  sich irrt, auch in Stellungen, die er nicht trainiert hat. Er markiert dort einfach mehr.
+- (b) **Der Ertrag folgt nicht.** Gegen den Tiefe-1-Gegner gewinnt der Spieler keine Partie zusätzlich. Ein
+  falsch gelesener Punkt verfälscht auch `cap` und `reply_cap`: Ein übersehenes Atari bleibt übersehen, ob der Zug
+  legal ist oder nicht. Der Engpass verschiebt sich von der Legalität zur Bewertung.
+- (c) **Der Abstand zum wahren Brett** ist gegen den Zufallsgegner etwas kleiner geworden (Seed 0: 0,07 statt
+  0,12). Gegen den Tiefe-1-Gegner ist er unverändert (0,16–0,17).
+- (d) **Nächster Schritt:** Auch die Bewertung braucht die Unsicherheit, zum Beispiel eine pessimistische
+  `reply_cap` über die unsicheren Punkte (unsicher als Gegner gelesen), oder ein Leser, der auf Stellungen gegen
+  den Tiefe-1-Gegner nachlernt.
+
+**Belege.** `results/cg_value_kb.jsonl` (2 Zeilen `tag` kb_v1), Worker-Job `20261202-083440-kb_v1`,
+`results/provenet/kb_queries_v1*.csv`, `kb_uncertain_v1_expected.csv`, `scripts/provenet_kb_export.py`.
+
 ## Laufend / offen
 
-- **K-B v1: Leser mit Unsicherheit (Worker-Job `kb_v1`, gestartet 2026-12-02):**
-  - Aufbau wie K-B v0: 30 000 Partien, `--val 0.1`, Seeds 0 und 1, je 300 Partien gegen den Zufallsgegner und
-    gegen den Tiefe-1-Gegner.
-  - Neuer Spieler `look_kbsafe`:
-    - Der Leser meldet eine 25-Bit-Maske `uncertain`: Punkte, deren Abstand zwischen bester und zweitbester
-      Klasse unter tau liegt.
-    - tau wird auf den Validierungsstellungen so gewählt, dass 99 % der falsch gelesenen Punkte markiert sind.
-    - Erlaubt sind nur Züge in `legal & ~uncertain`, die außerdem legal sind, wenn man die unsicheren Punkte als
-      Gegner liest (pessimistisch) und wenn man sie als leer liest (optimistisch).
-  - Vorher gesehen nur der Rauchtest (600 Partien, schwacher Leser, 20 Spiele): Mit `legal & ~uncertain` allein kam
-    ein Selbstmordzug durch, weil nur ein Nachbar falsch gelesen war. Daher gibt es die Prüfung über die beiden
-    Brettvarianten. Live-Werte des echten Laufs habe ich nicht gesehen.
-  **Vorhersage vor dem Lauf (2026-12-02):**
-  - (1) Gegen den Zufallsgegner endet höchstens 1 % der Partien von `look_kbsafe` mit einem abgelehnten Zug, je
-    Seed ≤ 3 von 300 (v0: 18 / 17).
-  - (2) Gegen den Zufallsgegner liegt `look_kbsafe` im Mittel beider Seeds höchstens 0,05 unter `look_kb`
-    (v0: 0,88).
-  - (3) Gegen den Tiefe-1-Gegner sinken die abgelehnten Züge mindestens auf die Hälfte (v0: 101 / 168).
-  - (4) Gegen den Tiefe-1-Gegner liegt `look_kbsafe` im Mittel mindestens 0,10 über `look_kbnet`.
-  - (5) Die Abdeckung der falsch gelesenen Punkte im Spiel ist gegen den Zufallsgegner ≥ 0,97 und gegen den
-    Tiefe-1-Gegner niedriger, weil solche Stellungen nicht im Training vorkommen.
-  - (6) `look_kbnet` wiederholt die v0-Werte je Seed und Gegner auf ±0,02 (gleiche Seeds).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
