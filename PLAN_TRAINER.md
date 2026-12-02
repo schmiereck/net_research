@@ -2015,8 +2015,9 @@ der kontinuierliche Rest bleibt bei uns. Stufen:
   - **K-B v4 erledigt (2026-12-02, LOGBUCH):** Leser zusätzlich auf Stellungen gegen den Tiefe-1-Gegner: Brett-Lesung
     dort 0,93 statt 0,81; alle Orakel-Spieler gegen diesen Gegner +0,03 bis +0,10, Lücke zum wahren Brett 0,07–0,11.
     Absicherungen bringen mit dem besseren Leser kaum noch etwas. Vorhersage 2 von 5 (Richtung überall richtig).
-    Nächstes: Leser auf den eigenen Partien der Spieler (Tag und Nacht) oder K1. Nächstes:
-    Leser mit Unsicherheit, dann K1 (unser Netz lernt die Codes zu schreiben).
+    Nächstes: Leser auf den eigenen Partien der Spieler (Tag und Nacht) oder K1. Entschieden (Nutzer): K1.
+  - **K1 läuft (2026-12-02):** Schreib-Kopf. Eine Kopie unseres Netzes wird Ende zu Ende auf den Brett-Code
+    trainiert und schreibt ihn im Spiel für das Orakel (`look_kbwrite`, Worker-Job `k1_v0`).
 
 Noch offen: K-C, die Destillation des Planers in ein ROM per CEGIS mit unserem Weltmodell als Orakel. Das ist das
 Gegenstück zu R5, kommt aber erst nach K-A.

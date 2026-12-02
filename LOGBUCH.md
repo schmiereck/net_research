@@ -7604,5 +7604,25 @@ Ausgaben wie unsere Rechnung?
 
 ## Laufend / offen
 
+- **K1: unser Netz schreibt den Brett-Code (Worker-Job `k1_v0`, gestartet 2026-12-02, vom Nutzer beauftragt):**
+  Aufbau wie K-B v4 (`--reader mix`). Neuer Spieler `look_kbwrite`:
+  - **Schreiber:** Eine Kopie des eingefrorenen Netzes mit einem Schreib-Kopf (Latent → 25 × 3) wird Ende zu Ende
+    auf die Brett-Etiketten trainiert. Es sind dieselben Stellungen wie beim Mix-Leser: Training plus 80 % von
+    `mid`. 6 Epochen, Adam 1e-3; behalten wird die Epoche mit der besten Brett-Lesung auf den zurückgehaltenen
+    Stellungen.
+  - **Spiel:** Die Kopie läuft im Spiel neben dem Original mit eigenem Zustand und schreibt den Code für das
+    Orakel. P und V bekommen weiter das Latent des Originals. Sonst wie `look_kbnet`, ohne Absicherung.
+  - **Vorher gesehen:** nur der Rauchtest (600 Partien, 20 Spiele). Nach 6 Epochen las der Schreiber 0,77 der
+    Bretter richtig und lernte noch, der lineare Mix-Leser 0,83. Im Spiel lag er gleich oder darunter.
+  **Vorhersage vor dem Lauf (2026-12-02):**
+  - (1) Der Schreiber liest auf den zurückgehaltenen mid-Stellungen ≥ 0,97 der ganzen Bretter richtig (linearer
+    Mix-Leser 0,93).
+  - (2) Gegen den Tiefe-1-Gegner beruhen bei `look_kbwrite` ≤ 10 % der Züge auf falsch gelesenem Brett, je Seed
+    (v4 `look_kbnet` 0,21 / 0,08).
+  - (3) Gegen den Tiefe-1-Gegner enden ≤ 25 Partien je Seed mit abgelehntem Zug (v4 `look_kbnet` 52 / 89).
+  - (4) Gegen den Tiefe-1-Gegner liegt `look_kbwrite` im Mittel ≥ −0,40 (v4 `look_kbnet` −0,43, wahres Brett
+    −0,36).
+  - (5) Gegen den Zufallsgegner liegt `look_kbwrite` im Mittel ≥ 0,83 (v4 `look_kbnet` 0,80, wahres Brett 0,88).
+  - (6) `look_kbnet` wiederholt v4 exakt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

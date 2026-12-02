@@ -64,6 +64,11 @@ K-B v4 (2026-12-02), --reader mix: the board reader (and tau, T) is fitted on th
     board labels from the simulator, not the evaluation games); lambda, tau and T on the held-out positions of both
     (the last rand-training games and the remaining mid games). The row field reader_mid reports the board reading
     of the plain and the mix reader on the held-out mid positions
+K1 (2026-12-02), player look_kbwrite: the board code is WRITTEN by our net instead of read off it: a copy of the
+    frozen net plus a write head (latent -> 25 x 3 logits) is trained end to end on the board labels of the same
+    positions as the mix reader of K-B v4 (training positions + 80 % of mid), WRITER_EPOCHS epochs, the epoch with the
+    best board accuracy on the held-out positions kept. The copy runs alongside the original net in play (own
+    recurrent state); the original net keeps feeding P and V. Otherwise as look_kbnet (row field writer)
 The oracle here is computed with our rules exactly as in scripts/provenet_batch.py; every board it is asked about is
 kept (row field kb_queries, unique (me, op)) so that ProveNet can check its kernel bit-exact on exactly these boards:
 if it agrees everywhere, the games with the kernel would have been the same.
@@ -305,6 +310,73 @@ def kb_oracle(me, op, log=None):
 
 
 UNC_COVER = 0.99
+WRITER_EPOCHS, WRITER_LR, WRITER_BATCH = 6, 1e-3, 64
+
+
+def writer_logits(w, head, x, st):
+    """One step of the writer net: -> (board logits [B, 25, 3], new state)."""
+    cap = []
+    hook = cl.latent_layer(w).register_forward_hook(lambda mod, i, o: cap.append(i[0]))
+    _, st = w(x, st)
+    hook.remove()
+    return head(cap[0]).view(-1, NP, 3), st
+
+
+def writer_eval(w, head, gs):
+    with torch.no_grad():
+        ok_p = ok_b = n = 0
+        for b0 in range(0, len(gs), 256):
+            ch = gs[b0:b0 + 256]
+            T = max(len(g["obs"]) for g in ch)
+            st = w.init_state(len(ch))
+            hit = np.ones((len(ch), T), bool)
+            for t in range(T):
+                x = torch.from_numpy(np.stack([g["obs"][min(t, len(g["obs"]) - 1)] for g in ch]))
+                lg, st = writer_logits(w, head, x, st)
+                pv = lg.argmax(-1).numpy()
+                for j, g in enumerate(ch):
+                    if t < len(g["obs"]):
+                        eq = pv[j] == g["lab"][t]["board"]
+                        ok_p += int(eq.sum()); ok_b += int(eq.all()); n += 1
+        return ok_p / (n * NP), ok_b / n
+
+
+def train_writer(m, gtr, gval, seed):
+    """K1: copy of m + write head, trained end to end on the board labels; best epoch by held-out board accuracy."""
+    import copy
+    torch.manual_seed(seed)
+    w = copy.deepcopy(m)
+    w.train()
+    head = nn.Linear(cl.latent_layer(m).in_features, NP * 3)
+    opt = torch.optim.Adam(list(w.parameters()) + list(head.parameters()), lr=WRITER_LR)
+    rng = np.random.default_rng(seed)
+    best, best_state, hist = -1.0, None, []
+    for ep in range(WRITER_EPOCHS):
+        order = rng.permutation(len(gtr))
+        for b0 in range(0, len(order), WRITER_BATCH):
+            ch = [gtr[i] for i in order[b0:b0 + WRITER_BATCH]]
+            T = max(len(g["obs"]) for g in ch)
+            st = w.init_state(len(ch))
+            loss, cnt = 0.0, 0
+            for t in range(T):
+                x = torch.from_numpy(np.stack([g["obs"][min(t, len(g["obs"]) - 1)] for g in ch]))
+                lg, st = writer_logits(w, head, x, st)
+                live = [j for j, g in enumerate(ch) if t < len(g["obs"])]
+                y = torch.from_numpy(np.stack([ch[j]["lab"][t]["board"] for j in live])).long()
+                loss = loss + nn.functional.cross_entropy(lg[live].reshape(-1, 3), y.reshape(-1), reduction="sum")
+                cnt += len(live) * NP
+            opt.zero_grad()
+            (loss / cnt).backward()
+            opt.step()
+        w.eval()
+        pa, ba = writer_eval(w, head, gval)
+        w.train()
+        hist.append({"epoch": ep + 1, "point_acc": round(pa, 4), "board_acc": round(ba, 4)})
+        if ba > best:
+            best, best_state = ba, (copy.deepcopy(w.state_dict()), copy.deepcopy(head.state_dict()))
+    w.load_state_dict(best_state[0]); head.load_state_dict(best_state[1])
+    w.eval()
+    return w, head, hist
 READER_MID_TRAIN = 0.8
 PESS_K = 6
 
@@ -410,7 +482,7 @@ def fit_board_reader(Z, boards, Zv, bv):
 
 @torch.no_grad()
 def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=None, ulog=None, plog=None,
-               temp=None):
+               temp=None, writer=None):
     """Mean return, win / loss rate of a player against the opponent of cls."""
     rng = np.random.default_rng(seed)
     illegal = misread = turns = 0
@@ -421,6 +493,7 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=
         g = cls(np.random.default_rng(rng.integers(1 << 31)))
         g.reset()
         st = m.init_state(1)
+        wst = writer[0].init_state(1) if writer is not None else None
         ret = 0.0
         for _ in range(g.max_steps):
             lg = legal(g.me, g.op)
@@ -429,16 +502,23 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=
             logits, st_new = m(torch.from_numpy(g.render()[None]), st)
             hook.remove()
             z = (cap[0] - mu_t) / sd_t
+            if writer is not None:
+                wl, wst = writer_logits(writer[0], writer[1], torch.from_numpy(g.render()[None]), wst)
             if kind == "random":
                 p = int(rng.choice(lg))
             elif kind == "expert":
                 p = best_move(g.me, g.op, EXPERT_DEPTH)
             elif kind == "wake":
                 p = lg[int(logits[0, [cl.CaptureGoNum.actions[q] for q in lg]].argmax())]
-            elif kind in ("look_kb", "look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob"):
+            elif kind in ("look_kb", "look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob", "look_kbwrite"):
                 turns += 1
                 if kind == "look_kb":
                     me, op = g.me, g.op
+                elif kind == "look_kbwrite":
+                    bd = wl[0].argmax(-1).numpy()
+                    me = sum(1 << q for q in range(NP) if bd[q] == 1)
+                    op = sum(1 << q for q in range(NP) if bd[q] == 2)
+                    misread += (me, op) != (g.me, g.op)
                 else:
                     bd, mg, sc = board_scores(np.c_[z.numpy(), np.ones(1)], reader, scores=True)
                     bd, mg, sc = bd[0], mg[0], sc[0]
@@ -553,7 +633,7 @@ def play_games(kind, m, Mo, P, mu, sd, cls, n, seed, reader=None, log=None, tau=
     rets = np.array(rets)
     out = {"ret": round(float(rets.mean()), 4), "win": round(float((rets > 0).mean()), 4),
            "loss": round(float((rets < 0).mean()), 4), "n": n}
-    if kind in ("look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob"):
+    if kind in ("look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob", "look_kbwrite"):
         out.update({"illegal": illegal, "misread_turns": round(misread / max(turns, 1), 4), "turns": turns})
     if kind in ("look_kbsafe", "look_kbpess", "look_kbprob"):
         out.update({"unc_per_turn": round(unc_pts / max(turns, 1), 3), "wrong_per_turn": round(wrong_pts / max(turns, 1), 3),
@@ -605,8 +685,8 @@ def job(a):
             res["value_" + t] = check_value(Mo, P, D[t], H[t], mu, sd)
             res["tactics_" + t] = check_tactics(Mo, D[t], H[t], mu, sd)
         pl = players if tv == tactics[0] else [k for k in players if k not in ("random", "wake", "expert")]
-        reader, log, tau, ulog, plog, prlog, temp = None, set(), None, set(), set(), set(), None
-        if {"look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob"} & set(pl):
+        reader, log, tau, ulog, plog, prlog, temp, writer = None, set(), None, set(), set(), set(), None, None
+        if {"look_kbnet", "look_kbsafe", "look_kbpess", "look_kbprob", "look_kbwrite"} & set(pl):
             bt = np.stack([l["board"] for g in D["train"][:n_tr] for l in g["lab"]])
             bv = np.stack([l["board"] for g in D["train"][n_tr:] for l in g["lab"]])
             Zr, Zrv = Z.numpy(), vset[0].numpy()
@@ -624,6 +704,14 @@ def job(a):
             temp, res["reader_temp"] = calibrate_temp(Zrv, bv, reader)
             res["reader_kind"] = reader_kind
             Xmv = np.c_[Zmv, np.ones(len(Zmv))]
+            writer = None
+            if "look_kbwrite" in pl:
+                gtr = list(D["train"][:n_tr]) + list(D["mid"][:n_mt])
+                gva = list(D["train"][n_tr:]) + list(D["mid"][n_mt:])
+                wn, wh, hist = train_writer(m, gtr, gva, seed)
+                writer = (wn, wh)
+                pa, ba = writer_eval(wn, wh, list(D["mid"][n_mt:]))
+                res["writer"] = {"epochs": hist, "mid_point_acc": round(pa, 4), "mid_board_acc": round(ba, 4)}
             res["reader_mid"] = {}
             for nm, W in (("plain", plain), ("mix", reader if reader_kind == "mix" else fit_board_reader(
                     np.concatenate([Z.numpy(), Zmt]), np.concatenate([bt, bmt]),
@@ -634,7 +722,8 @@ def job(a):
         for t, cls in (("rand", CaptureGoNumRand), ("mid", CaptureGoNum)):
             res["play_" + t] = {k: play_games(k, m, Mo, P, mu, sd, cls, n_play, 500 + seed, reader, log, tau,
                                           ulog if k == "look_kbsafe" else None,
-                                          prlog if k == "look_kbprob" else plog, temp) for k in pl}
+                                          prlog if k == "look_kbprob" else plog, temp,
+                                          writer if k == "look_kbwrite" else None) for k in pl}
         if log:
             res["kb_queries"] = sorted(log)
         if ulog:
