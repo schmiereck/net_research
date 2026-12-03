@@ -63,9 +63,10 @@ def in_view(rel, pan, tilt, z0, z1):
 
 
 def load(folder, limit=None):
-    """-> dict fov [N,3,48,48] u8, per [N,3,16,16] u8, head [N,2] f32, pos [N,6,2] f32, vis [N,6] bool, ep [N] int."""
+    """-> dict fov [N,3,48,48] u8, per [N,3,16,16] u8, head [N,2] f32, pos [N,6,2] f32, vis [N,6] bool, ep [N] int,
+    act [N] executed action (0 on the last frame), cip [N,4] can in pusher (gt), task [N] (S2b-2)."""
     files = sorted(glob.glob(str(Path(folder) / "*.npz")))[:limit]
-    out = {k: [] for k in ("fov", "per", "head", "pos", "vis", "ep")}
+    out = {k: [] for k in ("fov", "per", "head", "pos", "vis", "ep", "act", "cip", "task")}
     for e, f in enumerate(files):
         d = np.load(f, allow_pickle=False)
         T = len(d["action_id"])
@@ -86,6 +87,9 @@ def load(folder, limit=None):
         out["pos"].append(pos)
         out["vis"].append(vis)
         out["ep"].append(np.full(T, e))
+        out["act"].append(d["action_id"].astype(np.int64))
+        out["cip"].append(d["gt_can_in_pusher"].astype(bool))
+        out["task"].append(d["task_id"].astype(np.int64))
     return {k: np.concatenate(v) for k, v in out.items()}
 
 

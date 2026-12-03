@@ -8218,5 +8218,24 @@ netresearch d8ddcc3, HexaPush 8ebffb0 (`sim_s1_v3`).
 
 ## Laufend / offen
 
+- **HexaPush S2b-2, Weltmodell und Traumwert im Latent (Vorhersage, 2026-12-03, vor dem Lauf):**
+  - Aufbau (`netresearch/hexa_world.py`), alles auf dem eingefrorenen Latent von Encoder A (S2b-1b, `short_aug`):
+    - P(z, a) → z′ (Residual-MLP, 13 Aktionen, 3 Schritte ausgerollt, 20 000 Updates).
+    - S(z): Dose k im Schieber (4 Ausgänge, `gt_can_in_pusher` nur als Label).
+    - V(z) im Schlaf: Wertiteration auf Ein-Schritt-Träumen durch P (γ = 0,9, 40 Runden).
+    - Daten: 2700 Trainings-Episoden von `s1_babble_short_v3`, Test die letzten 300.
+    - Spieler look1 / look2: Suche über alle 13^d Aktionsfolgen, Ziel ist die Zieldose der Aufgabe (task_id // 2).
+  - Live (lokal, Sim mit Schild): 80 Szenen, je 60 Schritte, look2 / look1 / babble auf denselben Szenen.
+    Erfolg = Zieldose gerät in den Schieber.
+  - Gesehen vor der Vorhersage: nur ein Smoke-Lauf (60 Episoden, 300 P-Updates; P schlechter als Kopieren, im Test
+    keine Dose im Schieber) und ein Live-Smoke (2 Szenen × 6 Schritte, kein Treffer). In den Babble-Daten liegt die
+    Zieldose in 1 % der Bilder im Schieber (18 Eintritte in 600 Episoden).
+  - Erwartet:
+    - (1) P, k = 1: Lagefehler der Dosen in Sicht aus dem vorhergesagten Latent kleiner als aus dem kopierten.
+    - (2) P, k = 4: vorhergesagt ≤ kopiert.
+    - (3) S auf dem wahren Latent: AUC ≥ 0,95.
+    - (4) V trennt „Dose binnen 10 Schritten im Schieber“ von „nicht“: AUC ≥ 0,8.
+    - (5) Live: look2 bringt die Zieldose in ≥ 25 % der Szenen in den Schieber, mindestens 3× so oft wie babble.
+    - (6) Live: look2 ≥ look1.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
