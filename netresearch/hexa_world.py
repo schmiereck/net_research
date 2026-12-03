@@ -323,7 +323,7 @@ def live(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["fit", "live"])
+    ap.add_argument("cmd", choices=["fit", "run", "live"])
     ap.add_argument("--data", default="s1_babble_short_v3")
     ap.add_argument("--encoder", default="short_aug")
     ap.add_argument("--tag", default="short")
@@ -339,7 +339,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_world.jsonl"))
     ap.add_argument("--live-out", default=str(ROOT / "results" / "hexa_world_live.jsonl"))
     a = ap.parse_args()
-    {"fit": fit, "live": live}[a.cmd](a)
+    {"fit": fit, "run": fit, "live": live}[a.cmd](a)
 
 
 if __name__ == "__main__":
