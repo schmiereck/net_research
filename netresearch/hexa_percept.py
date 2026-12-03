@@ -7,8 +7,10 @@ view. The labels come from the simulation's gt_* fields (labels only, never an i
 for R3b. No action, task or success labels. E's 128-d latent is the state the later world model / planner (S2b-2, S2c)
 work on.
 
-Data: the 300 babble episodes <share>/data/hexapush/s1_babble_v3 (own experience, random actions, safety shield on),
-split by episode (last 10 % held out). Check: on held-out frames, in view: median position error and fraction within
+Data: babble episodes in <share>/data/hexapush/<data> (own experience, random actions, safety shield on), split by
+episode = scene (last 10 % held out); s1_babble_v3: 300 x <=300 steps, s1_babble_short_v3: 3000 x <=30 steps.
+S2b-1b: photometric augmentation (cmd run, default on; --no-aug) and the check also on the first 10 % of the
+training episodes (memorising shows as a gap). Check: on held-out frames, in view: median position error and fraction within
 5 / 10 cm, per distance bin; visibility accuracy. Real check (cmd real, local): the 7 calibration frames of the real
 RaspClaws (HexaPush data/calib, red can = can 0 at 0.085 + {0.20, 0.40, 0.60} m ahead of the body centre, and in the
 pusher at about 0.13 m): predicted position and visibility of can 0.
@@ -113,7 +115,18 @@ def batch(D, idx):
     return (torch.from_numpy(D["fov"][idx]), torch.from_numpy(D["per"][idx]), torch.from_numpy(D["head"][idx]))
 
 
-def train(D, tr, updates, seed, lr=2e-3):
+def augment(fov, per, g):
+    """Photometric augmentation, the same for fovea and periphery of one frame: brightness x0.6-1.4, per-channel gain
+    +-12 %, additive offset +-15 grey levels, pixel noise std 4 (so light and colour cast cannot serve as a scene key)."""
+    n = fov.shape[0]
+    gain = torch.from_numpy((g.uniform(0.6, 1.4, (n, 1, 1, 1)) * g.uniform(0.88, 1.12, (n, 3, 1, 1))).astype(np.float32))
+    off = torch.from_numpy(g.uniform(-15, 15, (n, 1, 1, 1)).astype(np.float32))
+    f = fov.float() * gain + off + 4 * torch.randn(fov.shape)
+    p = per.float() * gain + off + 4 * torch.randn(per.shape)
+    return f.clamp(0, 255), p.clamp(0, 255)
+
+
+def train(D, tr, updates, seed, lr=2e-3, aug=True):
     torch.manual_seed(seed)
     E = Encoder()
     opt = torch.optim.AdamW(E.parameters(), lr=lr, weight_decay=1e-4)
@@ -121,7 +134,10 @@ def train(D, tr, updates, seed, lr=2e-3):
     g = np.random.default_rng(seed)
     for k in range(updates):
         i = tr[g.integers(0, len(tr), 128)]
-        _, pos, vl = E(*batch(D, i))
+        fov, per, head = batch(D, i)
+        if aug:
+            fov, per = augment(fov, per, g)
+        _, pos, vl = E(fov, per, head)
         P, V = torch.from_numpy(D["pos"][i]), torch.from_numpy(D["vis"][i]).float()
         err = nn.functional.smooth_l1_loss(pos, P.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
         loss = (err * (0.1 + V)).mean() + nn.functional.binary_cross_entropy_with_logits(vl, V)
@@ -173,8 +189,10 @@ def run(a):
     cut = int(np.ceil(eps.max() * 0.9))
     tr, te = np.flatnonzero(eps < cut), np.flatnonzero(eps >= cut)
     print("frames", len(eps), "train", len(tr), "test", len(te), flush=True)
-    E = train(D, tr, a.updates, a.seed)
-    row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "check": check(E, D, te)}
+    E = train(D, tr, a.updates, a.seed, aug=not a.no_aug)
+    tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
+    row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
+           "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     torch.save({"state_dict": E.state_dict(), "check": row["check"], "data": a.data}, p)
     row["encoder"] = str(p)
@@ -216,6 +234,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--tag", default="b300")
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--no-aug", action="store_true")
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--calib", default=r"C:\Users\thomas\Projekte\HexaPush\data\calib\calib_raw_640x480_1796281604.npz")
     ap.add_argument("--workers", type=int, default=1)

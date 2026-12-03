@@ -8134,5 +8134,19 @@ Daten `<share>/data/hexapush/s1_babble_v3`, HexaPush 8ebffb0 (`sim_s1_v3`).
 
 ## Laufend / offen
 
+- **HexaPush S2b-1b, Szenenvielfalt gegen Auswendiglernen (Vorhersage, 2026-12-03, vor dem Lauf):**
+  - Gleiches Netz, gleiche 30 000 Updates. Drei Läufe:
+    - **A:** 3000 kurze Babble-Episoden (≤ 30 Schritte, `s1_babble_short_v3`, etwa gleich viele Bilder wie vorher)
+      mit Augmentierung (Helligkeit, Farbstich, Versatz, Rauschen).
+    - **B:** wie A ohne Augmentierung.
+    - **C:** die alten 300 langen Episoden mit Augmentierung.
+  - Gesehen vor der Vorhersage: nur S2b-1 (b300: Test 15,5 cm, Training 2,6 cm). Die neuen Daten noch nicht.
+  - Erwartet:
+    - (1) A: Dosen in Sicht im Test, Median ≤ 8 cm.
+    - (2) A: Dosen < 0,3 m im Test ≤ 5 cm.
+    - (3) A: Test-Fehler höchstens doppelt so groß wie der Trainings-Fehler.
+    - (4) B schlechter als A, aber deutlich besser als b300 (≤ 12 cm).
+    - (5) C bleibt beim Auswendiglernen (Test ≥ 12 cm). Die Vielfalt zählt mehr als die Augmentierung.
+    - (6) A auf echten Bildern: Die rote Dose wird auf mindestens 2 der 4 Dosenbilder als sichtbar gemeldet.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
