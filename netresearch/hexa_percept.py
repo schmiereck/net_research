@@ -1,0 +1,228 @@
+"""HexaPush S2b-1 (PLAN_TRAINER section 10 "HexaPush"): broad perception for the can game, the analogue of R3b at the arm.
+
+An encoder E reads one observation of the shared simulation (HexaPush sim_s1_v3: fovea uint8[3,48,48], periphery
+uint8[3,16,16], head pan / tilt) and is trained to say where things are relative to the robot: for each of the 4 cans
+and the 2 goals its position (x forward, y left, metres, robot frame) and whether it lies in the camera's field of
+view. The labels come from the simulation's gt_* fields (labels only, never an input; SPEC 5.2), as the hand cell did
+for R3b. No action, task or success labels. E's 128-d latent is the state the later world model / planner (S2b-2, S2c)
+work on.
+
+Data: the 300 babble episodes <share>/data/hexapush/s1_babble_v3 (own experience, random actions, safety shield on),
+split by episode (last 10 % held out). Check: on held-out frames, in view: median position error and fraction within
+5 / 10 cm, per distance bin; visibility accuracy. Real check (cmd real, local): the 7 calibration frames of the real
+RaspClaws (HexaPush data/calib, red can = can 0 at 0.085 + {0.20, 0.40, 0.60} m ahead of the body centre, and in the
+pusher at about 0.13 m): predicted position and visibility of can 0.
+
+    python -m netresearch.jobs submit --module hexa_percept --workers 1 hexa_percept -- --updates 30000
+    python -m netresearch.hexa_percept real
+"""
+import argparse
+import glob
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+ROOT = Path(__file__).resolve().parents[1]
+CAM_X, CAM_Z = 0.035, 0.13               # SPEC v0.1.3
+FOVY, PITCH = 41.0, -4.5                 # sim_s1_v2 fit
+HFOV = 2 * math.degrees(math.atan(math.tan(math.radians(FOVY / 2)) * 4 / 3))
+N_OBJ = 6                                # cans 0..3, goals 0..1
+LAT = 128
+
+
+def share_dir():
+    from .tasks.robot import data_path
+    return data_path("r6day_s0_d1.npz").parent.parent / "hexapush"
+
+
+def to_robot(xy, pose):
+    """xy [..., 2] world -> robot frame (x forward, y left); pose [3] (x, y, yaw)."""
+    d = xy - pose[:2]
+    c, s = math.cos(pose[2]), math.sin(pose[2])
+    return np.stack([c * d[..., 0] + s * d[..., 1], -s * d[..., 0] + c * d[..., 1]], -1)
+
+
+def in_view(rel, pan, tilt, z0, z1):
+    """Object at robot-frame rel [2] spanning heights z0..z1 inside the camera's field of view (no occlusion)."""
+    dx, dy = rel[0] - CAM_X, rel[1]
+    r = math.hypot(dx, dy)
+    if r < 0.03:
+        return False
+    bearing = math.degrees(math.atan2(dy, dx)) - pan
+    if abs(bearing) > HFOV / 2 + math.degrees(math.atan2(0.04, r)):
+        return False
+    c = tilt + PITCH
+    lo, hi = math.degrees(math.atan2(z0 - CAM_Z, r)), math.degrees(math.atan2(z1 - CAM_Z, r))
+    return hi >= c - FOVY / 2 and lo <= c + FOVY / 2
+
+
+def load(folder, limit=None):
+    """-> dict fov [N,3,48,48] u8, per [N,3,16,16] u8, head [N,2] f32, pos [N,6,2] f32, vis [N,6] bool, ep [N] int."""
+    files = sorted(glob.glob(str(Path(folder) / "*.npz")))[:limit]
+    out = {k: [] for k in ("fov", "per", "head", "pos", "vis", "ep")}
+    for e, f in enumerate(files):
+        d = np.load(f, allow_pickle=False)
+        T = len(d["action_id"])
+        goals = d["gt_goals_xy"]
+        pos = np.zeros((T, N_OBJ, 2), np.float32)
+        vis = np.zeros((T, N_OBJ), bool)
+        for t in range(T):
+            pose = d["gt_robot_xy_yaw"][t]
+            pan, tilt = d["gt_head_pan_tilt_deg"][t]
+            pos[t, :4] = to_robot(d["gt_cans_xy"][t], pose)
+            pos[t, 4:] = to_robot(goals, pose)
+            for k in range(N_OBJ):
+                z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
+                vis[t, k] = in_view(pos[t, k], pan, tilt, z0, z1)
+        out["fov"].append(d["fovea_rgb"])
+        out["per"].append(d["periph_rgb"])
+        out["head"].append(np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32))
+        out["pos"].append(pos)
+        out["vis"].append(vis)
+        out["ep"].append(np.full(T, e))
+    return {k: np.concatenate(v) for k, v in out.items()}
+
+
+class Encoder(nn.Module):
+    """Fovea CNN + periphery CNN + head angles -> 128-d latent; heads: positions [6,2] and visibility logits [6]."""
+
+    def __init__(self):
+        super().__init__()
+        c = lambda i, o: nn.Sequential(nn.Conv2d(i, o, 3, 2, 1), nn.GELU())
+        self.fov = nn.Sequential(c(3, 32), c(32, 64), c(64, 96), c(96, 128), nn.Flatten())          # 48->3: 1152
+        self.per = nn.Sequential(nn.Conv2d(3, 32, 3, 1, 1), nn.GELU(), c(32, 64), c(64, 96), nn.Flatten())  # 16->4: 1536
+        self.body = nn.Sequential(nn.Linear(1152 + 1536 + 2, 512), nn.GELU(), nn.Linear(512, LAT), nn.Tanh())
+        self.pos = nn.Linear(LAT, N_OBJ * 2)
+        self.vis = nn.Linear(LAT, N_OBJ)
+
+    def latent(self, fov, per, head):
+        f = self.fov(fov.float() / 255.0)
+        p = self.per(per.float() / 255.0)
+        return self.body(torch.cat([f, p, head / 60.0], -1))
+
+    def forward(self, fov, per, head):
+        h = self.latent(fov, per, head)
+        return h, self.pos(h).view(-1, N_OBJ, 2), self.vis(h)
+
+
+def batch(D, idx):
+    return (torch.from_numpy(D["fov"][idx]), torch.from_numpy(D["per"][idx]), torch.from_numpy(D["head"][idx]))
+
+
+def train(D, tr, updates, seed, lr=2e-3):
+    torch.manual_seed(seed)
+    E = Encoder()
+    opt = torch.optim.AdamW(E.parameters(), lr=lr, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=updates)
+    g = np.random.default_rng(seed)
+    for k in range(updates):
+        i = tr[g.integers(0, len(tr), 128)]
+        _, pos, vl = E(*batch(D, i))
+        P, V = torch.from_numpy(D["pos"][i]), torch.from_numpy(D["vis"][i]).float()
+        err = nn.functional.smooth_l1_loss(pos, P.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
+        loss = (err * (0.1 + V)).mean() + nn.functional.binary_cross_entropy_with_logits(vl, V)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        sched.step()
+        if (k + 1) % 2000 == 0:
+            print("update", k + 1, "loss", round(loss.item(), 4), flush=True)
+    return E.eval()
+
+
+@torch.no_grad()
+def predict(E, D, idx):
+    pos, vis = [], []
+    for j in range(0, len(idx), 2048):
+        _, p, v = E(*batch(D, idx[j:j + 2048]))
+        pos.append(p.numpy())
+        vis.append(v.numpy() > 0)
+    return np.concatenate(pos), np.concatenate(vis)
+
+
+def check(E, D, te):
+    pos, vis = predict(E, D, te)
+    P, V = D["pos"][te], D["vis"][te]
+    err = np.linalg.norm(pos - P, axis=-1)
+    dist = np.linalg.norm(P, axis=-1)
+    out = {"vis_acc": round(float((vis == V).mean()), 4), "n_test": int(len(te))}
+    for name, sl in (("cans", slice(0, 4)), ("goals", slice(4, 6))):
+        e, v, r = err[:, sl][V[:, sl]], V[:, sl], dist[:, sl][V[:, sl]]
+        out[name] = {"median_cm": round(float(np.median(e)) * 100, 1), "within5": round(float((e < 0.05).mean()), 3),
+                     "within10": round(float((e < 0.10).mean()), 3), "n": int(v.sum()),
+                     "vis_recall": round(float(vis[:, sl][v].mean()), 3)}
+        for lo, hi in ((0, 0.3), (0.3, 0.6), (0.6, 1.0), (1.0, 2.0)):
+            m = (r >= lo) & (r < hi)
+            if m.any():
+                out[name][f"median_cm_{lo}-{hi}m"] = round(float(np.median(e[m])) * 100, 1)
+    return out
+
+
+def enc_path(tag, seed):
+    return share_dir() / f"hexa_percept_{tag}_s{seed}.pt"
+
+
+def run(a):
+    torch.set_num_threads(a.threads)
+    D = load(share_dir() / a.data, a.limit)
+    eps = D["ep"]
+    cut = int(np.ceil(eps.max() * 0.9))
+    tr, te = np.flatnonzero(eps < cut), np.flatnonzero(eps >= cut)
+    print("frames", len(eps), "train", len(tr), "test", len(te), flush=True)
+    E = train(D, tr, a.updates, a.seed)
+    row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "check": check(E, D, te)}
+    p = enc_path(a.tag, a.seed)
+    torch.save({"state_dict": E.state_dict(), "check": row["check"], "data": a.data}, p)
+    row["encoder"] = str(p)
+    print(json.dumps(row), flush=True)
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row) + "\n")
+
+
+@torch.no_grad()
+def real(a):
+    """The 7 real calibration frames: predicted position / visibility of can 0 (red) and of both goals."""
+    E = Encoder()
+    E.load_state_dict(torch.load(enc_path(a.tag, a.seed), map_location="cpu")["state_dict"])
+    E.eval()
+    d = np.load(a.calib, allow_pickle=False)
+    truth = {"can_in_pusher": 0.13, "can_20cm": 0.285, "can_40cm": 0.485, "can_60cm": 0.685}
+    head = np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32)
+    _, pos, vl = E(torch.from_numpy(d["fovea_rgb"]), torch.from_numpy(d["periph_rgb"]), torch.from_numpy(head))
+    rows = []
+    for k, lab in enumerate(d["labels"]):
+        r = {"label": str(lab), "can0_xy": [round(float(x), 3) for x in pos[k, 0]],
+             "can0_vis": round(float(torch.sigmoid(vl[k, 0])), 3),
+             "vis": [round(float(x), 2) for x in torch.sigmoid(vl[k])]}
+        if str(lab) in truth:
+            r["can0_true_x"] = truth[str(lab)]
+            r["err_cm"] = round(float(np.hypot(pos[k, 0, 0] - truth[str(lab)], pos[k, 0, 1])) * 100, 1)
+        rows.append(r)
+        print(json.dumps(r), flush=True)
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["run", "real"])
+    ap.add_argument("--data", default="s1_babble_v3")
+    ap.add_argument("--updates", type=int, default=30000)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tag", default="b300")
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--threads", type=int, default=8)
+    ap.add_argument("--calib", default=r"C:\Users\thomas\Projekte\HexaPush\data\calib\calib_raw_640x480_1796281604.npz")
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
+    a = ap.parse_args()
+    {"run": run, "real": real}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

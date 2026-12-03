@@ -8057,5 +8057,20 @@ Bilanz: 5 von 5.
 
 ## Laufend / offen
 
+- **HexaPush S2b-1, breite Wahrnehmung (Vorhersage, 2026-12-03, vor dem Lauf):**
+  - Aufbau:
+    - Ein Encoder (Fovea-CNN, Peripherie-CNN und Kopfwinkel, Latent mit 128 Dimensionen) lernt aus 300
+      Babble-Episoden der HexaPush-Sim (`sim_s1_v3`, 85 101 Bilder, eigene Erfahrung, Schild an).
+    - Er soll Lage (x, y im Roboterrahmen) und Sichtbarkeit der 4 Dosen und 2 Tore sagen.
+    - Die Labels kommen aus `gt_*`, nie als Eingabe. 30 000 Updates; die letzten 10 % der Episoden sind Test.
+  - Gesehen vor der Vorhersage: nur die Datenstatistik und ein Kurztest mit 200 Updates (Tore: Median-Fehler 24 cm).
+  - Erwartet:
+    - (1) Dosen in Sicht: Median-Fehler ≤ 5 cm.
+    - (2) Dosen in Sicht im Nahbereich (< 0,3 m): Median-Fehler ≤ 3 cm.
+    - (3) Tore in Sicht: Median-Fehler ≤ 10 cm. Sie sind breit und oft am Bildrand.
+    - (4) Sichtbarkeit insgesamt ≥ 0,95 richtig.
+    - (5) Echte Kalibrierbilder: Die rote Dose wird bei 20 und 40 cm als sichtbar gemeldet und liegt dort auf
+      ≤ 10 cm genau.
+    - (6) Bei 60 cm liegt sie auf ≤ 15 cm genau.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
