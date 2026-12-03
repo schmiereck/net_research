@@ -8055,22 +8055,84 @@ Bilanz: 5 von 5.
 `results/arm_code.jsonl`, Encoder `<share>/data/robot/robot_k2enc_k20_b{16,8}_s0.pt`; rdf_thalamus_sml e890301
 (`tablecode`).
 
+## 2026-12-03 — HexaPush S2b-1: Die breite Wahrnehmung lernt die 270 Szenen auswendig (Dosen im Test 15,5 cm daneben, im Training 2,6 cm) und sieht auf echten Bildern keine Dose
+
+**Frage.** Lernt ein Encoder aus eigener Zufallserfahrung in der HexaPush-Simulation, wo Dosen und Tore relativ zum
+Roboter liegen? Das ist die Grundlage für Weltmodell und Planer (S2b-2, S2c). Und trägt diese Wahrnehmung auf die
+echten Kalibrierbilder des RaspClaws?
+
+**Gemacht.**
+- Netz: `netresearch/hexa_percept.py`, Worker-Job `20261203-095319-hexa_percept_b300`.
+  - Fovea-CNN (48×48 → 3×3×128) und Peripherie-CNN (16×16 → 4×4×96), dazu Pan und Tilt.
+  - Daraus MLP zu einem Latent mit 128 Dimensionen (tanh).
+  - Köpfe: Lage (x, y) im Roboterrahmen und Sichtbarkeit der 4 Dosen und 2 Tore.
+- Labels aus `gt_*`:
+  - Die Sichtbarkeit ist geometrisch berechnet: Sichtkegel mit fovy 41°, Neigung −4,5°, Verdeckung nicht berücksichtigt.
+  - Die Lage wird auch für Unsichtbares mitgelernt, mit Gewicht 0,1.
+- Daten: 300 Babble-Episoden aus `sim_s1_v3` (85 101 Bilder).
+- Training: 30 000 Updates mit Batch 128 (AdamW, OneCycle). Die letzten 30 Episoden sind Test.
+- Danach habe ich zusätzlich die Trainingsepisoden 0–29 ausgewertet (lokal) und die 7 echten Kalibrierbilder
+  (`hexa_percept real`).
+
+**Ergebnis.** Lage in Sicht (Median-Fehler) und Sichtbarkeit:
+
+| | Test (30 neue Szenen) | Training (Episoden 0–29) |
+|---|---|---|
+| Dosen, gesamt | 15,5 cm (≤ 5 cm: 0,10) | 2,6 cm (≤ 5 cm: 0,80) |
+| Dosen < 0,3 m / 0,3–0,6 / 0,6–1,0 / > 1 m | 9,5 / 18,0 / 33,0 / 54,1 cm | 2,2 / 3,0 / 2,7 / 3,4 cm |
+| Tore, gesamt | 14,1 cm | 2,1 cm |
+| Sichtbarkeit richtig | 0,968 (Recall in Sicht 0,82) | 1,000 |
+
+Echte Kalibrierbilder:
+- Die rote Dose gilt auf allen 7 Bildern als unsichtbar (≤ 0,05).
+- Die geschätzte Lage liegt 21–96 cm daneben, oft hinter dem Roboter.
+- Tor B gilt auf zwei Bildern als sichtbar (0,96 / 0,90), obwohl keins im Blick ist.
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush S2b-1, breite Wahrnehmung (Vorhersage, 2026-12-03, vor dem Lauf):**
+>   - Aufbau:
+>     - Ein Encoder (Fovea-CNN, Peripherie-CNN und Kopfwinkel, Latent mit 128 Dimensionen) lernt aus 300
+>       Babble-Episoden der HexaPush-Sim (`sim_s1_v3`, 85 101 Bilder, eigene Erfahrung, Schild an).
+>     - Er soll Lage (x, y im Roboterrahmen) und Sichtbarkeit der 4 Dosen und 2 Tore sagen.
+>     - Die Labels kommen aus `gt_*`, nie als Eingabe. 30 000 Updates; die letzten 10 % der Episoden sind Test.
+>   - Gesehen vor der Vorhersage: nur die Datenstatistik und ein Kurztest mit 200 Updates (Tore: Median-Fehler 24 cm).
+>   - Erwartet:
+>     - (1) Dosen in Sicht: Median-Fehler ≤ 5 cm.
+>     - (2) Dosen in Sicht im Nahbereich (< 0,3 m): Median-Fehler ≤ 3 cm.
+>     - (3) Tore in Sicht: Median-Fehler ≤ 10 cm. Sie sind breit und oft am Bildrand.
+>     - (4) Sichtbarkeit insgesamt ≥ 0,95 richtig.
+>     - (5) Echte Kalibrierbilder: Die rote Dose wird bei 20 und 40 cm als sichtbar gemeldet und liegt dort auf
+>       ≤ 10 cm genau.
+>     - (6) Bei 60 cm liegt sie auf ≤ 15 cm genau.
+
+- (1) Verfehlt: 15,5 cm statt ≤ 5 cm.
+- (2) Verfehlt: 9,5 cm statt ≤ 3 cm.
+- (3) Verfehlt: 14,1 cm statt ≤ 10 cm.
+- (4) Getroffen: 0,968 (≥ 0,95). Das ist aber billig, weil die meisten Objekte meist außer Sicht sind.
+- (5) Verfehlt: Die Dose wird nie als sichtbar gemeldet.
+- (6) Verfehlt.
+
+Bilanz: 1 von 6.
+
+**Schluss.**
+- (a) **Auswendiglernen statt Sehen.** Im Training liegt der Fehler bei 2–3 cm, unabhängig vom Abstand. Im Test wächst
+  er mit dem Abstand (9,5 → 54 cm). Das Netz erkennt die Szene an Raum, Licht und Störobjekten wieder und ruft die
+  Lagen dieser Episode ab, statt die Dose im Bild zu lesen. 270 Szenen sind zu wenige: Jede Episode zeigt rund 280
+  Bilder derselben festen Szene.
+- (b) **Folge für die Daten:** Viel mehr, dafür kürzere Episoden bei gleichem Bildbudget, also mehr verschiedene
+  Szenen. Außerdem eine Szene nur in Training oder nur in Test. Dazu Augmentierung (Helligkeit, Farbton, Rauschen),
+  damit Licht und Raum nicht als Schlüssel taugen.
+- (c) **Sim zu echt:** Auf echten Bildern versagt das Netz ganz. Das war bei einem auswendig lernenden Netz zu
+  erwarten. Ob die Lücke danach kleiner wird, zeigt erst ein Netz, das in der Sim verallgemeinert. Die echten Dosen
+  (Rot mit gelben Bändern, Papierglanz) und der echte Raum weichen zudem sichtbar ab.
+- (d) Die Sichtbarkeits-Labels kennen keine Verdeckung. Für Dosen hinter Dosen sind sie daher falsch. Das ist ein
+  kleiner Teil und erklärt (a) nicht.
+
+**Belege.** `results/hexa_percept.jsonl` (Zeile `b300`), Encoder `<share>/data/hexapush/hexa_percept_b300_s0.pt`,
+Daten `<share>/data/hexapush/s1_babble_v3`, HexaPush 8ebffb0 (`sim_s1_v3`).
+
 ## Laufend / offen
 
-- **HexaPush S2b-1, breite Wahrnehmung (Vorhersage, 2026-12-03, vor dem Lauf):**
-  - Aufbau:
-    - Ein Encoder (Fovea-CNN, Peripherie-CNN und Kopfwinkel, Latent mit 128 Dimensionen) lernt aus 300
-      Babble-Episoden der HexaPush-Sim (`sim_s1_v3`, 85 101 Bilder, eigene Erfahrung, Schild an).
-    - Er soll Lage (x, y im Roboterrahmen) und Sichtbarkeit der 4 Dosen und 2 Tore sagen.
-    - Die Labels kommen aus `gt_*`, nie als Eingabe. 30 000 Updates; die letzten 10 % der Episoden sind Test.
-  - Gesehen vor der Vorhersage: nur die Datenstatistik und ein Kurztest mit 200 Updates (Tore: Median-Fehler 24 cm).
-  - Erwartet:
-    - (1) Dosen in Sicht: Median-Fehler ≤ 5 cm.
-    - (2) Dosen in Sicht im Nahbereich (< 0,3 m): Median-Fehler ≤ 3 cm.
-    - (3) Tore in Sicht: Median-Fehler ≤ 10 cm. Sie sind breit und oft am Bildrand.
-    - (4) Sichtbarkeit insgesamt ≥ 0,95 richtig.
-    - (5) Echte Kalibrierbilder: Die rote Dose wird bei 20 und 40 cm als sichtbar gemeldet und liegt dort auf
-      ≤ 10 cm genau.
-    - (6) Bei 60 cm liegt sie auf ≤ 15 cm genau.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
