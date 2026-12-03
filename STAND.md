@@ -485,7 +485,8 @@ Erfahrungen, die in die Pipeline gehören:
   als jeder feste Zellcode.
 - HexaPush (ab 2026-12-02): echter Hexapod RaspClaws schiebt Dosen in Tore. Das gemeinsame Repo `HexaPush` hat
   eine SPEC (Retina 48×48 + 16×16, 13 Aktionen, 16-Bit-Port mit 12 freien Bits für uns und 4 festen
-  Sicherheitsbits). ProveNet hält die Hardware. Wir haben die S1-MuJoCo-Simulation in `HexaPush/sim/` gebaut
-  (`sim_s1_v0`): Tisch, Banden, Dosen, Tore, Störobjekte, Domain Randomization, Batch-Generator. Ein gescripteter
-  Prüfstein auf der Wahrheit schafft 12 von 20 Aufgaben. Die Kamerageometrie ist noch geschätzt. Mit ihr springen
-  zwei Sicherheitsbits falsch an: „Dose im Schieber“ bei Dosen 25–50 cm voraus, „Bande nah“ nie.
+  Sicherheitsbits). ProveNet hält die Hardware und die Sicherheitsbits. Wir haben die MuJoCo-Simulation in
+  `HexaPush/sim/` gebaut und an echten Kalibrierbildern eingemessen (`sim_s1_v3`: fovy 41°, Neigung −4,5°,
+  Schild wie auf dem Roboter). Eigene Wahrnehmung aus Babble-Erfahrung (S2b-1b, 3000 kurze Episoden mit
+  Augmentierung): Dosen in Sicht auf neuen Szenen 10,4 cm genau (nah 5,7 cm); auf echten Bildern wird die rote Dose
+  bei 20 und 40 cm erkannt (9 / 2 cm daneben). Als Nächstes das Weltmodell im Latent (S2b-2).

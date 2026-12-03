@@ -8132,21 +8132,91 @@ Bilanz: 1 von 6.
 **Belege.** `results/hexa_percept.jsonl` (Zeile `b300`), Encoder `<share>/data/hexapush/hexa_percept_b300_s0.pt`,
 Daten `<share>/data/hexapush/s1_babble_v3`, HexaPush 8ebffb0 (`sim_s1_v3`).
 
+## 2026-12-03 — HexaPush S2b-1b: 3000 kurze Episoden statt 300 langer senken den Testfehler für Dosen von 15,5 auf 10,4 cm; erst mit Augmentierung sieht das Netz die echte rote Dose (20 cm: 9 cm daneben, 40 cm: 2 cm)
+
+**Frage.** S2b-1 hat die 270 Trainingsszenen auswendig gelernt. Helfen mehr verschiedene Szenen (gleiches Bildbudget,
+kürzere Episoden) und photometrische Augmentierung dagegen? Und was davon trägt auf die echten Kalibrierbilder?
+
+**Gemacht.**
+- Gleiches Netz wie S2b-1, gleiche 30 000 Updates, Test = letzte 10 % der Episoden (neue Szenen), dazu ein Check auf den
+  ersten 10 % der Trainingsepisoden.
+- Augmentierung: Helligkeit ×0,6–1,4, Farbstich je Kanal ±12 %, Versatz ±15, Rauschen 4.
+- Neue Daten: `s1_babble_short_v3`, 3000 Babble-Episoden ≤ 30 Schritte (92 910 Bilder, lokal mit niedriger Priorität
+  erzeugt, 35 min).
+- Worker-Jobs:
+  - A `20261203-105338-hexa_percept_A_short_aug` (kurz, mit Aug.)
+  - B `20261203-105339-hexa_percept_B_short_noaug` (kurz, ohne Aug.)
+  - C `20261203-101926-hexa_percept_C_long_aug` (300 lange, mit Aug.)
+- Danach `hexa_percept real` für alle drei auf den 7 echten Kalibrierbildern.
+
+**Ergebnis.** Median-Fehler der Lage in Sicht:
+
+| | b300 (S2b-1) | C: lang + Aug. | B: kurz | A: kurz + Aug. |
+|---|---|---|---|---|
+| Dosen Test | 15,5 cm | 12,7 cm | 11,1 cm | **10,4 cm** |
+| Dosen Training | 2,6 cm | 4,5 cm | 3,2 cm | 5,2 cm |
+| Dosen Test < 0,3 / 0,3–0,6 / 0,6–1,0 / > 1 m | 9,5 / 18,0 / 33,0 / 54,1 | 7,9 / 14,4 / 32,4 / 56,5 | 6,3 / 10,3 / 20,6 / 42,8 | 5,7 / 9,8 / 19,9 / 42,4 |
+| Tore Test | 14,1 cm | 13,4 cm | 11,7 cm | 10,6 cm |
+| Tore Test < 0,3 / 0,3–0,6 m | — | 6,6 / 9,7 | 4,3 / 7,5 | 3,9 / 6,0 |
+| Sichtbarkeit richtig (Recall Dosen) | 0,968 (0,82) | 0,967 (0,83) | 0,973 (0,84) | 0,974 (0,86) |
+
+Echte Kalibrierbilder, rote Dose:
+
+| Bild | A: kurz + Aug. | B: kurz | C: lang + Aug. |
+|---|---|---|---|
+| im Schieber (0,13 m) | unsichtbar | unsichtbar | unsichtbar |
+| 20 cm (0,285 m) | sichtbar 1,00, 9,1 cm daneben | unsichtbar | unsichtbar (0,05) |
+| 40 cm (0,485 m) | sichtbar 1,00, **1,6 cm** daneben | unsichtbar | unsichtbar |
+| 60 cm (0,685 m) | unsichtbar (0,01) | unsichtbar | unsichtbar |
+
+Auf den drei Bildern ohne Dose meldet A keine Dose. Tor B gilt bei A auf 5 von 7 Bildern als sichtbar, obwohl keins im
+Blick ist (B: 4, C: 4).
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush S2b-1b, Szenenvielfalt gegen Auswendiglernen (Vorhersage, 2026-12-03, vor dem Lauf):**
+>   - Gleiches Netz, gleiche 30 000 Updates. Drei Läufe:
+>     - **A:** 3000 kurze Babble-Episoden (≤ 30 Schritte, `s1_babble_short_v3`, etwa gleich viele Bilder wie vorher)
+>       mit Augmentierung (Helligkeit, Farbstich, Versatz, Rauschen).
+>     - **B:** wie A ohne Augmentierung.
+>     - **C:** die alten 300 langen Episoden mit Augmentierung.
+>   - Gesehen vor der Vorhersage: nur S2b-1 (b300: Test 15,5 cm, Training 2,6 cm). Die neuen Daten noch nicht.
+>   - Erwartet:
+>     - (1) A: Dosen in Sicht im Test, Median ≤ 8 cm.
+>     - (2) A: Dosen < 0,3 m im Test ≤ 5 cm.
+>     - (3) A: Test-Fehler höchstens doppelt so groß wie der Trainings-Fehler.
+>     - (4) B schlechter als A, aber deutlich besser als b300 (≤ 12 cm).
+>     - (5) C bleibt beim Auswendiglernen (Test ≥ 12 cm). Die Vielfalt zählt mehr als die Augmentierung.
+>     - (6) A auf echten Bildern: Die rote Dose wird auf mindestens 2 der 4 Dosenbilder als sichtbar gemeldet.
+
+- (1) Verfehlt: 10,4 cm statt ≤ 8 cm.
+- (2) Verfehlt: 5,7 cm statt ≤ 5 cm, knapp.
+- (3) Getroffen, auf der Grenze: 10,4 / 5,2 = 2,0.
+- (4) Getroffen: B 11,1 cm, schlechter als A, ≤ 12 cm.
+- (5) Getroffen: C 12,7 cm. Die Augmentierung allein bringt in der Sim 15,5 → 12,7, die Vielfalt allein 15,5 → 11,1.
+- (6) Getroffen: sichtbar bei 20 und 40 cm (2 von 4).
+
+Bilanz: 4 von 6.
+
+**Schluss.**
+- (a) **Vielfalt wirkt in der Sim, Augmentierung auf echten Bildern.** In der Sim bringt die Szenenvielfalt mehr als die
+  Augmentierung, beide zusammen am meisten. Auf echten Bildern sieht dagegen nur A die Dose: Ohne Augmentierung (B)
+  bleibt das Netz trotz 3000 Szenen blind. Mit Augmentierung, aber wenigen Szenen (C) ebenso. Es braucht beides.
+- (b) **Das Auswendiglernen ist kleiner, aber nicht weg.** Der Abstand Test zu Training sinkt von Faktor 6 auf 2. Mit
+  dem Abstand wächst der Testfehler weiter stark (5,7 cm nah, 42 cm über 1 m). Ferne Dosen sind auf der 48×48-Fovea und
+  der 16×16-Peripherie nur wenige Pixel groß; dort liegt vermutlich auch eine Grenze der Retina, nicht nur der Daten.
+- (c) **Echte Lücken:** Die Dose im Schieber (sehr nah, groß, unten am Bild) und bei 60 cm wird nicht gesehen. Tor B
+  wird auf echten Bildern oft erfunden; die echte Wand, die Möbel oder die weiße Bande sehen für das Netz offenbar wie
+  die Zielscheibe aus. Bis echte Tafeln im Bild sind, ist die Tor-Sichtbarkeit auf dem Roboter nicht zu trauen.
+- (d) **Für S2b-2 reicht der Nahbereich.** Für Schieben zählt vor allem < 0,6 m (5,7 / 9,8 cm). Der Encoder A ist der
+  Startpunkt für das Weltmodell im Latent. Mehr Szenen (z. B. 10 000 kurze Episoden) sind der naheliegende nächste
+  Hebel für die Wahrnehmung und laufen am besten neben S2b-2.
+
+**Belege.** `results/hexa_percept.jsonl` (Zeilen `short_aug`, `short_noaug`, `b300aug`), Encoder
+`<share>/data/hexapush/hexa_percept_{short_aug,short_noaug,b300aug}_s0.pt`, Daten `<share>/data/hexapush/s1_babble_short_v3`,
+netresearch d8ddcc3, HexaPush 8ebffb0 (`sim_s1_v3`).
+
 ## Laufend / offen
 
-- **HexaPush S2b-1b, Szenenvielfalt gegen Auswendiglernen (Vorhersage, 2026-12-03, vor dem Lauf):**
-  - Gleiches Netz, gleiche 30 000 Updates. Drei Läufe:
-    - **A:** 3000 kurze Babble-Episoden (≤ 30 Schritte, `s1_babble_short_v3`, etwa gleich viele Bilder wie vorher)
-      mit Augmentierung (Helligkeit, Farbstich, Versatz, Rauschen).
-    - **B:** wie A ohne Augmentierung.
-    - **C:** die alten 300 langen Episoden mit Augmentierung.
-  - Gesehen vor der Vorhersage: nur S2b-1 (b300: Test 15,5 cm, Training 2,6 cm). Die neuen Daten noch nicht.
-  - Erwartet:
-    - (1) A: Dosen in Sicht im Test, Median ≤ 8 cm.
-    - (2) A: Dosen < 0,3 m im Test ≤ 5 cm.
-    - (3) A: Test-Fehler höchstens doppelt so groß wie der Trainings-Fehler.
-    - (4) B schlechter als A, aber deutlich besser als b300 (≤ 12 cm).
-    - (5) C bleibt beim Auswendiglernen (Test ≥ 12 cm). Die Vielfalt zählt mehr als die Augmentierung.
-    - (6) A auf echten Bildern: Die rote Dose wird auf mindestens 2 der 4 Dosenbilder als sichtbar gemeldet.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

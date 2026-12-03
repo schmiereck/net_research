@@ -2157,10 +2157,19 @@ bauen.
   - Die Sicherheitsbits kommen über den Tracker.
   - Der Generator wendet den Schild wie auf dem Roboter an.
   - 300 Babble-Episoden liegen in `<share>/data/hexapush/s1_babble_v3`.
+- **S2b-1 Wahrnehmung (2026-12-03, `netresearch/hexa_percept.py`):**
+  - Encoder Fovea + Peripherie + Kopfwinkel → Latent 128; Köpfe Lage und Sichtbarkeit von 4 Dosen und 2 Toren
+    (Labels aus `gt_*`).
+  - 300 lange Episoden: auswendig gelernt (Dosen Test 15,5 cm, Training 2,6 cm), auf echten Bildern blind.
+  - S2b-1b: 3000 kurze Episoden (`s1_babble_short_v3`) mit photometrischer Augmentierung → Dosen Test 10,4 cm
+    (< 0,3 m: 5,7 cm, 0,3–0,6 m: 9,8 cm). Auf echten Bildern sieht dieser Encoder die rote Dose bei 20 und 40 cm
+    (9,1 / 1,6 cm daneben), nicht im Schieber und nicht bei 60 cm. Tor B wird auf echten Bildern oft erfunden.
+  - Startpunkt für S2b-2: `<share>/data/hexapush/hexa_percept_short_aug_s0.pt`.
 
 **Nächste Stufen für uns:**
-- **S2:** Wahrnehmung auf Fovea + Peripherie. Ein Encoder lernt aus eigener Babble-Erfahrung Dosen, Tore und
-  Banden. Geprüft wird an `gt_*` nur als Messlatte, nie als Eingabe.
+- **S2b-2:** Weltmodell P im Latent des Encoders A (Aktion → nächstes Latent), dazu S/V und Träumen wie R6 am Arm.
+  Daneben mehr Szenen (etwa 10 000 kurze Episoden) für die Wahrnehmung.
+- **S2c:** Planer als Lehrer für den 12-Bit-Code; erst dann (Code, Aktion)-Tupel an ProveNet.
 - **S3:** Weltmodell und Planer im Latent, ohne Bildvorhersage, nach dem Vorbild von R6 am Arm. Dazu freie Bits 0..11
   wie in K2, auf denen ProveNet einen bewiesenen Regler mit Schild synthetisiert.
 - Vorher eine Leiter-Stufe in NetResearch: ein kleines Abbild der Aufgabe, das den Erfolg in der Simulation vorhersagt.
