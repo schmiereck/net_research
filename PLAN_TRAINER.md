@@ -2172,7 +2172,28 @@ bauen.
   Zufall (3,7 %). Ohne Dose im Blick sind alle Folgen gleich bewertet, und er bleibt stehen.
 - **S2b-3:** Gedächtniszustand (rekurrent über Latent und Aktion) als Grundlage für P, S, V; neue Daten aus
   10 000 kurzen Episoden (`s1_babble_short10k_v3`) und ein neuer Encoder darauf.
-- **S2c:** Planer als Lehrer für den 12-Bit-Code; erst dann (Code, Aktion)-Tupel an ProveNet.
+  Lauf a (8603 v3-Episoden): Dosen außer Sicht, vorher gesehen, aus dem Gedächtnis 30,6 cm statt 42,8 cm aus dem
+  Einzelbild. Lauf b auf `sim_s1_v4` (Kopf wie am echten RaspClaws) mit neuem Encoder und Live-Test läuft.
+- **Kurzzeitgedächtnis im Vergleich (Nutzer 2026-12-03, Idee, keine Vorgabe):** ProveNet baut einen bewiesenen
+  Zustandsautomaten (6–8 Zustandsbits intern im exportierten Code, `reset()` + `step(code) → Aktion`, keine
+  SPEC-Änderung). Er tritt auf denselben 80 Szenen in `sim_s1_v4` gegen unser GRU-Gedächtnis an.
+  - **Zwischenstufe (Nutzer): lesbarer 12-Bit-Code** aus den Lage- und Sichtköpfen unseres Encoders, als vorläufig
+    markiert. Entwurf v0:
+    - Zieldose: sichtbar (1), Richtung zum Rumpf in 8 Sektoren (3), Abstand < 0,15 / < 0,3 / < 0,6 / weiter (2).
+    - Fremde Dose im Fahrweg (1): eine andere Dose im Korridor ±0,1 m bis 0,35 m voraus.
+    - Zieltor: sichtbar (1), Richtung (2).
+    - Kopf-Pan: links / mitte / rechts / Anschlag (2).
+  - Dazu ein Prüfrahmen für die 80 Szenen, der ProveNets `step(code)` aufruft (Schild wie auf dem Roboter).
+- **S2c (Nutzer: auf jeden Fall vorsehen): Planer als Lehrer für einen gelernten 12-Bit-Code, wie K2 am Arm.** Erst
+  dann (Code, Aktion)-Tupel an ProveNet; dort ein destillierter, bewiesener Baum oder Automat.
+- **Gedächtnis für die ganze Umgebung (Nutzer 2026-12-03, vorsehen, nicht im ersten Anlauf):**
+  - Alle 4 Dosen und beide Tore werden gemerkt, nicht nur die Zieldose.
+  - Fremde Dosen werden bei der Planung umfahren und dürfen nicht geschoben werden: `wrong_can_in_goal` beendet die
+    Episode.
+  - Unser GRU-Gedächtnis trägt das im Prinzip schon: Die Sonde liest alle 4 Dosen, S hat einen Ausgang je Dose.
+  - Im Planer fehlt dafür noch ein Kostenterm, etwa „fremde Dose im Schieber“ aus S und Rempeln.
+  - Im lesbaren Code steht vorerst nur ein Bit „fremde Dose im Fahrweg“. Für ProveNets Automaten heißt das mehr
+    Zustandsbits je gemerkter Dose.
 - **S3:** Weltmodell und Planer im Latent, ohne Bildvorhersage, nach dem Vorbild von R6 am Arm. Dazu freie Bits 0..11
   wie in K2, auf denen ProveNet einen bewiesenen Regler mit Schild synthetisiert.
 - Vorher eine Leiter-Stufe in NetResearch: ein kleines Abbild der Aufgabe, das den Erfolg in der Simulation vorhersagt.
