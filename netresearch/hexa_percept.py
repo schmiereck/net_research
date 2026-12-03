@@ -62,34 +62,37 @@ def in_view(rel, pan, tilt, z0, z1):
     return hi >= c - FOVY / 2 and lo <= c + FOVY / 2
 
 
+def load_one(f):
+    """One episode file -> dict fov, per, head, pos [T,6,2], vis [T,6], act [T], cip [T,4], task [T]."""
+    d = np.load(f, allow_pickle=False)
+    T = len(d["action_id"])
+    goals = d["gt_goals_xy"]
+    pos = np.zeros((T, N_OBJ, 2), np.float32)
+    vis = np.zeros((T, N_OBJ), bool)
+    for t in range(T):
+        pose = d["gt_robot_xy_yaw"][t]
+        pan, tilt = d["gt_head_pan_tilt_deg"][t]
+        pos[t, :4] = to_robot(d["gt_cans_xy"][t], pose)
+        pos[t, 4:] = to_robot(goals, pose)
+        for k in range(N_OBJ):
+            z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
+            vis[t, k] = in_view(pos[t, k], pan, tilt, z0, z1)
+    return {"fov": d["fovea_rgb"], "per": d["periph_rgb"],
+            "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32), "pos": pos, "vis": vis,
+            "act": d["action_id"].astype(np.int64), "cip": d["gt_can_in_pusher"].astype(bool),
+            "task": d["task_id"].astype(np.int64)}
+
+
 def load(folder, limit=None):
     """-> dict fov [N,3,48,48] u8, per [N,3,16,16] u8, head [N,2] f32, pos [N,6,2] f32, vis [N,6] bool, ep [N] int,
     act [N] executed action (0 on the last frame), cip [N,4] can in pusher (gt), task [N] (S2b-2)."""
     files = sorted(glob.glob(str(Path(folder) / "*.npz")))[:limit]
     out = {k: [] for k in ("fov", "per", "head", "pos", "vis", "ep", "act", "cip", "task")}
     for e, f in enumerate(files):
-        d = np.load(f, allow_pickle=False)
-        T = len(d["action_id"])
-        goals = d["gt_goals_xy"]
-        pos = np.zeros((T, N_OBJ, 2), np.float32)
-        vis = np.zeros((T, N_OBJ), bool)
-        for t in range(T):
-            pose = d["gt_robot_xy_yaw"][t]
-            pan, tilt = d["gt_head_pan_tilt_deg"][t]
-            pos[t, :4] = to_robot(d["gt_cans_xy"][t], pose)
-            pos[t, 4:] = to_robot(goals, pose)
-            for k in range(N_OBJ):
-                z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
-                vis[t, k] = in_view(pos[t, k], pan, tilt, z0, z1)
-        out["fov"].append(d["fovea_rgb"])
-        out["per"].append(d["periph_rgb"])
-        out["head"].append(np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32))
-        out["pos"].append(pos)
-        out["vis"].append(vis)
-        out["ep"].append(np.full(T, e))
-        out["act"].append(d["action_id"].astype(np.int64))
-        out["cip"].append(d["gt_can_in_pusher"].astype(bool))
-        out["task"].append(d["task_id"].astype(np.int64))
+        d = load_one(f)
+        for k, v in d.items():
+            out[k].append(v)
+        out["ep"].append(np.full(len(d["act"]), e))
     return {k: np.concatenate(v) for k, v in out.items()}
 
 

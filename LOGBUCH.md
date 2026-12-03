@@ -8313,5 +8313,27 @@ Bilanz: 3 von 6.
 
 ## Laufend / offen
 
+- **HexaPush S2b-3, gelerntes Gedächtnis statt Einzelbild (Vorhersage, 2026-12-03, vor dem Lauf):**
+  - Aufbau (`netresearch/hexa_memory.py`):
+    - Gedächtnis m_t = GRU(m_t−1, [z_t, a_t−1]), 256-d, auf dem eingefrorenen Encoder-Latent z.
+    - Gelernt nur durch Vorhersage künftiger Latents: F(m, a) → ẑ, das Gedächtnis läuft 5 Schritte auf den eigenen
+      Vorhersagen weiter. Keine Bilder, keine Karte, keine Lage-Labels im Training.
+    - Darauf S (Dose im Schieber), V im Schlaf und look1/look2 in der Vorstellung, wie in S2b-2.
+    - Messlatte: Eine Sonde liest die Lage aller 4 Dosen aus m und, als Kontrolle ohne Gedächtnis, aus z.
+  - Läufe:
+    - **a:** `s1_babble_short10k_v3` (8603 Episoden ≤ 30 Schritte), Encoder A, nur offline.
+    - **b:** `sim_s1_v4` (Kopf wie am echten RaspClaws: 15° je LOOK, LOOK_DOWN −9,93°), 6000 Episoden ≤ 40 Schritte.
+      Neuer Encoder darauf (wie A: Augmentierung), dann Gedächtnis, dann live in `sim_s1_v4`:
+      80 Szenen × 60 Schritte, look2 / look1 / babble.
+  - Gesehen vor der Vorhersage: nur ein Smoke-Lauf (80 Episoden, 60 Updates) und ein Live-Smoke (2 Szenen × 6
+    Schritte, kein Treffer; der Planner schaut fast nur nach unten).
+  - Erwartet (für a und b, wenn nicht anders gesagt):
+    - (1) Dose außer Sicht, aber vorher in dieser Episode gesehen: Die Sonde liest sie aus m mit höchstens 0,6× dem
+      Fehler aus z.
+    - (2) Dose in Sicht: aus m höchstens 2 cm schlechter als aus z.
+    - (3) Vorstellung, k = 1: ẑ liegt näher am wahren z_t+1 als das kopierte z_t (MSE).
+    - (4) S: AUC ≥ 0,95; V trennt „binnen 10 Schritten im Schieber“ mit AUC ≥ 0,85.
+    - (5) b live: look2 bringt die Zieldose in ≥ 15 % der Szenen in den Schieber, mindestens 2× so oft wie babble.
+    - (6) b live: In Szenen, in denen die Zieldose am Start außer Sicht ist, trifft look2 öfter als babble.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
