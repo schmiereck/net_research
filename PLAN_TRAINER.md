@@ -2172,8 +2172,9 @@ bauen.
   Zufall (3,7 %). Ohne Dose im Blick sind alle Folgen gleich bewertet, und er bleibt stehen.
 - **S2b-3:** Gedächtniszustand (rekurrent über Latent und Aktion) als Grundlage für P, S, V; neue Daten aus
   10 000 kurzen Episoden (`s1_babble_short10k_v3`) und ein neuer Encoder darauf.
-  Lauf a (8603 v3-Episoden): Dosen außer Sicht, vorher gesehen, aus dem Gedächtnis 30,6 cm statt 42,8 cm aus dem
-  Einzelbild. Lauf b auf `sim_s1_v4` (Kopf wie am echten RaspClaws) mit neuem Encoder und Live-Test läuft.
+  **Erledigt (2026-12-03, `netresearch/hexa_memory.py`):** GRU-Gedächtnis, nur aus Vorhersage künftiger Latents
+  gelernt. Live in `sim_s1_v4`: look2 bringt die Zieldose in 17,5 % der Szenen in den Schieber; ohne Gedächtnis
+  (gleicher Encoder) 0 %, Zufall 3,7 %. Schwäche: Suchen nach nie gesehenen Dosen (9 %), STOP 33 %.
 - **Kurzzeitgedächtnis im Vergleich (Nutzer 2026-12-03, Idee, keine Vorgabe):** ProveNet baut einen bewiesenen
   Zustandsautomaten (6–8 Zustandsbits intern im exportierten Code, `reset()` + `step(code) → Aktion`, keine
   SPEC-Änderung). Er tritt auf denselben 80 Szenen in `sim_s1_v4` gegen unser GRU-Gedächtnis an.

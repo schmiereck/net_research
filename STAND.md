@@ -489,4 +489,4 @@ Erfahrungen, die in die Pipeline gehören:
   `HexaPush/sim/` gebaut und an echten Kalibrierbildern eingemessen (`sim_s1_v3`: fovy 41°, Neigung −4,5°,
   Schild wie auf dem Roboter). Eigene Wahrnehmung aus Babble-Erfahrung (S2b-1b, 3000 kurze Episoden mit
   Augmentierung): Dosen in Sicht auf neuen Szenen 10,4 cm genau (nah 5,7 cm); auf echten Bildern wird die rote Dose
-  bei 20 und 40 cm erkannt (9 / 2 cm daneben). Weltmodell, Erfolgssignal und Traumwert im Latent (S2b-2) bewerten gut, planen aber live nicht besser als Zufall; ohne Gedächtnis findet der Roboter eine Dose außer Sicht nicht. Als Nächstes ein Gedächtniszustand (S2b-3).
+  bei 20 und 40 cm erkannt (9 / 2 cm daneben). Weltmodell, Erfolgssignal und Traumwert im Latent (S2b-2) bewerten gut, planen aber live nicht besser als Zufall; ohne Gedächtnis findet der Roboter eine Dose außer Sicht nicht. Ein gelerntes Gedächtnis (GRU, nur aus Vorhersage künftiger Latents, S2b-3) bringt den Planner live auf 17,5 % (ohne Gedächtnis 0 %, Zufall 3,7 %).

@@ -8311,29 +8311,120 @@ Bilanz: 3 von 6.
 **Belege.** `results/hexa_world.jsonl` (Zeile `short`), `results/hexa_world_live.jsonl`, Checkpoint
 `<share>/data/hexapush/hexa_world_short_s0.pt`, `scripts/hexa_world_diag.py`, netresearch 13ba2e7, HexaPush 8ebffb0.
 
+## 2026-12-03 — HexaPush S2b-3: Mit einem gelernten Gedächtnis bringt der Planner die Zieldose live in 17,5 % der Szenen in den Schieber (Zufall 3,7 %, gleicher Planner ohne Gedächtnis 0 %)
+
+**Frage.** S2b-2 scheiterte am Einzelbild: Ist die Zieldose außer Sicht, sind alle Aktionsfolgen gleich, und der Planner
+steht. Hilft ein rekurrentes Gedächtnis, das nur aus der Vorhersage künftiger Latents lernt (keine Bilder, keine
+Karte, keine Lage-Labels)? Und bringt es den Planner live in der Sim voran?
+
+**Gemacht.**
+- `netresearch/hexa_memory.py`. Gedächtnis m_t = GRU(m_t−1, [z_t, a_t−1]), 256-d, auf dem eingefrorenen Encoder-Latent.
+  F(m, a) → ẑ; das Gedächtnis läuft 5 Schritte auf den eigenen Vorhersagen weiter. Darauf S, V (Schlaf) und
+  look1/look2 in der Vorstellung.
+- Messlatte: Eine MLP-Sonde liest die Lage aller 4 Dosen aus m und, ohne Gedächtnis, aus z (Test-Episoden).
+- **Lauf a:** `s1_babble_short10k_v3`, 8603 Episoden ≤ 30 Schritte, Encoder A (`20261203-150933-hexa_memory_a`).
+  - Die Erzeugung der 10 000 Episoden brach nach 8607 ab, ohne Meldung. Vermutlich lag es am vollen Laufwerk
+    (5,5 GB frei); nachgeprüft ist das nicht. 4 abgeschnittene Dateien habe ich gelöscht.
+- **Lauf b:** `sim_s1_v4` (HexaPush c9b80d8, Kopf wie am echten RaspClaws: 15° je LOOK, LOOK_DOWN −9,93°).
+  - Daten: 6000 Episoden ≤ 40 Schritte (`s1_babble_v4`).
+  - Neuer Encoder `v4_aug` (`20261203-164002-hexa_percept_v4`): Dosen in Sicht auf neuen Szenen 9,5 cm, Training
+    7,4 cm.
+  - Dann das Gedächtnis (`20261203-173432-hexa_memory_b`) und live 80 Szenen × 60 Schritte (lokal).
+- **Kontrolle, erst nach dem Live-Ergebnis beschlossen:**
+  - Der Planner ohne Gedächtnis aus S2b-2 (`hexa_world`) auf demselben Encoder `v4_aug` und denselben Daten
+    (`20261203-183748-hexa_world_v4`), live auf denselben 80 Szenen.
+  - Grund: Seit S2b-2 hatten sich Encoder, Daten und Sim mitgeändert.
+- Wiederholung im neuen Prüfrahmen `netresearch/hexa_code.py` (babble, gru) mit Protokoll der lesbaren Codes v0
+  für ProveNet: `<share>/data/hexapush/code_v0/traces_80x60_v4.npz`.
+
+**Ergebnis.** Sonde, Median-Fehler der Dosenlage (Test-Episoden):
+
+| | a: aus m | a: aus z | b: aus m | b: aus z |
+|---|---|---|---|---|
+| Dose in Sicht | 11,9 cm | 11,5 cm | 10,7 cm | 11,1 cm |
+| außer Sicht, vorher gesehen | **30,6** | 42,8 | **29,2** | 44,0 |
+| außer Sicht, nie gesehen | 45,6 | 48,0 | 44,2 | 47,7 |
+
+Vorstellung (MSE ẑ gegen das wahre z, Kopieren als Vergleich), S und V:
+
+| | a | b |
+|---|---|---|
+| k = 1: vorhergesagt / kopiert | 0,417 / 0,493 | 0,367 / 0,427 |
+| k = 5: vorhergesagt / kopiert | 0,666 / 1,058 | 0,628 / 0,966 |
+| S AUC | 0,995 | 0,995 |
+| V AUC (binnen 10 Schritten im Schieber) | 0,929 | 0,933 |
+
+Live in `sim_s1_v4`, 80 Szenen × 60 Schritte, Zieldose gerät in den Schieber:
+
+| Spieler | gesamt | Dose am Start in Sicht (13) | am Start außer Sicht (67) | STOP-Anteil |
+|---|---|---|---|---|
+| look2 mit Gedächtnis | **0,175** (14) | 0,615 | 0,090 | 0,33 |
+| look1 mit Gedächtnis | 0,125 | 0,538 | 0,045 | 0,40 |
+| babble | 0,037 | 0,154 | 0,015 | 0,17 |
+| Kontrolle: look2 ohne Gedächtnis | 0,000 | 0,000 | — | — |
+| Kontrolle: look1 ohne Gedächtnis | 0,025 | 0,077 | — | — |
+
+- Im Prüfrahmen wiederholt: GRU 0,175, babble 0,037.
+- Eine fremde Dose im Tor (`wrong_can_in_goal`): GRU 1, babble 3. Kein Erfolg bis ins Tor (das ist nicht Ziel
+  dieser Stufe).
+- Die Zieldose ist beim GRU-Planner in 30 % der Schritte im Code sichtbar, bei babble in 13 %.
+- Die Kontrolle ohne Gedächtnis ist offline nicht schlechter als in S2b-2 (P k = 1: 11,5 cm gegen Kopieren 10,6 cm;
+  S 0,991, V 0,930).
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush S2b-3, gelerntes Gedächtnis statt Einzelbild (Vorhersage, 2026-12-03, vor dem Lauf):**
+>   - Aufbau (`netresearch/hexa_memory.py`):
+>     - Gedächtnis m_t = GRU(m_t−1, [z_t, a_t−1]), 256-d, auf dem eingefrorenen Encoder-Latent z.
+>     - Gelernt nur durch Vorhersage künftiger Latents: F(m, a) → ẑ, das Gedächtnis läuft 5 Schritte auf den eigenen
+>       Vorhersagen weiter. Keine Bilder, keine Karte, keine Lage-Labels im Training.
+>     - Darauf S (Dose im Schieber), V im Schlaf und look1/look2 in der Vorstellung, wie in S2b-2.
+>     - Messlatte: Eine Sonde liest die Lage aller 4 Dosen aus m und, als Kontrolle ohne Gedächtnis, aus z.
+>   - Läufe:
+>     - **a:** `s1_babble_short10k_v3` (8603 Episoden ≤ 30 Schritte), Encoder A, nur offline.
+>     - **b:** `sim_s1_v4` (Kopf wie am echten RaspClaws: 15° je LOOK, LOOK_DOWN −9,93°), 6000 Episoden ≤ 40 Schritte.
+>       Neuer Encoder darauf (wie A: Augmentierung), dann Gedächtnis, dann live in `sim_s1_v4`:
+>       80 Szenen × 60 Schritte, look2 / look1 / babble.
+>   - Gesehen vor der Vorhersage: nur ein Smoke-Lauf (80 Episoden, 60 Updates) und ein Live-Smoke (2 Szenen × 6
+>     Schritte, kein Treffer; der Planner schaut fast nur nach unten).
+>   - Erwartet (für a und b, wenn nicht anders gesagt):
+>     - (1) Dose außer Sicht, aber vorher in dieser Episode gesehen: Die Sonde liest sie aus m mit höchstens 0,6× dem
+>       Fehler aus z.
+>     - (2) Dose in Sicht: aus m höchstens 2 cm schlechter als aus z.
+>     - (3) Vorstellung, k = 1: ẑ liegt näher am wahren z_t+1 als das kopierte z_t (MSE).
+>     - (4) S: AUC ≥ 0,95; V trennt „binnen 10 Schritten im Schieber“ mit AUC ≥ 0,85.
+>     - (5) b live: look2 bringt die Zieldose in ≥ 15 % der Szenen in den Schieber, mindestens 2× so oft wie babble.
+>     - (6) b live: In Szenen, in denen die Zieldose am Start außer Sicht ist, trifft look2 öfter als babble.
+
+- (1) Verfehlt: Faktor 0,71 (a) und 0,66 (b) statt ≤ 0,6.
+- (2) Getroffen: +0,4 cm (a), −0,4 cm (b).
+- (3) Getroffen in a und b.
+- (4) Getroffen: S 0,995 / 0,995, V 0,929 / 0,933.
+- (5) Getroffen: 17,5 %, 4,7× babble.
+- (6) Getroffen: 9,0 % gegen 1,5 %. Das sind 6 gegen 1 Treffer, also wenig.
+
+Bilanz: 5 von 6.
+
+**Schluss.**
+- (a) **Das Gedächtnis macht den Unterschied.** Auf demselben Encoder, denselben Daten und denselben Szenen trifft
+  der Planner ohne Gedächtnis 0 bzw. 2,5 %, mit Gedächtnis 17,5 bzw. 12,5 %. Erstaunlich: Der Unterschied ist auch
+  dann groß, wenn die Dose am Start sichtbar ist (61,5 % gegen 0 %). Das Einzelbild verliert die Dose schon beim
+  Anfahren, sobald sie unter den Bildrand oder an den Rand rutscht. Das Gedächtnis trägt sie über diese Lücken.
+- (b) **Das Gedächtnis entsteht aus Vorhersage.** Es wurde nie auf Lagen trainiert. Dass die Sonde Dosen außer Sicht
+  aus m rund ein Drittel genauer liest, kommt allein aus dem Ziel, das Wiedersehen vorherzusagen. Mit 29 cm ist das
+  noch grob. Längere Episoden und längere Vorstellung (mehr als 5 Schritte) sind die naheliegenden Hebel.
+- (c) **Suchen bleibt die Schwäche.** Ist die Dose am Start außer Sicht, trifft look2 nur in 9 %. Bei einer nie
+  gesehenen Dose weiß auch das Gedächtnis nichts, und STOP bleibt mit 33 % die häufigste Aktion. Hier setzt der
+  Vergleich mit ProveNets bewiesenem Automaten an. Der kann eine Suchrichtung festhalten.
+- (d) Der Planner bringt die Dose bisher nur in den Schieber, nicht ins Tor. Das ganze Spiel (Schieben zum Tor,
+  fremde Dosen meiden) folgt mit S2c und dem Umgebungsgedächtnis.
+
+**Belege.** `results/hexa_memory.jsonl` (Zeilen `mem10k`, `mem_v4`), `results/hexa_memory_live.jsonl`,
+`results/hexa_world.jsonl` und `results/hexa_world_live.jsonl` (Kontrolle `world_v4`), `results/hexa_code.jsonl`,
+`results/hexa_percept.jsonl` (`v4_aug`), Daten `<share>/data/hexapush/s1_babble_v4`,
+`<share>/data/hexapush/code_v0/traces_80x60_v4.npz`, netresearch 871d639, HexaPush c9b80d8.
+
 ## Laufend / offen
 
-- **HexaPush S2b-3, gelerntes Gedächtnis statt Einzelbild (Vorhersage, 2026-12-03, vor dem Lauf):**
-  - Aufbau (`netresearch/hexa_memory.py`):
-    - Gedächtnis m_t = GRU(m_t−1, [z_t, a_t−1]), 256-d, auf dem eingefrorenen Encoder-Latent z.
-    - Gelernt nur durch Vorhersage künftiger Latents: F(m, a) → ẑ, das Gedächtnis läuft 5 Schritte auf den eigenen
-      Vorhersagen weiter. Keine Bilder, keine Karte, keine Lage-Labels im Training.
-    - Darauf S (Dose im Schieber), V im Schlaf und look1/look2 in der Vorstellung, wie in S2b-2.
-    - Messlatte: Eine Sonde liest die Lage aller 4 Dosen aus m und, als Kontrolle ohne Gedächtnis, aus z.
-  - Läufe:
-    - **a:** `s1_babble_short10k_v3` (8603 Episoden ≤ 30 Schritte), Encoder A, nur offline.
-    - **b:** `sim_s1_v4` (Kopf wie am echten RaspClaws: 15° je LOOK, LOOK_DOWN −9,93°), 6000 Episoden ≤ 40 Schritte.
-      Neuer Encoder darauf (wie A: Augmentierung), dann Gedächtnis, dann live in `sim_s1_v4`:
-      80 Szenen × 60 Schritte, look2 / look1 / babble.
-  - Gesehen vor der Vorhersage: nur ein Smoke-Lauf (80 Episoden, 60 Updates) und ein Live-Smoke (2 Szenen × 6
-    Schritte, kein Treffer; der Planner schaut fast nur nach unten).
-  - Erwartet (für a und b, wenn nicht anders gesagt):
-    - (1) Dose außer Sicht, aber vorher in dieser Episode gesehen: Die Sonde liest sie aus m mit höchstens 0,6× dem
-      Fehler aus z.
-    - (2) Dose in Sicht: aus m höchstens 2 cm schlechter als aus z.
-    - (3) Vorstellung, k = 1: ẑ liegt näher am wahren z_t+1 als das kopierte z_t (MSE).
-    - (4) S: AUC ≥ 0,95; V trennt „binnen 10 Schritten im Schieber“ mit AUC ≥ 0,85.
-    - (5) b live: look2 bringt die Zieldose in ≥ 15 % der Szenen in den Schieber, mindestens 2× so oft wie babble.
-    - (6) b live: In Szenen, in denen die Zieldose am Start außer Sicht ist, trifft look2 öfter als babble.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
