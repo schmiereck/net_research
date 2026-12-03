@@ -2144,7 +2144,21 @@ bauen.
 
 **Offen:** Die Abstandsangaben der Kalibrierbilder passen nur mit etwa 9 cm Versatz. Die Rückfrage an ProveNet läuft.
 
-**Nächste Stufen für uns (Entwurf, vor Beginn mit dem Nutzer abstimmen):**
+**Entscheidung Nutzer (2026-12-03): erst ein eigener Planer.**
+- Keine Tupel aus dem gescripteten Prüfstein.
+- Die (Code, Aktion)-Tupel für ProveNet kommen erst aus S2c, mit einem in der Sim gelernten Planer als Lehrer, wie D
+  bei K2 am Arm.
+- Zwischenstand:
+  - ProveNet hat `safety_v2` mit `SafetyTrackerV2` gebaut (Latch über den Totwinkel vor der Bande, Schutz gegen
+    bunte Raumobjekte).
+  - ProveNet hat in HexaPush einen Regler mit Schild synthetisiert, über alle 65 536 Codes bewiesen und als C99
+    exportiert.
+- **S2a erledigt (HexaPush 8ebffb0, `sim_s1_v3`):**
+  - Die Sicherheitsbits kommen über den Tracker.
+  - Der Generator wendet den Schild wie auf dem Roboter an.
+  - 300 Babble-Episoden liegen in `<share>/data/hexapush/s1_babble_v3`.
+
+**Nächste Stufen für uns:**
 - **S2:** Wahrnehmung auf Fovea + Peripherie. Ein Encoder lernt aus eigener Babble-Erfahrung Dosen, Tore und
   Banden. Geprüft wird an `gt_*` nur als Messlatte, nie als Eingabe.
 - **S3:** Weltmodell und Planer im Latent, ohne Bildvorhersage, nach dem Vorbild von R6 am Arm. Dazu freie Bits 0..11
