@@ -2136,10 +2136,13 @@ bauen.
 - `sim/generate.py`: Batch-Generator, NPZ nach SPEC 5.
 - Tests 5/5, etwa 25 Schritte/s je Prozess. Der Prüfstein schafft 12 von 20 Aufgaben.
 
-**Offen:**
-- Kamerageometrie kalibrieren; die Messwerte und Rohbilder sind bei ProveNet angefragt.
-- Danach den Detektor-Sweep wiederholen.
-- Torform klären.
+**Kalibriert (2026-12-03, HexaPush 4da220d, `sim_s1_v1`):**
+- Maße aus SPEC v0.1.2 übernommen; die Tore sind Tafeln an der Bande.
+- Kamera-Fit an 7 echten Rohbildern: Sichtfeld 37° vertikal, Neigung −4°.
+- Auf echten wie auf nachgestellten Bildern springt „Dose im Schieber“ schon bei Dosen 20–40 cm voraus an, „Bande nah“
+  an der 4,5-cm-Bande nie. Die Schwellen legt ProveNet fest; wir liefern Sim-Sweeps dazu.
+
+**Offen:** Die Abstandsangaben der Kalibrierbilder passen nur mit etwa 9 cm Versatz. Die Rückfrage an ProveNet läuft.
 
 **Nächste Stufen für uns (Entwurf, vor Beginn mit dem Nutzer abstimmen):**
 - **S2:** Wahrnehmung auf Fovea + Peripherie. Ein Encoder lernt aus eigener Babble-Erfahrung Dosen, Tore und
