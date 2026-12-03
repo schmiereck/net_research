@@ -1,0 +1,1 @@
+{"kind": "live", "tag": "short", "seed": 0, "steps": 60, "scene_seed": 7, "players": {"look2": {"hit_rate": 0.037, "n": 80, "hit_rate_vis0": 0.154, "n_vis0": 13, "median_steps": 9.0}, "look1": {"hit_rate": 0.013, "n": 80, "hit_rate_vis0": 0.077, "n_vis0": 13, "median_steps": 4.0}, "babble": {"hit_rate": 0.037, "n": 80, "hit_rate_vis0": 0.154, "n_vis0": 13, "median_steps": 6.0}}}

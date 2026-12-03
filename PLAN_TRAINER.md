@@ -2167,8 +2167,11 @@ bauen.
   - Startpunkt für S2b-2: `<share>/data/hexapush/hexa_percept_short_aug_s0.pt`.
 
 **Nächste Stufen für uns:**
-- **S2b-2:** Weltmodell P im Latent des Encoders A (Aktion → nächstes Latent), dazu S/V und Träumen wie R6 am Arm.
-  Daneben mehr Szenen (etwa 10 000 kurze Episoden) für die Wahrnehmung.
+- **S2b-2 erledigt (2026-12-03, `netresearch/hexa_world.py`):** P, S, V im Latent von Encoder A. S und V gut
+  (AUC 0,99 / 0,90), P schlechter als Kopieren. Live bringt der Planner die Zieldose so selten in den Schieber wie
+  Zufall (3,7 %). Ohne Dose im Blick sind alle Folgen gleich bewertet, und er bleibt stehen.
+- **S2b-3:** Gedächtniszustand (rekurrent über Latent und Aktion) als Grundlage für P, S, V; neue Daten aus
+  10 000 kurzen Episoden (`s1_babble_short10k_v3`) und ein neuer Encoder darauf.
 - **S2c:** Planer als Lehrer für den 12-Bit-Code; erst dann (Code, Aktion)-Tupel an ProveNet.
 - **S3:** Weltmodell und Planer im Latent, ohne Bildvorhersage, nach dem Vorbild von R6 am Arm. Dazu freie Bits 0..11
   wie in K2, auf denen ProveNet einen bewiesenen Regler mit Schild synthetisiert.
