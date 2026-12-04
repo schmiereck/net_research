@@ -8739,7 +8739,7 @@ Nach dem Lauf gelesen, nicht Teil der Vorhersage: ProveNets Live-Läufe 5 und 6 
       der Bilder mit vis > 0,5 und mit Sektor 3 oder 4 (geradeaus).
     - (c) Kopf-Test wie zuvor, Sektor richtig bei Pan 0.
   - Gesehen vor der Vorhersage: der Anteil der Schieber-Bilder in den neuen Daten. ProveNets Beschreibung von Lauf 6
-    (`v4_aug`-freier Lauf mit `v4head_aug`: vis = 1 in den meisten Bildern 26–46, Sektoren verstreut, ab 48 vis = 0).
+    (mit `v4head_aug`: vis = 1 in den meisten Bildern 26–46, Sektoren verstreut, ab 48 vis = 0).
     `v4head_aug` in der Sim ohne Schlagseite der Richtung (Median ±1° bis 0,6 m), am echten Bild von Lauf 7 etwa
     10° nach links.
   - Erwartet:
