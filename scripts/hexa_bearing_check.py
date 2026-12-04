@@ -3,8 +3,10 @@ sys.path.insert(0, r"C:/Users/thomas/Projekte/NetResearch")
 from netresearch import hexa_percept as hp
 from netresearch.hexa_code import sector8
 torch.set_num_threads(4)
-E = hp.Encoder(); E.load_state_dict(torch.load(hp.enc_path("v4_aug", 0), map_location="cpu")["state_dict"]); E.eval()
-files = sorted(glob.glob(str(hp.share_dir() / "s1_babble_v4" / "*.npz")))[-600:]   # held-out tail (test split of v4_aug)
+E = hp.Encoder(); ENC = sys.argv[1] if len(sys.argv) > 1 else "v4_aug"
+DATA = sys.argv[2] if len(sys.argv) > 2 else "s1_babble_v4"
+E.load_state_dict(torch.load(hp.enc_path(ENC, 0), map_location="cpu")["state_dict"]); E.eval()
+files = sorted(glob.glob(str(hp.share_dir() / DATA / "*.npz")))[-600:]   # held-out tail (test split when DATA is the encoder's last folder)
 rows = []
 with torch.no_grad():
     for f in files:

@@ -86,7 +86,10 @@ def load_one(f):
 def load(folder, limit=None):
     """-> dict fov [N,3,48,48] u8, per [N,3,16,16] u8, head [N,2] f32, pos [N,6,2] f32, vis [N,6] bool, ep [N] int,
     act [N] executed action (0 on the last frame), cip [N,4] can in pusher (gt), task [N] (S2b-2)."""
-    files = sorted(glob.glob(str(Path(folder) / "*.npz")))[:limit]
+    folders = [folder] if isinstance(folder, Path) else [Path(f) for f in str(folder).split(",")]
+    files = []
+    for fo in folders:                                   # several folders: episodes of each, in order (last = test)
+        files += sorted(glob.glob(str(fo / "*.npz")))[:limit]
     out = {k: [] for k in ("fov", "per", "head", "pos", "vis", "ep", "act", "cip", "task")}
     for e, f in enumerate(files):
         d = load_one(f)
@@ -191,7 +194,7 @@ def enc_path(tag, seed):
 
 def run(a):
     torch.set_num_threads(a.threads)
-    D = load(share_dir() / a.data, a.limit)
+    D = load(",".join(str(share_dir() / x) for x in a.data.split(",")), a.limit)
     eps = D["ep"]
     cut = int(np.ceil(eps.max() * 0.9))
     tr, te = np.flatnonzero(eps < cut), np.flatnonzero(eps >= cut)
