@@ -8590,21 +8590,81 @@ Bilanz: 2 von 7.
 **Belege.** `results/hexa_search.jsonl`, `results/hexa_search_live.jsonl`, `scripts/hexa_bearing_check.py`,
 Checkpoint `<share>/data/hexapush/hexa_search_search_v4_s0.pt`, netresearch 6c853e4.
 
+## 2026-12-04 — HexaPush Encoder mit geschwenktem Kopf: Richtung bei 20–40° von 0,46 auf 0,66, bei 40–60° von 0,16 auf 0,49 (Vorhersage 1 von 4)
+
+**Frage.** Wird die Richtung zur Dose bei geschwenktem Kopf brauchbar, wenn der Encoder auf Daten trainiert, in
+denen der Kopf öfter geschwenkt ist? ProveNets `hexapush_fsm_v1` sucht mit dem Kopf und braucht dafür die Richtung.
+
+**Gemacht.**
+- Neue Daten `s1_babble_head_v4` (HexaPush c2b392d, Strategie `babble_head`): 4000 Episoden ≤ 40 Schritte,
+  Seed 5, lokal in 45 min. |Pan| ≥ 20° in 16 % der Bilder (vorher 4 %), Pan 0 in 48 % (vorher 71 %).
+- Encoder `v4head_aug` auf 4000 Episoden `s1_babble_v4` plus 4000 Episoden `s1_babble_head_v4`, 30 000 Updates,
+  Augmentierung. Worker-Job `20261204-133353-hexa_percept_v4head`.
+- `scripts/hexa_bearing_check.py` auf den letzten 600 Kopf-Episoden. Das ist der Test-Teil von `v4head_aug`, und
+  `v4_aug` hat diese Episoden nie gesehen.
+
+**Ergebnis.**
+
+| \|Pan\| | n | Sektor richtig `v4_aug` | Sektor richtig `v4head_aug` | Richtungsfehler (Median) alt → neu |
+|---|---|---|---|---|
+| 0 | 6452 | 0,86 | 0,87 | 5,0° → 4,7° |
+| 1–20° | 4908 | 0,77 | 0,83 | 11,6° → 7,3° |
+| 20–40° | 1591 | 0,46 | 0,66 | 23,4° → 10,7° |
+| 40–60° | 853 | 0,16 | 0,49 | 39,8° → 21,2° |
+
+Dosen in Sicht im Test (gemischter Test-Teil): Median 10,4 cm, im Nahbereich bis 0,3 m 6,1 cm; Erkennung 0,91.
+Sichtbarkeit richtig 0,985.
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush Encoder mit geschwenktem Kopf (Vorhersage, 2026-12-04, vor dem Lauf):**
+>   - Neue Daten `s1_babble_head_v4` (HexaPush c2b392d, Strategie `babble_head`: p_look 0,35, LOOK_HOME 1/6 der Blicke).
+>     4000 Episoden ≤ 40 Schritte; |Pan| ≥ 20° in 16 % der Bilder (vorher 4 %).
+>   - Encoder `v4head_aug` wie `v4_aug` (30 000 Updates, Augmentierung) auf den ersten 4000 Episoden von
+>     `s1_babble_v4` plus `s1_babble_head_v4`. Test = die letzten 10 % (Kopf-Daten).
+>   - Prüfung: `scripts/hexa_bearing_check.py` auf den letzten 600 Kopf-Episoden, die `v4_aug` nie gesehen hat. Beide
+>     Encoder werden geprüft.
+>   - Gesehen vor der Vorhersage: nur die Pan-Verteilung der neuen Daten. Dazu `v4_aug` auf v4-Daten (Sektor richtig
+>     0,86 / 0,75 / 0,46 / 0,04 bei Pan 0 / 1–20 / 20–40 / 40–60°).
+>   - Erwartet:
+>     - (1) `v4head_aug`, Sektor richtig bei |Pan| 20–40°: ≥ 0,70.
+>     - (2) bei 40–60°: ≥ 0,50.
+>     - (3) bei Pan 0: ≥ 0,82 (nicht schlechter als −0,04 gegen `v4_aug`).
+>     - (4) Dosen in Sicht im Test: Median ≤ 10 cm.
+
+- (1) Verfehlt: 0,66.
+- (2) Verfehlt, knapp: 0,49.
+- (3) Getroffen: 0,87.
+- (4) Verfehlt, knapp: 10,4 cm.
+
+Bilanz: 1 von 4. Die Richtung ist klar besser geworden, aber weniger stark als vorhergesagt.
+
+Nach dem Lauf angesehen, nicht Teil der Vorhersage: ProveNets Live-Lauf 4 am echten Roboter
+(`HexaPush/data/episodes/live_fsm/live_fsm_live_task0_1796389023.npz`, `fsm_v1`, Code von `v4_aug`). Beide Encoder
+auf denselben 30 Bildern:
+- Die rote Dose, die bei Schritt 0 klar zu sehen ist, erkennt `v4_aug` nicht (vis 0,00), `v4head_aug` schon (0,66).
+- Schritte 3–6 und 8: `v4_aug` sieht die Dose nur in 1 von 5 Bildern, `v4head_aug` in allen 5.
+- Schritte 23–25, Dose direkt vor dem Roboter, etwa 12 cm vor dem Schieber: `v4_aug` vis 0,20 / 0,07 / 0,01, also
+  „nicht da“. `v4head_aug` vis 0,01 / 0,48 / 1,00, bei Schritt 25 mit 0,29 m Abstand ab Vorderkante; das passt
+  ungefähr zu den 12 cm vor dem Schieber.
+- Die echte Dose hat gelbe Bänder, die Sim-Dosen sind einfarbig. Das ist eine Lücke zwischen Sim und Realität,
+  die hier vermutlich mitspielt. Nicht getestet.
+
+**Schluss.**
+- (a) Mehr Bilder mit geschwenktem Kopf helfen der Richtung deutlich. Der Fehler halbiert sich bei 20–60°. Bei
+  40–60° stimmt der Sektor aber nur in jedem zweiten Bild. Für die Kopf-Suche von `fsm_v1` reichen ohnehin die
+  Pan-Bits, nicht der Sektor.
+- (b) Auf den echten Bildern sieht der neue Encoder die rote Dose deutlich öfter, auch aus der Nähe. Das sind
+  einzelne Bilder eines Laufs, keine Messung.
+- (c) Nächstes: A/B der Automaten mit `v4head_aug` in der Sim. Dann ProveNet anbieten, den Encoder für den nächsten
+  Lauf am Roboter zu wechseln. Für die Lücke zwischen Sim und Realität: Dosen in der Sim mit zufälligen Bändern und
+  Mustern zeichnen (allgemeine Randomisierung, keine Regel für eine Dose).
+
+**Belege.** `results/hexa_percept.jsonl` (Zeile `v4head_aug`), Checkpoint
+`<share>/data/hexapush/hexa_percept_v4head_aug_s0.pt`, `scripts/hexa_bearing_check.py`, HexaPush c2b392d,
+netresearch 9201199.
+
 ## Laufend / offen
 
-- **HexaPush Encoder mit geschwenktem Kopf (Vorhersage, 2026-12-04, vor dem Lauf):**
-  - Neue Daten `s1_babble_head_v4` (HexaPush c2b392d, Strategie `babble_head`: p_look 0,35, LOOK_HOME 1/6 der Blicke).
-    4000 Episoden ≤ 40 Schritte; |Pan| ≥ 20° in 16 % der Bilder (vorher 4 %).
-  - Encoder `v4head_aug` wie `v4_aug` (30 000 Updates, Augmentierung) auf den ersten 4000 Episoden von
-    `s1_babble_v4` plus `s1_babble_head_v4`. Test = die letzten 10 % (Kopf-Daten).
-  - Prüfung: `scripts/hexa_bearing_check.py` auf den letzten 600 Kopf-Episoden, die `v4_aug` nie gesehen hat. Beide
-    Encoder werden geprüft.
-  - Gesehen vor der Vorhersage: nur die Pan-Verteilung der neuen Daten. Dazu `v4_aug` auf v4-Daten (Sektor richtig
-    0,86 / 0,75 / 0,46 / 0,04 bei Pan 0 / 1–20 / 20–40 / 40–60°).
-  - Erwartet:
-    - (1) `v4head_aug`, Sektor richtig bei |Pan| 20–40°: ≥ 0,70.
-    - (2) bei 40–60°: ≥ 0,50.
-    - (3) bei Pan 0: ≥ 0,82 (nicht schlechter als −0,04 gegen `v4_aug`).
-    - (4) Dosen in Sicht im Test: Median ≤ 10 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
