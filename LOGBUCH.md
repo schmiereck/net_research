@@ -8508,5 +8508,25 @@ Bilanz: 3 von 5.
 
 ## Laufend / offen
 
+- **HexaPush S2b-4, gelernte Suchstrategie (Vorhersage, 2026-12-04, vor dem Lauf):**
+  - Aufbau (`netresearch/hexa_search.py`) auf dem eingefrorenen S2b-3-Gedächtnis `mem_v4`, gleiche Daten
+    `s1_babble_v4`. Drei allgemeine Bausteine, keine aufgabenspezifische Regel:
+    - see: „Dose k im Blick“ als zweites Wahrnehmungsereignis (Kopf auf dem Gedächtnis, Label = Sichtbarkeit), im
+      Traumwert mit kleinem Gewicht β = 0,1.
+    - curious: 5 Köpfe sagen das nächste Latent vorher (Bootstrap); ihre Uneinigkeit, in Einheiten ihres Mittels,
+      gibt einen Bonus κ = 0,1 auf den ersten Schritt.
+    - look3: 3 statt 2 Schritte Vorausschau.
+  - Live (lokal, `sim_s1_v4`, dieselben 80 Szenen, 60 Schritte): look2 (= S2b-3), look3, see2, curious2,
+    see_curious2.
+  - Gesehen vor der Vorhersage: nur Smoke-Läufe (60 Episoden: Sicht-AUC 0,999, Uneinigkeit korreliert mit dem
+    Fehler r = 0,60; live 2 Szenen × 5 Schritte, kein Treffer).
+  - Erwartet:
+    - (1) look2 wiederholt S2b-3: 17,5 % ± 2 Punkte.
+    - (2) Mindestens ein neuer Spieler ≥ 30 %.
+    - (3) Zieldose am Start außer Sicht: Der beste neue Spieler trifft ≥ 2× so oft wie look2 (9 %).
+    - (4) see2 > look2.
+    - (5) curious2 > look2.
+    - (6) STOP-Anteil des besten neuen Spielers ≤ 20 % (look2: 33 %).
+    - (7) Kein neuer Spieler erreicht den Automaten auf unserem Code (72,5 %).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
