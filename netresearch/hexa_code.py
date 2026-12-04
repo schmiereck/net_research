@@ -178,9 +178,10 @@ def evaluate(a):
             hits += hit
             rel = hp.to_robot(ep["gt_cans_xy"][0, tc], ep["gt_robot_xy_yaw"][0])
             v0 = hp.in_view(rel, *ep["gt_head_pan_tilt_deg"][0], 0.0, 0.11)
-            rows.append({"hit": hit, "reason": reason, "vis0": bool(v0)})
+            rows.append({"hit": hit, "end": bool(cip[-1]) and not cip[0], "reason": reason, "vis0": bool(v0)})
         L = np.array(log, np.int64)
         res[player] = {"hit_rate": round(hits / a.episodes, 3), "n": a.episodes,
+                       "in_pusher_at_end": round(float(np.mean([r["end"] for r in rows])), 3),
                        "wrong_can_in_goal": sum(r["reason"] == "wrong_can_in_goal" for r in rows),
                        "success": sum(r["reason"] == "success" for r in rows),
                        "codes_distinct": int(len(np.unique(L[:, 2]))),
