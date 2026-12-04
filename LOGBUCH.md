@@ -8664,20 +8664,69 @@ auf denselben 30 Bildern:
 `<share>/data/hexapush/hexa_percept_v4head_aug_s0.pt`, `scripts/hexa_bearing_check.py`, HexaPush c2b392d,
 netresearch 9201199.
 
+## 2026-12-04 — HexaPush A/B auf `sim_s1_v5` (gemessene 1-s-Gangzyklen): `fsm_v0` 71,3 %, `fsm_v1` 62,5 %
+
+**Frage.** Wie verändern die am Roboter gemessenen Gangzyklen und STRAFE als Drehung die beiden Automaten von
+ProveNet auf unserem Code v0? Das Ergebnis dient als Ausgangswert für ProveNets `fsm_v2`.
+
+**Gemacht.** `sim_s1_v5` (HexaPush 3b6a5ed, Tests 6/6). `hexa_code eval --spec sim_s1_v5`, Encoder `v4head_aug`,
+dieselben 80 Szenen, 60 Schritte. Lokal mit niedriger Priorität.
+
+**Ergebnis.**
+
+| Automat | v4 (`v4head_aug`) | v5 | Start in Sicht / außer Sicht (v5) | Tor / fremde Dose im Tor (v5) |
+|---|---|---|---|---|
+| `fsm_v1` (±60) | 70,0 % | 62,5 % | 61,5 % / 62,7 % | 3 / 4 |
+| `fsm_v0` | 77,5 % | 71,3 % | 76,9 % / 70,1 % | 3 / 2 |
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush A/B auf `sim_s1_v5` (Vorhersage, 2026-12-04, vor dem Lauf):**
+>   - `sim_s1_v5` (HexaPush 3b6a5ed): Fortbewegung = ein 1-s-Gangzyklus mit den am Roboter gemessenen Weiten (FORWARD
+>     3,2 cm, TURN 13°, ARC 2 cm + 10°), STRAFE dreht wie TURN (die Hardware hat keinen Seitwärtsgang).
+>   - `hexa_code eval --spec sim_s1_v5`, Encoder `v4head_aug` (auf v4-Daten trainiert), dieselben 80 Szenen,
+>     60 Schritte: `fsm_v1` (±60) und `fsm_v0`.
+>   - Gesehen vor der Vorhersage: nur die Tests (6/6) und ein Smoke-Lauf mit 2 Episoden × 5 Schritten (babble).
+>     Auf v4 mit `v4head_aug`: `fsm_v1` 70,0 %, `fsm_v0` 77,5 %.
+>   - Erwartet:
+>     - (1) `fsm_v1` auf v5: 63–77 %.
+>     - (2) `fsm_v0` auf v5: 70–85 %.
+>     - (3) `fsm_v0` bleibt vor `fsm_v1`.
+>     - (4) Fremde Dose im Tor bei `fsm_v0`: höchstens so oft wie auf v4 (7). Ausweichen per STRAFE wird zur Drehung,
+>       das schiebt eher seltener fremde Dosen.
+
+- (1) Verfehlt, knapp: 62,5 %.
+- (2) Getroffen: 71,3 %.
+- (3) Getroffen.
+- (4) Getroffen: 2.
+
+Bilanz: 3 von 4.
+
+Nach dem Lauf gelesen, nicht Teil der Vorhersage: ProveNets Live-Läufe 5 und 6 am echten Roboter mit `fsm_v1` und
+`v4head_aug`.
+- Lauf 5: Die rote Dose wurde ab Schritt 24 in 6 von 6 Bildern gesehen. Davor war sie richtig nicht in Sicht.
+- Lauf 6: **Erster echter Fang.** Die Dose kam bei Schritt 26 in den Schieber und wurde bis zum Ende geschoben, vom
+  Nutzer bestätigt.
+  - Unser Code meldet in den Schritten 26–46 meist sichtbar mit Abstand 0. Die Richtung springt aber zwischen
+    Sektor 1 und 6, deshalb dreht der Automat hin und her.
+  - Ab Schritt 48 meldet der Code bei Dose im Schieber immer „nicht sichtbar“. Der Automat sucht dann, obwohl er die
+    Dose trägt.
+
+**Schluss.**
+- (a) Mit echten Gangzyklen verlieren beide Automaten 6–8 Punkte. Die Reihenfolge bleibt.
+- (b) Live trägt der neue Encoder die Suche und das Anfahren. Der erste Fang ist da.
+- (c) Die Schwäche liegt jetzt im Nahbereich: Dose im Schieber. Die Babble-Daten enthalten kaum Bilder mit Dose im
+  Schieber, und die Sim-Dose sieht von oben anders aus als die echte (Deckel, Bänder).
+- (d) Nächste Hebel:
+  - Sim-Daten mit vielen Bildern einer Dose im und kurz vor dem Schieber.
+  - Zufällige Bänder und Muster auf den Dosen.
+  - Die vom Nutzer bestätigten echten Bilder aus Lauf 6 (Schritte 26–59 im Schieber, 19–25 Anfahrt) dienen als
+    Prüfmenge, nicht als Training.
+
+**Belege.** `results/hexa_code.jsonl` (Zeile `sim_s1_v5`), HexaPush 3b6a5ed, netresearch 900a5bf, Live-Daten
+`HexaPush/data/episodes/live_fsm/live_fsm_live_task0_1796391024.npz` und `…1796391128.npz`.
+
 ## Laufend / offen
 
-- **HexaPush A/B auf `sim_s1_v5` (Vorhersage, 2026-12-04, vor dem Lauf):**
-  - `sim_s1_v5` (HexaPush 3b6a5ed): Fortbewegung = ein 1-s-Gangzyklus mit den am Roboter gemessenen Weiten (FORWARD
-    3,2 cm, TURN 13°, ARC 2 cm + 10°), STRAFE dreht wie TURN (die Hardware hat keinen Seitwärtsgang).
-  - `hexa_code eval --spec sim_s1_v5`, Encoder `v4head_aug` (auf v4-Daten trainiert), dieselben 80 Szenen,
-    60 Schritte: `fsm_v1` (±60) und `fsm_v0`.
-  - Gesehen vor der Vorhersage: nur die Tests (6/6) und ein Smoke-Lauf mit 2 Episoden × 5 Schritten (babble).
-    Auf v4 mit `v4head_aug`: `fsm_v1` 70,0 %, `fsm_v0` 77,5 %.
-  - Erwartet:
-    - (1) `fsm_v1` auf v5: 63–77 %.
-    - (2) `fsm_v0` auf v5: 70–85 %.
-    - (3) `fsm_v0` bleibt vor `fsm_v1`.
-    - (4) Fremde Dose im Tor bei `fsm_v0`: höchstens so oft wie auf v4 (7). Ausweichen per STRAFE wird zur Drehung,
-      das schiebt eher seltener fremde Dosen.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
