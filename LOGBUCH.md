@@ -8800,23 +8800,88 @@ Bilanz: 0 von 3 gewerteten Punkten, formal 1 von 4.
 **Belege.** `results/hexa_percept.jsonl` (Zeile `v5near_aug`), `scripts/hexa_near_check.py`, Checkpoint
 `<share>/data/hexapush/hexa_percept_v5near_aug_s0.pt`, Daten `<share>/data/hexapush/s1_expert_v5`.
 
+## 2026-12-04 — HexaPush Encoder mit zufälligem Dosen-Aussehen (`v5look_aug`): am echten Schieber sieht er die Dose öfter (59 % statt 47 %), geradeaus 53 % statt 35 %; Vorhersage 1 von 3
+
+**Frage.** Schließt zufälliges Aussehen der Sim-Dosen (Bänder, heller Deckel) die Lücke zur echten Dose im
+Nahbereich?
+
+**Gemacht.**
+- Sim HexaPush 908e127, `generate --can-look`.
+- Daten: `s1_look_babble_v5` (4000, `babble_head`, Seed 7) und `s1_look_expert_v5` (2000, Experte, Seed 8).
+- Encoder `v5look_aug`: 30 000 Updates mit Augmentierung auf fünf Ordnern, zusammen 16 000 Episoden.
+  Worker-Job `20261204-215837-hexa_percept_v5look`, 59 min.
+- Prüfung `scripts/hexa_near_check.py`.
+- Nach der Vorhersage dazugenommen (Vorschlag von ProveNet, nachdem der Lauf schon lief): Lauf 10
+  (`…1796417800`), Schritte 44–59. Dort steht die rote Dose frei sichtbar etwa 25–30 cm vor dem Roboter (nach
+  ProveNets Beschreibung). Skript im Scratchpad, gleiche Rechnung wie (b).
+
+**Ergebnis.**
+
+| | `v4head_aug` | `v5near_aug` | `v5look_aug` |
+|---|---|---|---|
+| Sim-Test, Dosen-Median (eigener Test-Teil) | 10,4 cm | 6,7 cm | 10,8 cm |
+| Sim-Test, Sichtbarkeit richtig | 0,985 | 0,981 | 0,984 |
+| (a) Sim-Experte, Dosen bis 0,3 m | 5,5 cm | 4,5 cm* | 3,6 cm* |
+| (b) Lauf 6, Dose im Schieber (34 Bilder): vis > 0,5 | 0,47 | 0,32 | 0,59 |
+| (b) davon Sektor 3 oder 4 (Anteil aller 34) | 0,35 | 0,26 | 0,53 |
+| (b) Sektoren der gesehenen Bilder (0…7) | 0 2 1 7 5 0 1 0 | 0 0 2 5 4 0 0 0 | 0 0 0 9 9 1 1 0 |
+| Zusatz: Lauf 10, Schritte 44–59 (16 Bilder): vis > 0,5 | 0,62 | 0,75 | 0,94 |
+| Zusatz: davon Sektor 3 oder 4 | 0,62 | 0,75 | 0,94 |
+| Zusatz: Sektoren | 0 0 0 6 4 0 0 0 | 0 0 0 4 8 0 0 0 | 0 0 0 13 2 0 0 0 |
+| Zusatz: geschätzte Entfernung (Median, gesehen) | 35 cm | 28 cm | 21 cm |
+
+\* Für `v5near_aug` und `v5look_aug` sind die geprüften Experten-Episoden Trainingsdaten. (a) ist für diese beiden
+kein fairer Wert.
+
+Die Test-Teile der Sim sind nicht dieselben. Für `v4head_aug` sind es Kopf-Episoden, für `v5near_aug`
+Experten-Episoden und für `v5look_aug` Kopf-Episoden mit Bändern. Den Sim-Median vergleiche ich deshalb nur grob.
+Die Prüfung auf denselben Test für alle (Schluss (d) des letzten Eintrags) habe ich wieder nicht eingebaut.
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush Encoder mit zufälligem Dosen-Aussehen (Vorhersage, 2026-12-04, vor dem Lauf):**
+>   - Sim (HexaPush 908e127, `generate --can-look`): je Dose mit p 0,7 ein bis drei Bänder (Höhe, Breite, Farbe
+>     zufällig) und mit p 0,5 ein heller Deckel; nur Optik, alle Dosen gleich behandelt.
+>   - Neue Daten: `s1_look_babble_v5` (Strategie `babble_head`, 4000 × ≤ 40 Schritte) und `s1_look_expert_v5`
+>     (Experte, 2000 × ≤ 80).
+>   - Encoder `v5look_aug` (30 000 Updates, Augmentierung) auf `s1_babble_v4`, `s1_babble_head_v4`, `s1_expert_v5`,
+>     `s1_look_expert_v5`, `s1_look_babble_v5`, je bis 4000 Episoden. Test = letzte 10 % (= Ende von
+>     `s1_look_babble_v5`).
+>   - Prüfung wie zuvor (`scripts/hexa_near_check.py`): (b) Lauf 6, Schritte 26–59, Dose im Schieber.
+>   - Gesehen vor der Vorhersage: ein Vorschaubild der neuen Dosen; `v4head_aug` 0,47 / 0,35 und `v5near_aug`
+>     0,32 / 0,26 auf (b); ProveNets Beschreibung der Läufe 8 und 9 (Dose aus der Nähe verloren, blaue Dose als Ziel
+>     genommen, Seitenwechsel am Bildrand).
+>   - Erwartet:
+>     - (1) (b) vis > 0,5 in ≥ 60 % der Schieber-Bilder (`v4head_aug` 0,47).
+>     - (2) (b) Sektor 3 oder 4 in ≥ 45 % (`v4head_aug` 0,35).
+>     - (3) Sim-Test (mit Bändern): Dosen-Median ≤ 8 cm, Sichtbarkeit richtig ≥ 0,97.
+
+- (1) Verfehlt, um ein Bild: 20 von 34 = 0,59.
+- (2) Getroffen: 0,53.
+- (3) Verfehlt: Sichtbarkeit 0,984 ja, aber der Dosen-Median liegt bei 10,8 cm, nicht ≤ 8 cm.
+
+Bilanz: 1 von 3.
+
+**Schluss.**
+- (a) Zufälliges Aussehen ist der erste Sim-Eingriff, der am echten Bild hilft. Am Schieber (Lauf 6) und vor dem
+  Schieber (Lauf 10) sieht `v5look_aug` die rote Dose deutlich öfter als die beiden Vorgänger. Die Richtung liegt
+  fast nur noch in den Sektoren 3 und 4.
+- (b) Mehr Nahbilder allein (`v5near_aug`) halfen nicht, dieselben Nahbilder mit Bändern helfen. Das stützt die
+  Deutung aus dem letzten Eintrag: Die Lücke war das Aussehen.
+- (c) Lauf 10: 13 von 15 gesehenen Bildern liegen in Sektor 3. Die Seite springt also nicht mehr, sie hat aber eine
+  leichte Schlagseite nach einer Seite der 0°-Grenze. Ob die Dose dort wirklich mittig stand, prüfe ich nicht.
+- (d) Die Entfernung schätzt `v5look_aug` mit 21 cm kürzer als ProveNets Augenmaß (25–30 cm). Das ist ohne Messung
+  nicht zu bewerten.
+- (e) Die Sim-Genauigkeit über alle Entfernungen hat sich nicht verbessert (10,8 cm). Der Fehler liegt wie zuvor
+  in der Ferne (1–2 m: 40 cm).
+- (f) Ich biete ProveNet den Wechsel auf `v5look_aug` an. Vorher ein A/B auf `sim_s1_v5` mit `fsm_v5_scan30`,
+  damit die Sim-Rate nicht fällt.
+- (g) Offen bleiben Glanz in der Sim und ein gemeinsamer, ungesehener Test-Teil für alle Encoder.
+
+**Belege.** `results/hexa_percept.jsonl` (Zeile `v5look_aug`), `scripts/hexa_near_check.py`, Checkpoint
+`<share>/data/hexapush/hexa_percept_v5look_aug_s0.pt`, Daten `<share>/data/hexapush/s1_look_{babble,expert}_v5`.
+
 ## Laufend / offen
 
-- **HexaPush Encoder mit zufälligem Dosen-Aussehen (Vorhersage, 2026-12-04, vor dem Lauf):**
-  - Sim (HexaPush 908e127, `generate --can-look`): je Dose mit p 0,7 ein bis drei Bänder (Höhe, Breite, Farbe
-    zufällig) und mit p 0,5 ein heller Deckel; nur Optik, alle Dosen gleich behandelt.
-  - Neue Daten: `s1_look_babble_v5` (Strategie `babble_head`, 4000 × ≤ 40 Schritte) und `s1_look_expert_v5`
-    (Experte, 2000 × ≤ 80).
-  - Encoder `v5look_aug` (30 000 Updates, Augmentierung) auf `s1_babble_v4`, `s1_babble_head_v4`, `s1_expert_v5`,
-    `s1_look_expert_v5`, `s1_look_babble_v5`, je bis 4000 Episoden. Test = letzte 10 % (= Ende von
-    `s1_look_babble_v5`).
-  - Prüfung wie zuvor (`scripts/hexa_near_check.py`): (b) Lauf 6, Schritte 26–59, Dose im Schieber.
-  - Gesehen vor der Vorhersage: ein Vorschaubild der neuen Dosen; `v4head_aug` 0,47 / 0,35 und `v5near_aug`
-    0,32 / 0,26 auf (b); ProveNets Beschreibung der Läufe 8 und 9 (Dose aus der Nähe verloren, blaue Dose als Ziel
-    genommen, Seitenwechsel am Bildrand).
-  - Erwartet:
-    - (1) (b) vis > 0,5 in ≥ 60 % der Schieber-Bilder (`v4head_aug` 0,47).
-    - (2) (b) Sektor 3 oder 4 in ≥ 45 % (`v4head_aug` 0,35).
-    - (3) Sim-Test (mit Bändern): Dosen-Median ≤ 8 cm, Sichtbarkeit richtig ≥ 0,97.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
