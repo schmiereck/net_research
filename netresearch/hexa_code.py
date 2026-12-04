@@ -77,11 +77,27 @@ class Reader:
         self.E.eval()
 
     @torch.no_grad()
-    def __call__(self, obs):
+    def percept(self, obs):
+        """-> pos [6,2] robot frame (cans 0..3, goals 4..5), vis [6] probabilities."""
         head = torch.tensor([[obs["head_pan_deg"], obs["head_tilt_deg"]]], dtype=torch.float32)
         _, pos, vl = self.E(torch.from_numpy(obs["fovea_rgb"][None]), torch.from_numpy(obs["periph_rgb"][None]), head)
+        return pos[0].numpy(), torch.sigmoid(vl[0]).numpy()
+
+    def __call__(self, obs):
+        pos, vis = self.percept(obs)
         task = int(obs["task_id"])
-        return code_v0(pos[0].numpy(), torch.sigmoid(vl[0]).numpy(), float(obs["head_pan_deg"]), task // 2, task % 2)
+        return code_v0(pos, vis, float(obs["head_pan_deg"]), task // 2, task % 2)
+
+
+def gt_percept(sim):
+    """pos [6,2], vis [6] from the simulation's truth (geometric field of view, no occlusion)."""
+    x, y, yaw = sim.robot_pose()
+    pose = np.array([x, y, yaw])
+    pos = np.zeros((6, 2))
+    pos[:4] = hp.to_robot(sim.cans_xyz()[:, :2], pose)
+    pos[4:] = hp.to_robot(sim.gt()["gt_goals_xy"], pose)
+    vis = np.array([hp.in_view(pos[k], sim.pan, sim.tilt, 0.0, 0.11 if k < 4 else 0.15) for k in range(6)], float)
+    return pos, vis
 
 
 def gt_code(sim, obs):
