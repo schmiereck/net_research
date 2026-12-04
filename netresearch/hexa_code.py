@@ -138,7 +138,7 @@ def evaluate(a):
     for player in a.players:
         hits, rows, log = 0, [], []
         for e in range(a.episodes):
-            sim = HexaPushSim(SimConfig(max_steps=a.steps), seed=a.scene_seed * 100_000 + e)
+            sim = HexaPushSim(SimConfig(max_steps=a.steps, spec=a.spec), seed=a.scene_seed * 100_000 + e)
             task = e % 8
             state = {"prev": 13, "t": 0}
             if player == "babble":
@@ -190,7 +190,7 @@ def evaluate(a):
                        "n_vis0": sum(r["vis0"] for r in rows)}
         logs[player.replace(":", "_").replace("/", "_").replace("\\", "_")] = L
         print(player, json.dumps(res[player]), flush=True)
-    row = {"kind": "code_v0_eval", "sim": SIM_SPEC_VERSION, "encoder": a.encoder, "mem_tag": a.mem_tag,
+    row = {"kind": "code_v0_eval", "sim": a.spec, "encoder": a.encoder, "mem_tag": a.mem_tag,
            "steps": a.steps, "scene_seed": a.scene_seed, "players": res}
     with Path(a.out).open("a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
@@ -212,6 +212,7 @@ def main():
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--log", default=None)
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_code.jsonl"))
+    ap.add_argument("--spec", default="sim_s1_v5", choices=["sim_s1_v4", "sim_s1_v5"])  # HexaPush sim version
     a = ap.parse_args()
     evaluate(a)
 

@@ -203,7 +203,7 @@ def live(a):
         depth, see, cur = PLAYERS[player]
         rows = []
         for e in range(a.episodes):
-            sim = HexaPushSim(SimConfig(max_steps=a.steps), seed=a.scene_seed * 100_000 + e)
+            sim = HexaPushSim(SimConfig(max_steps=a.steps, spec=a.spec), seed=a.scene_seed * 100_000 + e)
             task = e % 8
             pl.reset()
             state = {"prev": NA}
@@ -228,7 +228,7 @@ def live(a):
                        "wrong_can_in_goal": sum(r["reason"] == "wrong_can_in_goal" for r in rows),
                        "stop_share": round(float(acts[0] / acts.sum()), 3)}
         print(player, json.dumps(res[player]), flush=True)
-    row = {"kind": "live", "sim": SIM_SPEC_VERSION, "tag": a.tag, "steps": a.steps, "scene_seed": a.scene_seed,
+    row = {"kind": "live", "sim": a.spec, "tag": a.tag, "steps": a.steps, "scene_seed": a.scene_seed,
            "players": res}
     with Path(a.live_out).open("a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
@@ -250,6 +250,7 @@ def main():
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_search.jsonl"))
     ap.add_argument("--live-out", default=str(ROOT / "results" / "hexa_search_live.jsonl"))
+    ap.add_argument("--spec", default="sim_s1_v5", choices=["sim_s1_v4", "sim_s1_v5"])  # HexaPush sim version
     a = ap.parse_args()
     if a.cmd == "live":
         live(a)

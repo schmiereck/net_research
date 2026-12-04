@@ -8666,5 +8666,18 @@ netresearch 9201199.
 
 ## Laufend / offen
 
+- **HexaPush A/B auf `sim_s1_v5` (Vorhersage, 2026-12-04, vor dem Lauf):**
+  - `sim_s1_v5` (HexaPush 3b6a5ed): Fortbewegung = ein 1-s-Gangzyklus mit den am Roboter gemessenen Weiten (FORWARD
+    3,2 cm, TURN 13°, ARC 2 cm + 10°), STRAFE dreht wie TURN (die Hardware hat keinen Seitwärtsgang).
+  - `hexa_code eval --spec sim_s1_v5`, Encoder `v4head_aug` (auf v4-Daten trainiert), dieselben 80 Szenen,
+    60 Schritte: `fsm_v1` (±60) und `fsm_v0`.
+  - Gesehen vor der Vorhersage: nur die Tests (6/6) und ein Smoke-Lauf mit 2 Episoden × 5 Schritten (babble).
+    Auf v4 mit `v4head_aug`: `fsm_v1` 70,0 %, `fsm_v0` 77,5 %.
+  - Erwartet:
+    - (1) `fsm_v1` auf v5: 63–77 %.
+    - (2) `fsm_v0` auf v5: 70–85 %.
+    - (3) `fsm_v0` bleibt vor `fsm_v1`.
+    - (4) Fremde Dose im Tor bei `fsm_v0`: höchstens so oft wie auf v4 (7). Ausweichen per STRAFE wird zur Drehung,
+      das schiebt eher seltener fremde Dosen.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

@@ -289,7 +289,7 @@ def live(a):
     for player in a.players:
         hits, first, vis0, rows = 0, [], 0, []
         for e in range(a.episodes):
-            sim = HexaPushSim(SimConfig(max_steps=a.steps), seed=a.scene_seed * 100_000 + e)
+            sim = HexaPushSim(SimConfig(max_steps=a.steps, spec=a.spec), seed=a.scene_seed * 100_000 + e)
             task = e % 8
             if player == "babble":
                 pol = Babble(np.random.default_rng(e))
@@ -315,7 +315,7 @@ def live(a):
         res[player] = {"hit_rate": round(hits / n, 3), "n": n, "hit_rate_vis0": round(float(np.mean(hv)), 3) if hv else None,
                        "n_vis0": len(hv), "median_steps": float(np.median(first)) if first else None}
         print(player, json.dumps(res[player]), flush=True)
-    row = {"kind": "live", "tag": a.tag, "seed": a.seed, "steps": a.steps, "scene_seed": a.scene_seed, "players": res}
+    row = {"kind": "live", "sim": a.spec, "tag": a.tag, "seed": a.seed, "steps": a.steps, "scene_seed": a.scene_seed, "players": res}
     with Path(a.live_out).open("a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
     print(json.dumps(row), flush=True)
@@ -338,6 +338,7 @@ def main():
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_world.jsonl"))
     ap.add_argument("--live-out", default=str(ROOT / "results" / "hexa_world_live.jsonl"))
+    ap.add_argument("--spec", default="sim_s1_v5", choices=["sim_s1_v4", "sim_s1_v5"])  # HexaPush sim version
     a = ap.parse_args()
     {"fit": fit, "run": fit, "live": live}[a.cmd](a)
 
