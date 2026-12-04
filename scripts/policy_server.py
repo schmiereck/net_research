@@ -26,6 +26,16 @@ Requests:
     {"op": "arm_cells", "arrays": [["views", "uint8", [n, 3, 16, 16]]]}  (plan with the robot_handcell encoder)
         -> arrays [["cells", "int64", [n, 2]]]: the hand's fovea cell (col, row; 16 = out of view) as the frozen net
         reads it (ProveNet coupling K-A (b), PLAN_TRAINER section 10)
+    {"op": "hexa_load", "encoder": "v4_aug", "mem": "mem_v4" | null}                -> {"ok": true}
+        HexaPush (PLAN_TRAINER section 10): our perception encoder (hexa_percept) and optionally the GRU memory planner
+        (hexa_memory); resets the memory
+    {"op": "hexa_code", "arrays": [["fov", "uint8", [n, 3, 48, 48]], ["per", "uint8", [n, 3, 16, 16]],
+     ["head", "float32", [n, 2]], ["task", "int64", [n]]]}  -> arrays [["code", "int64", [n]]]
+        the readable 12-bit code v0 (netresearch/hexa_code.py) per frame; port word = code | (safety_bits << 12)
+    {"op": "hexa_reset"}                                                              -> {"ok": true}  new episode
+    {"op": "hexa_gru_act", "arrays": [fov [1,...], per, head, task [1], ["prev", "int64", [1]]]}
+        -> arrays [["act", "int64", [1]]]: our GRU memory + look2 planner (stateful over the episode; prev = the
+        action EXECUTED after the previous frame, 13 at the episode start); the caller applies the safety shield
     {"op": "quit"}
 The steps follow scripts/finds_loop_eval.py exactly: cue steps with a blank image and the picture of goal k, then
 every view with a blank picture and the kept state; the answer is decode_step of the step output.
@@ -75,6 +85,7 @@ def main():
     CELLS_NET, CODE_NET = a.cells_net, a.code_net
     torch.set_num_threads(2)
     model, task, state, eye, arm, arm_rng = None, None, None, None, None, None
+    hexa = None
     with Listener(("127.0.0.1", a.port), authkey=b"netresearch-live") as lst:
         print(f"policy server on port {a.port}", flush=True)
         with lst.accept() as conn:
@@ -170,6 +181,31 @@ def main():
                 elif op == "arm_act":
                     act = arm.act(np.asarray(arr["views"]), head["kind"], arm_rng)
                     send(conn, {"ok": True}, {"act": np.asarray(act, np.int64)})
+                elif op == "hexa_load":
+                    from netresearch.hexa_code import Reader
+                    hexa = {"reader": Reader(head["encoder"]), "planner": None}
+                    if head.get("mem"):
+                        from netresearch.hexa_memory import MemPlanner
+                        hexa["planner"] = MemPlanner(head["mem"])
+                    send(conn, {"ok": True})
+                elif op == "hexa_code":
+                    rd, out = hexa["reader"], []
+                    for i in range(len(arr["task"])):
+                        o = {"fovea_rgb": np.ascontiguousarray(arr["fov"][i]), "periph_rgb": np.ascontiguousarray(arr["per"][i]),
+                             "head_pan_deg": float(arr["head"][i, 0]), "head_tilt_deg": float(arr["head"][i, 1]),
+                             "task_id": int(arr["task"][i])}
+                        out.append(rd(o))
+                    send(conn, {"ok": True}, {"code": np.asarray(out, np.int64)})
+                elif op == "hexa_reset":
+                    if hexa["planner"] is not None:
+                        hexa["planner"].reset()
+                    send(conn, {"ok": True})
+                elif op == "hexa_gru_act":
+                    pl = hexa["planner"]
+                    o = {"fovea_rgb": np.ascontiguousarray(arr["fov"][0]), "periph_rgb": np.ascontiguousarray(arr["per"][0]),
+                         "head_pan_deg": float(arr["head"][0, 0]), "head_tilt_deg": float(arr["head"][0, 1])}
+                    pl.observe(o, int(arr["prev"][0]))
+                    send(conn, {"ok": True}, {"act": np.asarray([pl.plan(int(arr["task"][0]) // 2, 2)], np.int64)})
                 else:
                     send(conn, {"ok": False, "error": f"unknown op {op}"})
 
