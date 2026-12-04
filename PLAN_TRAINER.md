@@ -2188,6 +2188,10 @@ bauen.
   - **A/B erledigt (2026-12-04):** ProveNets Automat (64 Zustände, von Hand entworfen, bewiesen) auf unserem Code v0
     72,5 %, mit Wahrheits-Code 85 %, unser GRU-Planner 17,5 %. Der Engpass ist unser Planer (Suchen), nicht die
     Wahrnehmung. Nächster Hebel bei uns: eine gelernte Suchstrategie (längere Vorausschau, Neugier, längere Träume).
+  - **S2b-4 (2026-12-04, `hexa_search.py`):** look3 22,5 %, „im Blick“ als Belohnung 7,5 %, Neugier 3,7 %. Nur
+    Tiefe hilft. Vereinbart mit ProveNet und Nutzer: ProveNet baut `hexapush_fsm_v1` (Kopf-Suche, Körper zur
+    Kopfseite) und misst die Schrittweite je Gangzyklus (~1 s). Wir: Daten mit gehaltenem Kopf und neuer Encoder
+    (Richtung bei geschwenktem Kopf), dann `sim_s1_v5` mit echten Schrittweiten, längere Horizonte; danach S2c.
 - **S2c (Nutzer: auf jeden Fall vorsehen): Planer als Lehrer für einen gelernten 12-Bit-Code, wie K2 am Arm.** Erst
   dann (Code, Aktion)-Tupel an ProveNet; dort ein destillierter, bewiesener Baum oder Automat.
 - **Gedächtnis für die ganze Umgebung (Nutzer 2026-12-03, vorsehen, nicht im ersten Anlauf):**

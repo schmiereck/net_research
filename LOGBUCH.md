@@ -8506,27 +8506,91 @@ Bilanz: 3 von 5.
 **Belege.** `results/hexa_code.jsonl` (Zeile mit fsm/fsmgt/gru/babble),
 `<share>/data/hexapush/code_v0/traces_ab_fsm_v0.npz`, HexaPush e5fa387 (Automat), netresearch 9586f02.
 
+## 2026-12-04 — HexaPush S2b-4: Von drei gelernten Suchbausteinen hilft nur die tiefere Vorausschau (look3 22,5 % gegen 17,5 %); „im Blick halten“ und Neugier schaden (7,5 % / 3,7 %)
+
+**Frage.** Im A/B gegen ProveNets Automaten (72,5 %) fehlte unserem Planner eine Suchstrategie. Lassen sich mit
+allgemeinen Bausteinen, ohne aufgabenspezifische Regel, gelernte Suchbewegungen erzeugen?
+
+**Gemacht.**
+- `netresearch/hexa_search.py` auf dem eingefrorenen S2b-3-Gedächtnis `mem_v4`, gleiche Daten `s1_babble_v4`.
+  Worker-Job `20261204-115952-hexa_search_v4` (14 min).
+- see: Kopf „Dose k im Blick“ auf dem Gedächtnis (AUC 0,986). Im Traumwert gilt er als Belohnung mit β = 0,1:
+  V_k ← max_a [s′ + β v′ + γ (1 − s′) V′].
+- curious: 5 Köpfe sagen das nächste Latent vorher (Bootstrap). Ihre Uneinigkeit korreliert mit dem Fehler
+  (r = 0,48). Bonus κ = 0,1 in Einheiten der mittleren Uneinigkeit, nur auf den ersten Schritt.
+- look3: 3 statt 2 Schritte Vorausschau.
+- Live lokal, `sim_s1_v4`, dieselben 80 Szenen, 60 Schritte.
+
+**Ergebnis.**
+
+| Spieler | gesamt | Dose am Start in Sicht (13) | außer Sicht (67) | STOP-Anteil | fremde Dose im Tor |
+|---|---|---|---|---|---|
+| look2 (= S2b-3) | 0,175 | 0,615 | 0,090 | 0,33 | 1 |
+| **look3** | **0,225** | 0,615 | 0,149 | 0,33 | 2 |
+| see2 | 0,075 | 0,385 | 0,015 | 0,33 | 0 |
+| curious2 | 0,037 | 0,231 | 0,000 | 0,55 | 0 |
+| see_curious2 | 0,025 | 0,154 | 0,000 | 0,53 | 0 |
+
+Nebenbefund für ProveNet (`scripts/hexa_bearing_check.py`, 600 zurückgehaltene v4-Episoden): Der Encoder erkennt
+Dosen auch bei geschwenktem Kopf (0,88–0,92). Die Richtung im Code stimmt aber nur bei Pan 0 (Sektor richtig
+0,86); bei 1–20° sind es 0,75, bei 20–40° 0,46, bei 40–60° 0,04. Geschwenkte Bilder sind in den Babble-Daten selten.
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush S2b-4, gelernte Suchstrategie (Vorhersage, 2026-12-04, vor dem Lauf):**
+>   - Aufbau (`netresearch/hexa_search.py`) auf dem eingefrorenen S2b-3-Gedächtnis `mem_v4`, gleiche Daten
+>     `s1_babble_v4`. Drei allgemeine Bausteine, keine aufgabenspezifische Regel:
+>     - see: „Dose k im Blick“ als zweites Wahrnehmungsereignis (Kopf auf dem Gedächtnis, Label = Sichtbarkeit), im
+>       Traumwert mit kleinem Gewicht β = 0,1.
+>     - curious: 5 Köpfe sagen das nächste Latent vorher (Bootstrap); ihre Uneinigkeit, in Einheiten ihres Mittels,
+>       gibt einen Bonus κ = 0,1 auf den ersten Schritt.
+>     - look3: 3 statt 2 Schritte Vorausschau.
+>   - Live (lokal, `sim_s1_v4`, dieselben 80 Szenen, 60 Schritte): look2 (= S2b-3), look3, see2, curious2,
+>     see_curious2.
+>   - Gesehen vor der Vorhersage: nur Smoke-Läufe (60 Episoden: Sicht-AUC 0,999, Uneinigkeit korreliert mit dem
+>     Fehler r = 0,60; live 2 Szenen × 5 Schritte, kein Treffer).
+>   - Erwartet:
+>     - (1) look2 wiederholt S2b-3: 17,5 % ± 2 Punkte.
+>     - (2) Mindestens ein neuer Spieler ≥ 30 %.
+>     - (3) Zieldose am Start außer Sicht: Der beste neue Spieler trifft ≥ 2× so oft wie look2 (9 %).
+>     - (4) see2 > look2.
+>     - (5) curious2 > look2.
+>     - (6) STOP-Anteil des besten neuen Spielers ≤ 20 % (look2: 33 %).
+>     - (7) Kein neuer Spieler erreicht den Automaten auf unserem Code (72,5 %).
+
+- (1) Getroffen: 17,5 %, genau wiederholt.
+- (2) Verfehlt: Der beste neue Spieler ist look3 mit 22,5 %.
+- (3) Verfehlt: 14,9 % gegen 9,0 %, also 1,7×.
+- (4) Verfehlt: 7,5 %.
+- (5) Verfehlt: 3,7 %.
+- (6) Verfehlt: 33 %.
+- (7) Getroffen.
+
+Bilanz: 2 von 7.
+
+**Schluss.**
+- (a) **Nur die Tiefe hilft.** Ein Schritt mehr Vorausschau hebt die Trefferquote bei unsichtbarer Startdose von 9 auf
+  15 %. Das spricht für längere Horizonte. Der Traumwert V allein trägt die Suche nicht.
+- (b) **„Im Blick halten“ war falsch gewichtet.**
+  - β = 0,1 je Schritt summiert sich bei γ = 0,9 auf bis zu 1,0. Das ist so viel wie die Dose im Schieber.
+  - Den Planner lohnt es also, die Dose anzuschauen statt sie anzufahren. Folge: weniger Treffer, auch bei
+    sichtbarer Startdose (38 % gegen 62 %).
+  - Ein Ereignis „Dose taucht auf“ (nur der Übergang von unsichtbar zu sichtbar) würde dieses Verweilen nicht
+    belohnen. Das habe ich nicht getestet.
+- (c) **Neugier fördert Stillstand.** Mit dem Bonus steigt STOP von 33 auf 55 %. Die Uneinigkeit der Köpfe ist
+  offenbar gerade bei STOP und den Kopfaktionen hoch. Diese Aktionen sind in den Babble-Daten seltener, also
+  unsicherer. Dahinter steckt Neugier auf das schlecht Gelernte, nicht auf das Unbekannte in der Welt. Nicht weiter
+  untersucht.
+- (d) **Nächste Hebel:**
+  - Daten mit länger gehaltenem Kopf und ein neuer Encoder, damit Richtungen bei geschwenktem Kopf stimmen. So mit
+    ProveNet vereinbart.
+  - Danach `sim_s1_v5` mit echten Schrittweiten je Gangzyklus, sobald ProveNet sie gemessen hat.
+  - Für die Suche längere Horizonte: look4, oder Wertiteration über mehrstufige Träume statt einstufige.
+
+**Belege.** `results/hexa_search.jsonl`, `results/hexa_search_live.jsonl`, `scripts/hexa_bearing_check.py`,
+Checkpoint `<share>/data/hexapush/hexa_search_search_v4_s0.pt`, netresearch 6c853e4.
+
 ## Laufend / offen
 
-- **HexaPush S2b-4, gelernte Suchstrategie (Vorhersage, 2026-12-04, vor dem Lauf):**
-  - Aufbau (`netresearch/hexa_search.py`) auf dem eingefrorenen S2b-3-Gedächtnis `mem_v4`, gleiche Daten
-    `s1_babble_v4`. Drei allgemeine Bausteine, keine aufgabenspezifische Regel:
-    - see: „Dose k im Blick“ als zweites Wahrnehmungsereignis (Kopf auf dem Gedächtnis, Label = Sichtbarkeit), im
-      Traumwert mit kleinem Gewicht β = 0,1.
-    - curious: 5 Köpfe sagen das nächste Latent vorher (Bootstrap); ihre Uneinigkeit, in Einheiten ihres Mittels,
-      gibt einen Bonus κ = 0,1 auf den ersten Schritt.
-    - look3: 3 statt 2 Schritte Vorausschau.
-  - Live (lokal, `sim_s1_v4`, dieselben 80 Szenen, 60 Schritte): look2 (= S2b-3), look3, see2, curious2,
-    see_curious2.
-  - Gesehen vor der Vorhersage: nur Smoke-Läufe (60 Episoden: Sicht-AUC 0,999, Uneinigkeit korreliert mit dem
-    Fehler r = 0,60; live 2 Szenen × 5 Schritte, kein Treffer).
-  - Erwartet:
-    - (1) look2 wiederholt S2b-3: 17,5 % ± 2 Punkte.
-    - (2) Mindestens ein neuer Spieler ≥ 30 %.
-    - (3) Zieldose am Start außer Sicht: Der beste neue Spieler trifft ≥ 2× so oft wie look2 (9 %).
-    - (4) see2 > look2.
-    - (5) curious2 > look2.
-    - (6) STOP-Anteil des besten neuen Spielers ≤ 20 % (look2: 33 %).
-    - (7) Kein neuer Spieler erreicht den Automaten auf unserem Code (72,5 %).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
