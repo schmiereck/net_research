@@ -8802,5 +8802,21 @@ Bilanz: 0 von 3 gewerteten Punkten, formal 1 von 4.
 
 ## Laufend / offen
 
+- **HexaPush Encoder mit zufälligem Dosen-Aussehen (Vorhersage, 2026-12-04, vor dem Lauf):**
+  - Sim (HexaPush 908e127, `generate --can-look`): je Dose mit p 0,7 ein bis drei Bänder (Höhe, Breite, Farbe
+    zufällig) und mit p 0,5 ein heller Deckel; nur Optik, alle Dosen gleich behandelt.
+  - Neue Daten: `s1_look_babble_v5` (Strategie `babble_head`, 4000 × ≤ 40 Schritte) und `s1_look_expert_v5`
+    (Experte, 2000 × ≤ 80).
+  - Encoder `v5look_aug` (30 000 Updates, Augmentierung) auf `s1_babble_v4`, `s1_babble_head_v4`, `s1_expert_v5`,
+    `s1_look_expert_v5`, `s1_look_babble_v5`, je bis 4000 Episoden. Test = letzte 10 % (= Ende von
+    `s1_look_babble_v5`).
+  - Prüfung wie zuvor (`scripts/hexa_near_check.py`): (b) Lauf 6, Schritte 26–59, Dose im Schieber.
+  - Gesehen vor der Vorhersage: ein Vorschaubild der neuen Dosen; `v4head_aug` 0,47 / 0,35 und `v5near_aug`
+    0,32 / 0,26 auf (b); ProveNets Beschreibung der Läufe 8 und 9 (Dose aus der Nähe verloren, blaue Dose als Ziel
+    genommen, Seitenwechsel am Bildrand).
+  - Erwartet:
+    - (1) (b) vis > 0,5 in ≥ 60 % der Schieber-Bilder (`v4head_aug` 0,47).
+    - (2) (b) Sektor 3 oder 4 in ≥ 45 % (`v4head_aug` 0,35).
+    - (3) Sim-Test (mit Bändern): Dosen-Median ≤ 8 cm, Sichtbarkeit richtig ≥ 0,97.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
