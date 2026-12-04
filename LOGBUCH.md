@@ -8426,5 +8426,19 @@ Bilanz: 5 von 6.
 
 ## Laufend / offen
 
+- **HexaPush A/B Kurzzeitgedächtnis: ProveNets bewiesener Automat gegen unser GRU (Vorhersage, 2026-12-04, vor dem Lauf):**
+  - ProveNet (HexaPush e5fa387, `exports/hexapush_fsm_v0.npz`): 64 Zustände (32 Suche, 32 Gedächtnis), Eingabe Code v0
+    plus Sicherheitsbits. Bewiesen über alle 4 194 304 Paare (Zustand, Port).
+  - Bei uns läuft er nur als Tabelle im Prüfrahmen `hexa_code.py`: dieselben 80 Szenen in `sim_s1_v4`, 60 Schritte,
+    Schild wie auf dem Roboter. Spieler: fsm (Code v0 aus unserem Encoder `v4_aug`), fsmgt (Code v0 aus der
+    Sim-Wahrheit, nur als Messlatte), gru (S2b-3), babble.
+  - Gesehen vor der Vorhersage: ProveNets eigene Probe mit Code aus der Wahrheit (86 %, mit künstlichem Rauschen
+    89 %), dazu ein Smoke-Lauf (2 Szenen × 6 Schritte, kein Treffer).
+  - Erwartet:
+    - (1) fsm (unser Code) ≥ gru (17,5 %).
+    - (2) fsm ≥ 30 %.
+    - (3) fsmgt − fsm ≥ 30 Prozentpunkte: Die Wahrnehmung ist der Engpass, nicht das Gedächtnis.
+    - (4) Zieldose am Start außer Sicht: fsm trifft öfter als gru (9 %).
+    - (5) fsm schiebt höchstens 3 fremde Dosen ins Tor.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

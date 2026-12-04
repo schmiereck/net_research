@@ -13,6 +13,7 @@ Bits 1-6 are 0 when the target can is not visible, bits 8-9 when the goal is not
 Port word for a controller (SPEC latent_port_v1): obs_u16 = code | (safety_bits << 12).
 
 Controllers in the harness (same 80 scenes of sim_s1_v4 as the live checks, shield as on the robot):
+    fsmgt:<file.npz> the same machine fed with code v0 from the simulation's truth (control, yardstick only)
     fsm:<file.npz>   a state machine as DATA (ProveNet export): arrays next_state [n_states, 65536] and
                      action [n_states, 65536] (uint), initial state 0; no foreign code is executed
     table:<file.csv> a stateless table code,action for code = 0..65535 (K2 format)
@@ -83,6 +84,18 @@ class Reader:
         return code_v0(pos[0].numpy(), torch.sigmoid(vl[0]).numpy(), float(obs["head_pan_deg"]), task // 2, task % 2)
 
 
+def gt_code(sim, obs):
+    """Control only (yardstick): code v0 from the simulation's truth instead of our perception."""
+    x, y, yaw = sim.robot_pose()
+    pose = np.array([x, y, yaw])
+    pos = np.zeros((6, 2))
+    pos[:4] = hp.to_robot(sim.cans_xyz()[:, :2], pose)
+    pos[4:] = hp.to_robot(sim.gt()["gt_goals_xy"], pose)
+    vis = np.array([hp.in_view(pos[k], sim.pan, sim.tilt, 0.0, 0.11 if k < 4 else 0.15) for k in range(6)], float)
+    task = int(obs["task_id"])
+    return code_v0(pos, vis, float(obs["head_pan_deg"]), task // 2, task % 2)
+
+
 class FSM:
     def __init__(self, path):
         d = np.load(path)
@@ -142,12 +155,14 @@ def evaluate(a):
                     return planner.plan(int(o["task_id"]) // 2, 2)
             else:
                 kind, path = player.split(":", 1)
-                ctl = FSM(path) if kind == "fsm" else Table(path)
+                ctl = FSM(path) if kind in ("fsm", "fsmgt") else Table(path)
                 ctl.reset()
                 choose = lambda s, o, w, ctl=ctl: ctl.step(w)  # noqa: E731
 
-            def pol(s, o, choose=choose, state=state, e=e):
-                code = reader(o)
+            gtcode = player.startswith("fsmgt:")
+
+            def pol(s, o, choose=choose, state=state, e=e, gtcode=gtcode):
+                code = gt_code(s, o) if gtcode else reader(o)
                 word = code | (int(o["safety_bits"]) << 12)
                 p = int(choose(s, o, word))
                 x = apply_safety_shield_v1(p, o["safety_bits"])
@@ -161,13 +176,18 @@ def evaluate(a):
             cip = ep["gt_can_in_pusher"][:, tc]
             hit = bool(cip[1:].any()) and not cip[0]
             hits += hit
-            rows.append({"hit": hit, "reason": reason})
+            rel = hp.to_robot(ep["gt_cans_xy"][0, tc], ep["gt_robot_xy_yaw"][0])
+            v0 = hp.in_view(rel, *ep["gt_head_pan_tilt_deg"][0], 0.0, 0.11)
+            rows.append({"hit": hit, "reason": reason, "vis0": bool(v0)})
         L = np.array(log, np.int64)
         res[player] = {"hit_rate": round(hits / a.episodes, 3), "n": a.episodes,
                        "wrong_can_in_goal": sum(r["reason"] == "wrong_can_in_goal" for r in rows),
                        "success": sum(r["reason"] == "success" for r in rows),
                        "codes_distinct": int(len(np.unique(L[:, 2]))),
-                       "target_visible_share": round(float((L[:, 2] & 1).mean()), 3)}
+                       "target_visible_share": round(float((L[:, 2] & 1).mean()), 3),
+                       "hit_rate_vis0": round(float(np.mean([r["hit"] for r in rows if r["vis0"]])), 3),
+                       "hit_rate_hidden0": round(float(np.mean([r["hit"] for r in rows if not r["vis0"]])), 3),
+                       "n_vis0": sum(r["vis0"] for r in rows)}
         logs[player.replace(":", "_").replace("/", "_").replace("\\", "_")] = L
         print(player, json.dumps(res[player]), flush=True)
     row = {"kind": "code_v0_eval", "sim": SIM_SPEC_VERSION, "encoder": a.encoder, "mem_tag": a.mem_tag,
