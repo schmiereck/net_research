@@ -8592,5 +8592,19 @@ Checkpoint `<share>/data/hexapush/hexa_search_search_v4_s0.pt`, netresearch 6c85
 
 ## Laufend / offen
 
+- **HexaPush Encoder mit geschwenktem Kopf (Vorhersage, 2026-12-04, vor dem Lauf):**
+  - Neue Daten `s1_babble_head_v4` (HexaPush c2b392d, Strategie `babble_head`: p_look 0,35, LOOK_HOME 1/6 der Blicke).
+    4000 Episoden ≤ 40 Schritte; |Pan| ≥ 20° in 16 % der Bilder (vorher 4 %).
+  - Encoder `v4head_aug` wie `v4_aug` (30 000 Updates, Augmentierung) auf den ersten 4000 Episoden von
+    `s1_babble_v4` plus `s1_babble_head_v4`. Test = die letzten 10 % (Kopf-Daten).
+  - Prüfung: `scripts/hexa_bearing_check.py` auf den letzten 600 Kopf-Episoden, die `v4_aug` nie gesehen hat. Beide
+    Encoder werden geprüft.
+  - Gesehen vor der Vorhersage: nur die Pan-Verteilung der neuen Daten. Dazu `v4_aug` auf v4-Daten (Sektor richtig
+    0,86 / 0,75 / 0,46 / 0,04 bei Pan 0 / 1–20 / 20–40 / 40–60°).
+  - Erwartet:
+    - (1) `v4head_aug`, Sektor richtig bei |Pan| 20–40°: ≥ 0,70.
+    - (2) bei 40–60°: ≥ 0,50.
+    - (3) bei Pan 0: ≥ 0,82 (nicht schlechter als −0,04 gegen `v4_aug`).
+    - (4) Dosen in Sicht im Test: Median ≤ 10 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
