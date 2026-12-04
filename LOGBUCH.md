@@ -8726,26 +8726,81 @@ Nach dem Lauf gelesen, nicht Teil der Vorhersage: ProveNets Live-Läufe 5 und 6 
 **Belege.** `results/hexa_code.jsonl` (Zeile `sim_s1_v5`), HexaPush 3b6a5ed, netresearch 900a5bf, Live-Daten
 `HexaPush/data/episodes/live_fsm/live_fsm_live_task0_1796391024.npz` und `…1796391128.npz`.
 
+## 2026-12-04 — HexaPush Encoder mit Nahbereich (`v5near_aug`): in der Sim besser (4,5 statt 5,5 cm), am echten Schieber schlechter (Dose gesehen 32 % statt 47 %); Vorhersage 1 von 4
+
+**Frage.** Hilft es dem Nahbereich, wenn der Encoder viele Sim-Bilder mit der Dose kurz vor und im Schieber sieht?
+Live scheitert der Roboter gerade dort (ProveNets Läufe 6 und 7).
+
+**Gemacht.**
+- Daten `s1_expert_v5`: 2000 Episoden mit dem Sim-Experten auf `sim_s1_v5`, Zieldose in 14 % der Bilder im
+  Schieber.
+- Encoder `v5near_aug` auf `s1_babble_v4` + `s1_babble_head_v4` (je 4000) + `s1_expert_v5` (2000), 30 000 Updates,
+  Augmentierung. Worker-Job `20261204-174445-hexa_percept_v5near`.
+- Prüfung `scripts/hexa_near_check.py` (neu) und `scripts/hexa_bearing_check.py`.
+
+**Ergebnis.**
+
+| | `v4head_aug` | `v5near_aug` |
+|---|---|---|
+| (a) Sim, Experten-Test, Dosen bis 0,3 m: Median-Fehler | 5,5 cm | 4,5 cm |
+| (b) Lauf 6, Dose im Schieber (34 Bilder): vis > 0,5 | 0,47 | 0,32 |
+| (b) davon Sektor 3 oder 4 (Anteil aller 34) | 0,35 | 0,26 |
+| (b) Sektoren der gesehenen Bilder (0…7) | 0 2 1 7 5 0 1 0 | 0 0 2 5 4 0 0 0 |
+| (c) Kopf-Daten, Sektor richtig bei Pan 0 / 20–40° / 40–60° | 0,87 / 0,66 / 0,49 | 0,90 / 0,67 / 0,55 |
+
+Achtung bei (c): Die geprüften 600 Kopf-Episoden waren für `v5near_aug` Trainingsdaten (alle 4000 Kopf-Episoden
+sind im Training, der Test-Teil liegt jetzt in den Experten-Daten). Das habe ich erst nach dem Lauf bemerkt. (c) ist
+deshalb kein fairer Vergleich.
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush Encoder mit Nahbereich (Vorhersage, 2026-12-04, vor dem Lauf):**
+>   - Neue Daten `s1_expert_v5`: 2000 Episoden mit dem Sim-Experten `gt_expert` auf `sim_s1_v5`, ≤ 80 Schritte,
+>     Seed 6. Die Zieldose ist in 14 % der Bilder im Schieber (bei Babble kaum).
+>   - Encoder `v5near_aug` wie `v4head_aug` (30 000 Updates, Augmentierung) auf `s1_babble_v4` + `s1_babble_head_v4`
+>     (je 4000) + `s1_expert_v5` (2000). Test = die letzten 10 % (Experten-Daten).
+>   - Prüfungen:
+>     - (a) Sim: Experten-Test, Dosen im Nahbereich bis 0,3 m, `v5near_aug` gegen `v4head_aug`.
+>     - (b) Echt: ProveNets Lauf 6 (`…1796391128`), Schritte 26–59, Dose im Schieber (vom Nutzer bestätigt). Anteil
+>       der Bilder mit vis > 0,5 und mit Sektor 3 oder 4 (geradeaus).
+>     - (c) Kopf-Test wie zuvor, Sektor richtig bei Pan 0.
+>   - Gesehen vor der Vorhersage: der Anteil der Schieber-Bilder in den neuen Daten. ProveNets Beschreibung von Lauf 6
+>     (mit `v4head_aug`: vis = 1 in den meisten Bildern 26–46, Sektoren verstreut, ab 48 vis = 0).
+>     `v4head_aug` in der Sim ohne Schlagseite der Richtung (Median ±1° bis 0,6 m), am echten Bild von Lauf 7 etwa
+>     10° nach links.
+>   - Erwartet:
+>     - (1) (a) Median-Fehler im Nahbereich mit `v5near_aug` mindestens 20 % kleiner als mit `v4head_aug`.
+>     - (2) (b) vis > 0,5 in ≥ 70 % der Schieber-Bilder von Lauf 6, mit `v5near_aug` mehr als mit `v4head_aug`.
+>     - (3) (b) Sektor 3 oder 4 in ≥ 60 % der Schieber-Bilder, mit `v5near_aug` mehr als mit `v4head_aug`.
+>     - (4) (c) Sektor richtig bei Pan 0 ≥ 0,85.
+
+- (1) Verfehlt, knapp: 18 % kleiner.
+- (2) Verfehlt: 0,32, weniger als zuvor.
+- (3) Verfehlt: 0,26.
+- (4) Formal getroffen (0,90), aber auf Trainingsdaten, siehe oben. Daher nicht gewertet.
+
+Bilanz: 0 von 3 gewerteten Punkten, formal 1 von 4.
+
+**Schluss.**
+- (a) Mehr Sim-Nahbilder verbessern die Sim, aber nicht die Wirklichkeit.
+  - Am echten Schieber sieht `v5near_aug` die Dose seltener.
+  - Wenn er sie sieht, liegt die Richtung enger beim Geradeaus (Sektoren 2–4 statt 1–6).
+  - Die Lücke ist das Aussehen: Die echte Dose ist aus der Nähe ein großer roter Zylinder mit gelben Bändern und
+    hellem Deckel, die Sim-Dose ist einfarbig.
+- (b) Live bleibt `v4head_aug`; ProveNet bekommt keinen Wechsel angeboten.
+- (c) Nächster Hebel: das Aussehen der Sim-Dosen zufällig machen.
+  - Bänder in zufälliger Farbe, Höhe und Breite.
+  - Heller Deckel.
+  - Glanz.
+  - Das gilt für alle Dosen, als allgemeine Randomisierung.
+  - Danach dieselbe Prüfung (b) und Lauf 7.
+- (d) Methodisch: Bei mehreren Datenordnern muss der Test-Teil für alle verglichenen Encoder derselbe und für alle
+  ungesehen sein. Für den nächsten Vergleich halte ich die letzten 600 Kopf-Episoden aus dem Training heraus.
+
+**Belege.** `results/hexa_percept.jsonl` (Zeile `v5near_aug`), `scripts/hexa_near_check.py`, Checkpoint
+`<share>/data/hexapush/hexa_percept_v5near_aug_s0.pt`, Daten `<share>/data/hexapush/s1_expert_v5`.
+
 ## Laufend / offen
 
-- **HexaPush Encoder mit Nahbereich (Vorhersage, 2026-12-04, vor dem Lauf):**
-  - Neue Daten `s1_expert_v5`: 2000 Episoden mit dem Sim-Experten `gt_expert` auf `sim_s1_v5`, ≤ 80 Schritte,
-    Seed 6. Die Zieldose ist in 14 % der Bilder im Schieber (bei Babble kaum).
-  - Encoder `v5near_aug` wie `v4head_aug` (30 000 Updates, Augmentierung) auf `s1_babble_v4` + `s1_babble_head_v4`
-    (je 4000) + `s1_expert_v5` (2000). Test = die letzten 10 % (Experten-Daten).
-  - Prüfungen:
-    - (a) Sim: Experten-Test, Dosen im Nahbereich bis 0,3 m, `v5near_aug` gegen `v4head_aug`.
-    - (b) Echt: ProveNets Lauf 6 (`…1796391128`), Schritte 26–59, Dose im Schieber (vom Nutzer bestätigt). Anteil
-      der Bilder mit vis > 0,5 und mit Sektor 3 oder 4 (geradeaus).
-    - (c) Kopf-Test wie zuvor, Sektor richtig bei Pan 0.
-  - Gesehen vor der Vorhersage: der Anteil der Schieber-Bilder in den neuen Daten. ProveNets Beschreibung von Lauf 6
-    (mit `v4head_aug`: vis = 1 in den meisten Bildern 26–46, Sektoren verstreut, ab 48 vis = 0).
-    `v4head_aug` in der Sim ohne Schlagseite der Richtung (Median ±1° bis 0,6 m), am echten Bild von Lauf 7 etwa
-    10° nach links.
-  - Erwartet:
-    - (1) (a) Median-Fehler im Nahbereich mit `v5near_aug` mindestens 20 % kleiner als mit `v4head_aug`.
-    - (2) (b) vis > 0,5 in ≥ 70 % der Schieber-Bilder von Lauf 6, mit `v5near_aug` mehr als mit `v4head_aug`.
-    - (3) (b) Sektor 3 oder 4 in ≥ 60 % der Schieber-Bilder, mit `v5near_aug` mehr als mit `v4head_aug`.
-    - (4) (c) Sektor richtig bei Pan 0 ≥ 0,85.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
