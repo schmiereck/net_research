@@ -2185,6 +2185,9 @@ bauen.
     - Zieltor: sichtbar (1), Richtung (2).
     - Kopf-Pan: links / mitte / rechts / Anschlag (2).
   - Dazu ein Prüfrahmen für die 80 Szenen, der ProveNets `step(code)` aufruft (Schild wie auf dem Roboter).
+  - **A/B erledigt (2026-12-04):** ProveNets Automat (64 Zustände, von Hand entworfen, bewiesen) auf unserem Code v0
+    72,5 %, mit Wahrheits-Code 85 %, unser GRU-Planner 17,5 %. Der Engpass ist unser Planer (Suchen), nicht die
+    Wahrnehmung. Nächster Hebel bei uns: eine gelernte Suchstrategie (längere Vorausschau, Neugier, längere Träume).
 - **S2c (Nutzer: auf jeden Fall vorsehen): Planer als Lehrer für einen gelernten 12-Bit-Code, wie K2 am Arm.** Erst
   dann (Code, Aktion)-Tupel an ProveNet; dort ein destillierter, bewiesener Baum oder Automat.
 - **Gedächtnis für die ganze Umgebung (Nutzer 2026-12-03, vorsehen, nicht im ersten Anlauf):**

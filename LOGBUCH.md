@@ -8424,21 +8424,89 @@ Bilanz: 5 von 6.
 `results/hexa_percept.jsonl` (`v4_aug`), Daten `<share>/data/hexapush/s1_babble_v4`,
 `<share>/data/hexapush/code_v0/traces_80x60_v4.npz`, netresearch 871d639, HexaPush c9b80d8.
 
+## 2026-12-04 — HexaPush A/B Kurzzeitgedächtnis: ProveNets bewiesener Automat auf unserem Code v0 bringt die Zieldose in 72,5 % der Szenen in den Schieber, unser GRU-Planner in 17,5 %; die Wahrnehmung kostet nur 12,5 Punkte
+
+**Frage.** Unser gelerntes GRU-Gedächtnis (S2b-3) gegen ein bewiesenes Kurzzeitgedächtnis von ProveNet. Die Idee kam
+vom Nutzer, nicht als Vorgabe. Beide sehen die Welt durch unsere Wahrnehmung, der Automat nur durch den lesbaren
+12-Bit-Code v0.
+
+**Gemacht.**
+- ProveNet (HexaPush e5fa387, `provenet/hexapush_fsm.py`, `exports/hexapush_fsm_v0.npz`).
+  - 64 Zustände:
+    - 32 Suchzustände: 28 × TURN_LEFT, dann FORWARD zum Umsetzen; LOOK_HOME, wenn der Kopf nicht mittig steht.
+    - 32 Gedächtniszustände: Zieldose zuletzt vorne nah / vorne fern / links / rechts × Alter 0–7.
+    - Rücksetzen nach 8 Schritten ohne Sicht.
+  - Bewiesen über alle 4 194 304 Paare (Zustand, Port); C99-Export bit-gleich (laut ProveNet, nicht von uns geprüft).
+  - Den Automaten hat ProveNet von Hand entworfen. Er ist nicht aus unserem Lehrer destilliert.
+- Bei uns läuft er nur als Tabelle im Prüfrahmen `netresearch/hexa_code.py`: dieselben 80 Szenen in `sim_s1_v4`,
+  60 Schritte, Schild wie auf dem Roboter.
+- Spieler:
+  - fsm: Code v0 aus unserem Encoder `v4_aug`.
+  - fsmgt: derselbe Automat mit Code v0 aus der Sim-Wahrheit, nur als Messlatte.
+  - gru: S2b-3, `mem_v4`, look2.
+  - babble.
+- Protokoll: `<share>/data/hexapush/code_v0/traces_ab_fsm_v0.npz`.
+
+**Ergebnis.** 80 Szenen × 60 Schritte, Zieldose gerät in den Schieber:
+
+| Spieler | gesamt | Dose am Start in Sicht (13) | am Start außer Sicht (67) | bis ins Tor | fremde Dose im Tor | Zieldose im Code sichtbar |
+|---|---|---|---|---|---|---|
+| fsm (unser Code) | **0,725** (58) | 0,692 | 0,731 | 5 | 4 | 65 % der Schritte |
+| fsmgt (Wahrheit) | 0,850 (68) | 0,923 | 0,836 | 4 | 4 | 78 % |
+| gru (S2b-3) | 0,175 (14) | 0,615 | 0,090 | 0 | 1 | 30 % |
+| babble | 0,037 (3) | 0,154 | 0,015 | 0 | 3 | 13 % |
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush A/B Kurzzeitgedächtnis: ProveNets bewiesener Automat gegen unser GRU (Vorhersage, 2026-12-04, vor dem Lauf):**
+>   - ProveNet (HexaPush e5fa387, `exports/hexapush_fsm_v0.npz`): 64 Zustände (32 Suche, 32 Gedächtnis), Eingabe Code v0
+>     plus Sicherheitsbits. Bewiesen über alle 4 194 304 Paare (Zustand, Port).
+>   - Bei uns läuft er nur als Tabelle im Prüfrahmen `hexa_code.py`: dieselben 80 Szenen in `sim_s1_v4`, 60 Schritte,
+>     Schild wie auf dem Roboter. Spieler: fsm (Code v0 aus unserem Encoder `v4_aug`), fsmgt (Code v0 aus der
+>     Sim-Wahrheit, nur als Messlatte), gru (S2b-3), babble.
+>   - Gesehen vor der Vorhersage: ProveNets eigene Probe mit Code aus der Wahrheit (86 %, mit künstlichem Rauschen
+>     89 %), dazu ein Smoke-Lauf (2 Szenen × 6 Schritte, kein Treffer).
+>   - Erwartet:
+>     - (1) fsm (unser Code) ≥ gru (17,5 %).
+>     - (2) fsm ≥ 30 %.
+>     - (3) fsmgt − fsm ≥ 30 Prozentpunkte: Die Wahrnehmung ist der Engpass, nicht das Gedächtnis.
+>     - (4) Zieldose am Start außer Sicht: fsm trifft öfter als gru (9 %).
+>     - (5) fsm schiebt höchstens 3 fremde Dosen ins Tor.
+
+- (1) Getroffen: 72,5 % gegen 17,5 %.
+- (2) Getroffen: 72,5 %.
+- (3) Verfehlt: Der Abstand beträgt nur 12,5 Punkte (85,0 gegen 72,5). Unsere Wahrnehmung ist nicht der Engpass.
+- (4) Getroffen: 73 % gegen 9 %.
+- (5) Verfehlt: 4 fremde Dosen im Tor.
+
+Bilanz: 3 von 5.
+
+**Schluss.**
+- (a) **Der Engpass ist unser Planer, nicht unsere Wahrnehmung.**
+  - Durch die 12 Bit unserer Wahrnehmung kommt der Automat auf 72,5 %, mit Wahrheits-Code auf 85 %. Die
+    Wahrnehmung kostet also nur 12,5 Punkte.
+  - Unser GRU-Planner nutzt dieselbe Wahrnehmung (sogar das volle Latent) und schafft 17,5 %.
+- (b) **Suchen ist der Unterschied.**
+  - Ist die Dose am Start sichtbar, liegen Automat und GRU nah beieinander (69 % / 62 %).
+  - Ist sie außer Sicht, trifft der Automat 73 %, das GRU 9 %. Der Automat hat eine feste Suchstrategie: drehen, bis
+    die Dose auftaucht, sonst umsetzen. Unser Planner hat keine: Sein Wert V ist für eine nie gesehene Dose überall
+    gleich, und Suchen bringt in 2 Schritten Vorausschau nichts ein.
+- (c) **Der Vergleich ist nicht fair, und das ist sein Inhalt.**
+  - Der Automat ist von Hand entworfen und trägt Wissen über die Aufgabe (wie man sucht und anfährt).
+  - Unser Planner hat alles aus Zufallserfahrung gelernt.
+  - Das Ergebnis zeigt, wie viel ein guter Lehrer bringen würde. Es zeigt nicht, dass bewiesene Automaten besser lernen.
+- (d) **Folgen:**
+  - Unser Planner braucht eine Suchstrategie, die aus dem Lernen kommt: längere Vorausschau, ein Wert für
+    „Unbekanntes sehen“ (Neugier) oder Wertiteration über längere Träume.
+  - Der lesbare Code v0 trägt genug für 72,5 %. Er ist ein brauchbarer Port für die Zwischenstufe.
+  - Fremde Dosen ins Tor (4 von 80) zeigen: Das Umgebungsgedächtnis (fremde Dosen meiden) wird beim Weg zum Tor nötig.
+  - Für S2c: ProveNets Automat könnte als Lehrer neben unserem Planner dienen. Das braucht die Entscheidung des
+    Nutzers, denn bisher galt „keine Tupel aus Experten“.
+
+**Belege.** `results/hexa_code.jsonl` (Zeile mit fsm/fsmgt/gru/babble),
+`<share>/data/hexapush/code_v0/traces_ab_fsm_v0.npz`, HexaPush e5fa387 (Automat), netresearch 9586f02.
+
 ## Laufend / offen
 
-- **HexaPush A/B Kurzzeitgedächtnis: ProveNets bewiesener Automat gegen unser GRU (Vorhersage, 2026-12-04, vor dem Lauf):**
-  - ProveNet (HexaPush e5fa387, `exports/hexapush_fsm_v0.npz`): 64 Zustände (32 Suche, 32 Gedächtnis), Eingabe Code v0
-    plus Sicherheitsbits. Bewiesen über alle 4 194 304 Paare (Zustand, Port).
-  - Bei uns läuft er nur als Tabelle im Prüfrahmen `hexa_code.py`: dieselben 80 Szenen in `sim_s1_v4`, 60 Schritte,
-    Schild wie auf dem Roboter. Spieler: fsm (Code v0 aus unserem Encoder `v4_aug`), fsmgt (Code v0 aus der
-    Sim-Wahrheit, nur als Messlatte), gru (S2b-3), babble.
-  - Gesehen vor der Vorhersage: ProveNets eigene Probe mit Code aus der Wahrheit (86 %, mit künstlichem Rauschen
-    89 %), dazu ein Smoke-Lauf (2 Szenen × 6 Schritte, kein Treffer).
-  - Erwartet:
-    - (1) fsm (unser Code) ≥ gru (17,5 %).
-    - (2) fsm ≥ 30 %.
-    - (3) fsmgt − fsm ≥ 30 Prozentpunkte: Die Wahrnehmung ist der Engpass, nicht das Gedächtnis.
-    - (4) Zieldose am Start außer Sicht: fsm trifft öfter als gru (9 %).
-    - (5) fsm schiebt höchstens 3 fremde Dosen ins Tor.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
