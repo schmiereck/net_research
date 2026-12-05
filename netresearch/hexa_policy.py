@@ -75,8 +75,8 @@ def to_numpy(P):
 class NumpyPolicy:
     """Torch-free step for export and for rollouts: step(word, prev) -> action; h before / after kept in .h_prev / .h."""
 
-    def __init__(self, w, greedy=True, rng=None):
-        self.w, self.greedy, self.rng = w, greedy, rng
+    def __init__(self, w, greedy=True, rng=None, temp=1.0):
+        self.w, self.greedy, self.rng, self.temp = w, greedy, rng, temp
         self.H = w["gru.weight_hh"].shape[1]
         self.reset()
 
@@ -99,6 +99,7 @@ class NumpyPolicy:
         lg[MASK] = -1e9
         if self.greedy:
             return int(np.argmax(lg))
+        lg = lg / self.temp
         p = np.exp(lg - lg.max())
         p /= p.sum()
         return int(self.rng.choice(N_ACT, p=p))
@@ -126,15 +127,17 @@ def _episode(job):
     from sim.hexapush_sim import HexaPushSim, SimConfig
     from sim.safety_detector import apply_safety_shield_v1
     from .hexa_code import FSM
-    scene_seed, e, w, beta, teacher, steps, rs = job
+    scene_seed, e, w, beta, teacher, steps, rs, *rest = job
+    temp = rest[0] if rest else 0.0                  # > 0: the student samples (REINFORCE rollouts)
     rng = np.random.default_rng(rs)
     sim = HexaPushSim(SimConfig(max_steps=steps, spec=_G["spec"]), seed=scene_seed * 100_000 + e)
     task = e % 8
     obs = sim.reset(task)
     T = FSM(teacher)
-    S = NumpyPolicy(w) if w is not None else None
+    S = None if w is None else NumpyPolicy(w, greedy=temp <= 0, rng=rng, temp=max(temp, 1e-3))
     tc = task // 2
     cip0 = bool(sim.can_in_pusher()[tc])
+    d0 = dmin = float(np.hypot(*sim.to_robot(sim.cans_xyz()[tc, :2])))
     prev, rows, hit = 13, [], False
     for t in range(steps):
         word = _G["reader"](obs) | (int(obs["safety_bits"]) << 12)
@@ -146,9 +149,12 @@ def _episode(job):
         prev = x
         obs, done, _ = sim.step(x)
         hit |= bool(sim.can_in_pusher()[tc])
+        dmin = min(dmin, float(np.hypot(*sim.to_robot(sim.cans_xyz()[tc, :2]))))
         if done:
             break
     sim.close()
+    if rest:
+        return np.array(rows, np.int64), hit and not cip0, (d0 - dmin) / max(d0, 1e-3)
     return np.array(rows, np.int64), hit and not cip0
 
 
@@ -156,6 +162,85 @@ def collect(pool, w, beta, teacher, scene_seed, episodes, steps, seed):
     jobs = [(scene_seed, e, w, beta, str(teacher), steps, seed * 1_000_003 + e) for e in range(episodes)]
     out = pool.map(_episode, jobs, chunksize=4)
     return [r for r, _ in out], float(np.mean([h for _, h in out]))
+
+
+def batch_xy(eps):
+    Tm = max(len(r) for r in eps)
+    X = np.zeros((Tm, len(eps), NBITS + N_PREV), np.float32)
+    Yt = np.zeros((Tm, len(eps)), np.int64)
+    Ys = np.zeros((Tm, len(eps)), np.int64)
+    M = np.zeros((Tm, len(eps)), np.float32)
+    for b, r in enumerate(eps):
+        for t, (word, prev, ta, sa, _) in enumerate(r):
+            X[t, b] = features(int(word), int(prev))
+            Yt[t, b], Ys[t, b], M[t, b] = ta, sa, 1
+    return [torch.from_numpy(z) for z in (X, Yt, Ys, M)]
+
+
+def reinforce(a):
+    """L1b: improve the imitated policy on the sim reward. Rollouts: the student samples (temperature --temp);
+    reward = hit (target can in the pusher) + 0.3 x relative approach to the target can; baseline = batch mean;
+    loss = -A * log p(action) + --kl x cross-entropy to the teacher's action on the same words (stay near the teacher).
+    Each iteration ends with a greedy check on held-out training scenes (seed 190); the best iterate is kept."""
+    global OUT
+    OUT = Path(a.outdir) if a.outdir else OUT
+    OUT.mkdir(parents=True, exist_ok=True)
+    if not Path(a.teacher).exists():
+        from .hexa_percept import share_dir
+        a.teacher = str(share_dir() / Path(a.teacher).name)
+    src = Path(a.init) if Path(a.init).exists() else OUT / f"{a.init}.npz"
+    if not src.exists():
+        from .hexa_percept import share_dir
+        src = share_dir() / f"{a.init}.npz"
+    d = np.load(src)
+    P = Policy(a.hidden)
+    P.load_state_dict({k[2:]: torch.from_numpy(d[k]) for k in d.files if k.startswith("w_")})
+    opt = torch.optim.Adam(P.parameters(), lr=a.lr)
+    lossf = nn.CrossEntropyLoss(reduction="none")
+    log, best = [], (-1.0, None)
+    with Pool(a.procs, initializer=_init, initargs=(a.encoder, a.spec)) as pool:
+        def check(k):
+            jobs = [(190, e, to_numpy(P), 0.0, str(a.teacher), a.steps, 5 + e) for e in range(a.check_episodes)]
+            return float(np.mean([h for _, h in pool.map(_episode, jobs, chunksize=4)]))
+        h0 = check(-1)
+        best = (h0, to_numpy(P))
+        print(json.dumps({"iter": -1, "check_hit": round(h0, 3)}), flush=True)
+        for k in range(a.iters):
+            t0 = time.time()
+            w = to_numpy(P)
+            jobs = [(300 + k, e, w, 0.0, str(a.teacher), a.steps, a.seed * 7919 + k * 1000 + e, a.temp)
+                    for e in range(a.episodes)]
+            out = pool.map(_episode, jobs, chunksize=4)
+            eps = [r for r, _, _ in out]
+            R = np.array([float(h) + 0.3 * sh for _, h, sh in out], np.float32)
+            A = (R - R.mean()) / (R.std() + 1e-6)
+            for _ in range(a.epochs):
+                for i in range(0, len(eps), 64):
+                    X, Yt, Ys, M = batch_xy(eps[i:i + 64])
+                    lg, _ = P(X)
+                    lg = lg / a.temp
+                    lp = -lossf(lg.reshape(-1, N_ACT), Ys.reshape(-1)).reshape(M.shape)
+                    pg = -(lp * M).sum(0) * torch.from_numpy(A[i:i + 64])
+                    ce = (lossf(lg.reshape(-1, N_ACT), Yt.reshape(-1)).reshape(M.shape) * M).sum(0)
+                    loss = (pg + a.kl * ce).sum() / M.sum()
+                    opt.zero_grad()
+                    loss.backward()
+                    nn.utils.clip_grad_norm_(P.parameters(), 1.0)
+                    opt.step()
+            hc = check(k)
+            if hc > best[0]:
+                best = (hc, to_numpy(P))
+            row = {"iter": k, "rollout_hit": round(float(np.mean([h for _, h, _ in out])), 3),
+                   "reward": round(float(R.mean()), 3), "check_hit": round(hc, 3), "sec": round(time.time() - t0)}
+            log.append(row)
+            print(json.dumps(row), flush=True)
+    np.savez_compressed(OUT / f"{a.tag}.npz", **{f"w_{k}": v for k, v in best[1].items()},
+                        meta=np.array(json.dumps({"tag": a.tag, "init": a.init, "teacher": Path(a.teacher).name,
+                                                  "encoder": a.encoder, "hidden": a.hidden, "iters": log,
+                                                  "best_check_hit": best[0], "start_check_hit": h0})))
+    with (OUT / "hexa_policy.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"kind": "reinforce", "tag": a.tag, "init": a.init, "start_check_hit": round(h0, 3),
+                            "best_check_hit": round(best[0], 3), "iters": log}) + "\n")
 
 
 def train(P, data, updates, lr=3e-3, batch=32, seed=0):
@@ -256,7 +341,10 @@ def traces(a):
             if done:
                 break
         sim.close()
-    np.savez_compressed(OUT / f"{a.tag}_traces_s{a.scene_seed}.npz", rows=np.array(R, np.int64),
+    Rn = np.array(R, np.int64)
+    np.savez_compressed(OUT / f"{a.tag}_traces_s{a.scene_seed}.npz", rows=Rn,
+                        episode=Rn[:, 0], t=Rn[:, 1], word=Rn[:, 2], prev=Rn[:, 3], action=Rn[:, 4], executed=Rn[:, 5],
+                        h=np.array(H0, np.float16), h_next=np.array(H1, np.float16),
                         columns=np.array(["episode", "t", "word", "prev_exec", "proposed", "executed"]),
                         h_before=np.array(H0, np.float16), h_after=np.array(H1, np.float16))
     print("traces", len(R), "->", OUT / f"{a.tag}_traces_s{a.scene_seed}.npz")
@@ -264,7 +352,7 @@ def traces(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["dagger", "traces"])
+    ap.add_argument("cmd", choices=["dagger", "traces", "reinforce"])
     ap.add_argument("--tag", default="pol_v8_d0")
     ap.add_argument("--teacher", default=str(V8))
     ap.add_argument("--encoder", default="v5scene_aug")
@@ -277,9 +365,16 @@ def main():
     ap.add_argument("--procs", type=int, default=10)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--scene-seed", type=int, default=200, help="traces: training-side scenes (not 7 / 11)")
+    ap.add_argument("--init", default="pol_v8_d0", help="reinforce: start policy (tag in the out folder or share)")
+    ap.add_argument("--iters", type=int, default=12)
+    ap.add_argument("--temp", type=float, default=1.0)
+    ap.add_argument("--kl", type=float, default=0.05)
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--epochs", type=int, default=2)
+    ap.add_argument("--check-episodes", type=int, default=200)
     ap.add_argument("--outdir", default=None, help="where the policy npz goes (worker: the job's result folder)")
     a = ap.parse_args()
-    {"dagger": dagger, "traces": traces}[a.cmd](a)
+    {"dagger": dagger, "traces": traces, "reinforce": reinforce}[a.cmd](a)
 
 
 if __name__ == "__main__":
