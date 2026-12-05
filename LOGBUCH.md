@@ -8883,5 +8883,29 @@ Bilanz: 1 von 3.
 
 ## Laufend / offen
 
+- **HexaPush Encoder mit Störobjekten und Tor-Aussehen (Vorhersage, 2026-12-05, vor dem Lauf):**
+  - Anlass: Live (ProveNets Läufe 15 und 16, Rückkehr) meldet `v5look_aug` Tor B auf Lötstation, Holztür und naher
+    Dose und erkennt die echte Zielscheibe kaum als Tor B. Nutzer 2026-12-05: angehen.
+  - Sim (HexaPush, `generate --scene-look`): je Szene mit p 0,8 zwei bis sieben Störobjekte knapp außerhalb der
+    Bande (Holzflächen, Geräte mit Knöpfen, Streifenflächen) und mit p 0,8 zufälliges Aussehen der Tor-Tafeln
+    (Weiß, Schwärze, Rahmen, Größe ±5 %). Dazu `--can-look`.
+  - Fehler gefunden beim Vorschaubild: MuJoCo liest `euler` in Grad. Die Ringe der Zielscheibe an Tor B lagen seit
+    S1 flach, Tor B war in allen bisherigen Daten eine weiße Tafel mit einem Strich. Behoben mit
+    `<compiler angle="radian"/>` (gilt für alle Szenen).
+  - Neue Daten: `s1_scene_babble_v5` (`babble_head`, 6000 × ≤ 40, Seed 9) und `s1_scene_expert_v5` (Experte,
+    3000 × ≤ 80, Seed 10). Alte Daten nehme ich nicht dazu, weil dort Tor B falsch aussieht.
+  - Encoder `v5scene_aug` (30 000 Updates, Augmentierung) auf `s1_scene_expert_v5`, `s1_scene_babble_v5`. Test =
+    letzte 10 % (Ende von `s1_scene_babble_v5`).
+  - Echte Prüfung: ProveNets Beschriftung der Läufe 15 und 16 aus den Videos (welche Tafel sichtbar ist), Anteil
+    der Bilder mit vis > 0,5 je Tor; dazu wie zuvor Lauf 6 (Dose im Schieber).
+  - Gesehen vor der Vorhersage: `v5look_aug` auf diesen Bildern (Zielscheibe: A 0,44 / B 0,17; Schachbrett: A 0,83 /
+    B 0,00; Holztür: B 0,82; Lötstation: A 0,52 / B 0,36; Dose voraus in Lauf 15: B 0,72); `v4head_aug` ähnlich;
+    zwei Vorschaubilder der neuen Szenen.
+  - Erwartet:
+    - (1) Lauf 16, Zielscheibe sichtbar (Schritte 0–17): B gesehen ≥ 0,6 und A ≤ 0,2.
+    - (2) Bilder ohne Tafel (Lauf 16: 22–46 und 53–119; Lauf 15: 90–182): B gesehen ≤ 0,25 im Mittel über alle.
+    - (3) Lauf 16, Schachbrett (47–52): A gesehen ≥ 0,8.
+    - (4) Lauf 6, Dose im Schieber: vis > 0,5 ≥ 0,5 (`v5look_aug` 0,59).
+    - (5) Sim-Test: Tore gesehen (Recall) ≥ 0,95, Tor-Median ≤ 10 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
