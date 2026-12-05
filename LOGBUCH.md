@@ -8881,31 +8881,107 @@ Bilanz: 1 von 3.
 **Belege.** `results/hexa_percept.jsonl` (Zeile `v5look_aug`), `scripts/hexa_near_check.py`, Checkpoint
 `<share>/data/hexapush/hexa_percept_v5look_aug_s0.pt`, Daten `<share>/data/hexapush/s1_look_{babble,expert}_v5`.
 
+## 2026-12-05 — HexaPush Encoder mit Störobjekten und Tor-Aussehen (`v5scene_aug`): die Holztür gilt nicht mehr als Tor B (82 % → 1 %), die echte Zielscheibe wird erkannt (17 % → 72 %); Lötstation weiter falsch; Vorhersage 2 von 5
+
+**Frage.** Hilft eine Sim mit Störobjekten außerhalb der Bande, zufälligem Aussehen der Tor-Tafeln und richtig
+stehenden Ringen an Tor B dem Encoder, die Tore auf echten Bildern zu erkennen und nichts anderes für ein Tor zu
+halten?
+
+**Gemacht.**
+- HexaPush 42d2d4c: `<compiler angle="radian"/>` (die Ringe der Zielscheibe lagen seit S1 flach), dazu
+  `Randomization.clutter_p` und `goal_look_p` (`generate --scene-look` setzt beide auf 0,8).
+- Daten: `s1_scene_babble_v5` (`babble_head`, `--can-look --scene-look`, 6000 × ≤ 40, Seed 9) und
+  `s1_scene_expert_v5` (Experte, 3000 × ≤ 80, Seed 10), lokal erzeugt.
+- Encoder `v5scene_aug` auf dem Worker (Job `20261205-113016-hexa_percept_v5scene`, 30 000 Updates, Augmentierung,
+  67 min). Nur die neuen Daten, 9000 Episoden (`v5look_aug`: 16 000).
+- Prüfung: `goals_real.py` (ProveNets Beschriftung der Läufe 15 und 16, Anteil der Bilder mit vis > 0,5 je Tor),
+  `scripts/hexa_near_check.py` (Lauf 6, Dose im Schieber), Sim-Test aus dem Trainingslauf.
+- Nach dem Ergebnis entschieden (Kontrollen): (i) `v5look_aug` auf demselben neuen Test-Teil, (ii) Fangen in der Sim
+  mit `fsm_v5b_scan30`, 80 Szenen, Seed 7, beide Encoder (die Sim hat jetzt richtige Ringe).
+
+**Ergebnis.**
+
+Echte Bilder, Anteil mit vis > 0,5 (A = Schachbrett, B = Zielscheibe):
+
+| Lauf, Schritte | Beschriftung | `v5look_aug` A / B | `v5scene_aug` A / B |
+|---|---|---|---|
+| 16, 0–17 | Zielscheibe | 0,44 / 0,17 | 0,17 / 0,72 |
+| 16, 18–21 | Rand | 0,25 / 0,00 | 0,00 / 0,00 |
+| 16, 22–46 | keine Tafel (Lötstation) | 0,52 / 0,36 | 0,08 / 0,60 |
+| 16, 47–52 | Schachbrett | 0,83 / 0,00 | 0,67 / 0,00 |
+| 16, 53–119 | keine Tafel (Holztür) | 0,06 / 0,82 | 0,00 / 0,01 |
+| 15, 42–74 | keine Tafel, Dose im Schieber | 0,70 / 0,09 | 0,12 / 0,55 |
+| 15, 75–83 | Zielscheibe | 0,33 / 0,22 | 0,00 / 0,89 |
+| 15, 84–89 | keine Tafel, Dose im Schieber | 0,17 / 1,00 | 0,17 / 0,83 |
+| 15, 90–182 | keine Tafel (Dose voraus) | 0,20 / 0,72 | 0,04 / 0,44 |
+
+- Lauf 6, Dose im Schieber (n = 34): vis > 0,5 0,59 → 0,71; Sektor 3/4 0,53 → 0,71.
+- Sim-Test (letzte 10 %, neue Szenen), Tore: Recall 0,928, Median 12,7 cm; Dosen 0,903 / 11,8 cm. Auf den ersten 10 %
+  des Trainings: Tore 0,994 / 6,1 cm, Dosen 0,985 / 4,9 cm.
+- Kontrolle (i), `v5look_aug` auf demselben Test-Teil: Tore Recall 0,496, Median 32,2 cm; Dosen 0,918 / 10,5 cm.
+- Kontrolle (ii), Fangen in der Sim (Standard-Aussehen): `v5look_aug` 73,8 %, `v5scene_aug` 75,0 %.
+- Sim nah (0–0,3 m, `hexa_near_check` (a)): Dosen-Median 3,6 → 4,3 cm.
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush Encoder mit Störobjekten und Tor-Aussehen (Vorhersage, 2026-12-05, vor dem Lauf):**
+>   - Anlass: Live (ProveNets Läufe 15 und 16, Rückkehr) meldet `v5look_aug` Tor B auf Lötstation, Holztür und naher
+>     Dose und erkennt die echte Zielscheibe kaum als Tor B. Nutzer 2026-12-05: angehen.
+>   - Sim (HexaPush, `generate --scene-look`): je Szene mit p 0,8 zwei bis sieben Störobjekte knapp außerhalb der
+>     Bande (Holzflächen, Geräte mit Knöpfen, Streifenflächen) und mit p 0,8 zufälliges Aussehen der Tor-Tafeln
+>     (Weiß, Schwärze, Rahmen, Größe ±5 %). Dazu `--can-look`.
+>   - Fehler gefunden beim Vorschaubild: MuJoCo liest `euler` in Grad. Die Ringe der Zielscheibe an Tor B lagen seit
+>     S1 flach, Tor B war in allen bisherigen Daten eine weiße Tafel mit einem Strich. Behoben mit
+>     `<compiler angle="radian"/>` (gilt für alle Szenen).
+>   - Neue Daten: `s1_scene_babble_v5` (`babble_head`, 6000 × ≤ 40, Seed 9) und `s1_scene_expert_v5` (Experte,
+>     3000 × ≤ 80, Seed 10). Alte Daten nehme ich nicht dazu, weil dort Tor B falsch aussieht.
+>   - Encoder `v5scene_aug` (30 000 Updates, Augmentierung) auf `s1_scene_expert_v5`, `s1_scene_babble_v5`. Test =
+>     letzte 10 % (Ende von `s1_scene_babble_v5`).
+>   - Echte Prüfung: ProveNets Beschriftung der Läufe 15 und 16 aus den Videos (welche Tafel sichtbar ist), Anteil
+>     der Bilder mit vis > 0,5 je Tor; dazu wie zuvor Lauf 6 (Dose im Schieber).
+>   - Gesehen vor der Vorhersage: `v5look_aug` auf diesen Bildern (Zielscheibe: A 0,44 / B 0,17; Schachbrett: A 0,83 /
+>     B 0,00; Holztür: B 0,82; Lötstation: A 0,52 / B 0,36; Dose voraus in Lauf 15: B 0,72); `v4head_aug` ähnlich;
+>     zwei Vorschaubilder der neuen Szenen.
+>   - Erwartet:
+>     - (1) Lauf 16, Zielscheibe sichtbar (Schritte 0–17): B gesehen ≥ 0,6 und A ≤ 0,2.
+>     - (2) Bilder ohne Tafel (Lauf 16: 22–46 und 53–119; Lauf 15: 90–182): B gesehen ≤ 0,25 im Mittel über alle.
+>     - (3) Lauf 16, Schachbrett (47–52): A gesehen ≥ 0,8.
+>     - (4) Lauf 6, Dose im Schieber: vis > 0,5 ≥ 0,5 (`v5look_aug` 0,59).
+>     - (5) Sim-Test: Tore gesehen (Recall) ≥ 0,95, Tor-Median ≤ 10 cm.
+
+- (1) Getroffen: B 0,72, A 0,17.
+- (2) Verfehlt: B im Mittel über die 185 Bilder ohne Tafel 0,31 (Holztür 0,01, aber Lötstation 0,60 und Lauf 15
+  Dose voraus 0,44).
+- (3) Verfehlt: A 0,67 (4 von 6 Bildern; vorher 5 von 6).
+- (4) Getroffen: 0,71.
+- (5) Verfehlt: Recall 0,928, Median 12,7 cm.
+
+Bilanz: 2 von 5.
+
+**Schluss.**
+- (a) Der Ring-Fehler war die Hauptursache dafür, dass die echte Zielscheibe nicht als Tor B galt. Mit richtigen
+  Ringen erkennt der Encoder sie in beiden Läufen (0,72 und 0,89).
+- (b) Die Holztür ist als falsches Tor B fast verschwunden. Die Störobjekte wirken also, aber nicht für alles: Die
+  Lötstation (0,60) und die Szenen „Dose voraus“ in Lauf 15 (0,44) gelten weiter oft als Tor B. Vermutlich fehlen
+  in der Sim Objekte, die der Lötstation ähnlich genug sind, und Lauf 15 zeigt wohl Teile der Umgebung, die ich nicht
+  kenne. Welche, prüfe ich auf den Bildern.
+- (c) Tor A wird auf echten Bildern seltener gemeldet, auch dort, wo es zu sehen ist (Schachbrett 4 von 6). Die
+  falschen A-Meldungen sind fast weg. Der Encoder ist bei A vorsichtiger geworden.
+- (d) In der Sim lernt der Encoder die neuen Szenen auswendig: Tore 6,1 cm im Training, 12,7 cm im Test. Mit nur
+  9000 Episoden ist das zu wenig Vielfalt. Die alten Encoder sind auf den neuen Szenen aber viel schlechter
+  (Recall 0,50, 32 cm), der neue Test ist also schwerer, nicht der Encoder schwächer.
+- (e) Fangen in der Sim gleich gut (75,0 % gegen 73,8 %), die Dose im Schieber auf echten Bildern besser. Für die
+  Rückkehr ist `v5scene_aug` klar der bessere Encoder (Tor B), für das Fangen mindestens gleichwertig.
+- (f) Nächste Schritte: mehr Szenen-Daten (Ziel ≥ 16 000 Episoden), Deckel pro Dose wie in echt (Nutzer
+  2026-12-05: die grüne Dose hat einen grünen Deckel; der Dosen-Look gab jeder Dose mit p 0,5 einen hellen Deckel),
+  Störobjekte nach den echten Bildern der Lötstation, dann wieder dieselbe Prüfung. Zuerst die Rückkehr-A/B mit
+  `v5scene_aug`.
+
+**Belege.** `results/hexa_percept.jsonl` (Zeile `v5scene_aug`), `results/hexa_code.jsonl` (zwei Zeilen
+2026-12-05), Checkpoint `<share>/data/hexapush/hexa_percept_v5scene_aug_s0.pt`, Daten
+`<share>/data/hexapush/s1_scene_{babble,expert}_v5`, HexaPush 42d2d4c.
+
 ## Laufend / offen
 
-- **HexaPush Encoder mit Störobjekten und Tor-Aussehen (Vorhersage, 2026-12-05, vor dem Lauf):**
-  - Anlass: Live (ProveNets Läufe 15 und 16, Rückkehr) meldet `v5look_aug` Tor B auf Lötstation, Holztür und naher
-    Dose und erkennt die echte Zielscheibe kaum als Tor B. Nutzer 2026-12-05: angehen.
-  - Sim (HexaPush, `generate --scene-look`): je Szene mit p 0,8 zwei bis sieben Störobjekte knapp außerhalb der
-    Bande (Holzflächen, Geräte mit Knöpfen, Streifenflächen) und mit p 0,8 zufälliges Aussehen der Tor-Tafeln
-    (Weiß, Schwärze, Rahmen, Größe ±5 %). Dazu `--can-look`.
-  - Fehler gefunden beim Vorschaubild: MuJoCo liest `euler` in Grad. Die Ringe der Zielscheibe an Tor B lagen seit
-    S1 flach, Tor B war in allen bisherigen Daten eine weiße Tafel mit einem Strich. Behoben mit
-    `<compiler angle="radian"/>` (gilt für alle Szenen).
-  - Neue Daten: `s1_scene_babble_v5` (`babble_head`, 6000 × ≤ 40, Seed 9) und `s1_scene_expert_v5` (Experte,
-    3000 × ≤ 80, Seed 10). Alte Daten nehme ich nicht dazu, weil dort Tor B falsch aussieht.
-  - Encoder `v5scene_aug` (30 000 Updates, Augmentierung) auf `s1_scene_expert_v5`, `s1_scene_babble_v5`. Test =
-    letzte 10 % (Ende von `s1_scene_babble_v5`).
-  - Echte Prüfung: ProveNets Beschriftung der Läufe 15 und 16 aus den Videos (welche Tafel sichtbar ist), Anteil
-    der Bilder mit vis > 0,5 je Tor; dazu wie zuvor Lauf 6 (Dose im Schieber).
-  - Gesehen vor der Vorhersage: `v5look_aug` auf diesen Bildern (Zielscheibe: A 0,44 / B 0,17; Schachbrett: A 0,83 /
-    B 0,00; Holztür: B 0,82; Lötstation: A 0,52 / B 0,36; Dose voraus in Lauf 15: B 0,72); `v4head_aug` ähnlich;
-    zwei Vorschaubilder der neuen Szenen.
-  - Erwartet:
-    - (1) Lauf 16, Zielscheibe sichtbar (Schritte 0–17): B gesehen ≥ 0,6 und A ≤ 0,2.
-    - (2) Bilder ohne Tafel (Lauf 16: 22–46 und 53–119; Lauf 15: 90–182): B gesehen ≤ 0,25 im Mittel über alle.
-    - (3) Lauf 16, Schachbrett (47–52): A gesehen ≥ 0,8.
-    - (4) Lauf 6, Dose im Schieber: vis > 0,5 ≥ 0,5 (`v5look_aug` 0,59).
-    - (5) Sim-Test: Tore gesehen (Recall) ≥ 0,95, Tor-Median ≤ 10 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

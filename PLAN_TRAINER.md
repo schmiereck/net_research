@@ -2199,6 +2199,12 @@ bauen.
   - Live mit `fsm_v5b_scan30` + `v5look_aug`: Läufe 13 und 14 fangen die rote Dose sauber, auch aus voller Suche.
     Lauf 12 mit dem alten Encoder fing die grüne.
   - Sim-A/B auf `sim_s1_v5`: beste Automaten-Zeile `v5b` + `v5look_aug` 71,3 %.
+  - Tore live (ProveNets Beschriftung Läufe 15/16): `v5look_aug` hielt Holztür und Lötstation für Tor B und
+    erkannte die echte Zielscheibe kaum. Ursache vor allem ein Sim-Fehler (Ringe von Tor B lagen flach, HexaPush
+    42d2d4c behoben). `v5scene_aug` (Störobjekte, zufällige Tor-Tafeln, 2026-12-05): Zielscheibe 72 % statt 17 %,
+    Holztür 1 % statt 82 %, Lötstation weiter 60 % falsch; Fangen in der Sim gleich (75,0 %). Nächstes: mehr
+    Szenen-Daten, Deckel pro Dose wie in echt, Störobjekte nach der Lötstation.
+  - `scripts/hexa_view.py`: Fenster zum Umsehen in der Sim (Kopfkamera, Retina, freie Übersicht, PNG).
 - **Rückkehr in die Startlage (Idee Nutzer 2026-12-04):** nach jeder Episode läuft der Roboter allein zurück, damit
   Episoden ohne Umsetzen hintereinander laufen.
   - Eigener 12-Bit-Code `h0` nur in der Rückkehr (beide Tore: sichtbar, Sektor, Entfernung < 0,4 / 0,6 / 0,9 m);
