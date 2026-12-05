@@ -2192,6 +2192,21 @@ bauen.
     Tiefe hilft. Vereinbart mit ProveNet und Nutzer: ProveNet baut `hexapush_fsm_v1` (Kopf-Suche, Körper zur
     Kopfseite) und misst die Schrittweite je Gangzyklus (~1 s). Wir: Daten mit gehaltenem Kopf und neuer Encoder
     (Richtung bei geschwenktem Kopf), dann `sim_s1_v5` mit echten Schrittweiten, längere Horizonte; danach S2c.
+- **Live mit ProveNets Automaten (2026-12-04/05):**
+  - `sim_s1_v5` mit am Roboter gemessenen 1-s-Gangzyklen ist Standard (HexaPush 3b6a5ed).
+  - Encoder-Kette: `v4head_aug` (Kopf-Daten), `v5near_aug` (Sim-Nahbilder; half live nicht), `v5look_aug` (zufälliges
+    Dosen-Aussehen, HexaPush 908e127). Erst `v5look_aug` hilft am echten Bild: Dose im Schieber 59 % statt 47 %.
+  - Live mit `fsm_v5b_scan30` + `v5look_aug`: Läufe 13 und 14 fangen die rote Dose sauber, auch aus voller Suche.
+    Lauf 12 mit dem alten Encoder fing die grüne.
+  - Sim-A/B auf `sim_s1_v5`: beste Automaten-Zeile `v5b` + `v5look_aug` 71,3 %.
+- **Rückkehr in die Startlage (Idee Nutzer 2026-12-04):** nach jeder Episode läuft der Roboter allein zurück, damit
+  Episoden ohne Umsetzen hintereinander laufen.
+  - Eigener 12-Bit-Code `h0` nur in der Rückkehr (beide Tore: sichtbar, Sektor, Entfernung < 0,4 / 0,6 / 0,9 m);
+    Code v0 bleibt unverändert. Wertung `netresearch/hexa_home.py` (fangen, 3× zurück, 80 Schritte Rückkehr).
+  - Zielhaltung (Entscheidung Nutzer 2026-12-05): Arena-Mitte, Blick zum anderen Tor; Toleranz 10 cm / 15°.
+  - ProveNet baut den Automaten: `home_h2` 66 % auf frischen Szenen (Sim-Wahrheit 76 %, Orakel 95 %), aus fernen
+    Startlagen nur 24 %. Nächster Schritt `home_h3` (Nutzer: lange Strecken ohne Bögen).
+  - Unser Hebel: Der Encoder schätzt die Tor-Entfernung um 0,9–1,0 m zu kurz.
 - **S2c (Nutzer: auf jeden Fall vorsehen): Planer als Lehrer für einen gelernten 12-Bit-Code, wie K2 am Arm.** Erst
   dann (Code, Aktion)-Tupel an ProveNet; dort ein destillierter, bewiesener Baum oder Automat.
 - **Gedächtnis für die ganze Umgebung (Nutzer 2026-12-03, vorsehen, nicht im ersten Anlauf):**
