@@ -19,6 +19,7 @@ Controllers in the harness (same 80 scenes of sim_s1_v4 as the live checks, shie
     table:<file.csv> a stateless table code,action for code = 0..65535 (K2 format)
     gru              our learned memory + look2 planner (hexa_memory, needs --mem-tag)
     babble           random actions as in the data
+    pol:<tag>        a learned GRU policy on the port word (netresearch.hexa_policy, results/hexa_policy/<tag>.npz)
 Every step is logged (code, safety bits, proposed and executed action, gt can in pusher) to --log (npz) as data for
 ProveNet (teacher traces for distillation).
 
@@ -174,6 +175,11 @@ def evaluate(a):
                 def choose(s, o, w):
                     planner.observe(o, state["prev"])
                     return planner.plan(int(o["task_id"]) // 2, 2)
+            elif player.startswith("pol:"):        # learned GRU policy on the port word (hexa_policy, L1)
+                from .hexa_policy import load_policy
+                pol = load_policy(player.split(":", 1)[1])
+                pol.reset()
+                choose = lambda s, o, w, pol=pol, state=state: pol.step(w, state["prev"])  # noqa: E731
             else:
                 kind, path = player.split(":", 1)
                 ctl = FSM(path) if kind in ("fsm", "fsmgt") else Table(path)

@@ -1,0 +1,283 @@
+"""HexaPush L1 (overnight plan with ProveNet, 2026-12-05): a LEARNED decision policy on the 16-bit port word.
+
+ProveNet's capture / homing machines decide by hand-written rules; only perception is learned. Here a small GRU learns
+the decision itself. Its input is exactly the port word the machines read (code v0 | safety_bits << 12, our encoder),
+plus the previously executed action, so ProveNet can distil it into a provable state table over the same 65536 ports
+(L2: cluster h into 64/128 states, bit trees for action and next state, shield, safety theorems).
+
+Training (capture task, sim_s1_v5, training scenes never the benchmark seeds 7 / 11):
+    1. DAgger from a teacher machine (default ProveNet fsm_v8_scan30): the teacher runs on the SAME word sequence the
+       student visits (its state follows the words), its action is the label; round 0 executes the teacher, later
+       rounds the student (beta = share of teacher actions decays). Data aggregate over rounds.
+    2. (later) improvement on the sim reward.
+Benchmark = hexa_code eval with player pol:<tag> (80 scenes, seeds 7 / 11, 60 steps).
+
+Policy: x_t = [16 port bits, one-hot previous executed action (14 incl. 'start')] -> Linear 64, tanh -> GRU(H) ->
+Linear 13 logits; strafe 7 / 8 are masked (no strafe on the real robot). Export (results/hexa_policy/<tag>.npz):
+float32 weights + numpy step(h, word, prev) -> (action, h') in NumpyPolicy; traces with h before and after each step.
+
+    python -m netresearch.hexa_policy dagger --tag pol_v8_d0 --rounds 4 --episodes 400 --procs 10
+    python -m netresearch.hexa_code eval --players pol:pol_v8_d0 fsm:<v8.npz> --encoder v5scene_aug
+"""
+import argparse
+import json
+import math
+import sys
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from .hexa_world import HEXAPUSH
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "results" / "hexa_policy"
+N_ACT, N_PREV, NBITS = 13, 14, 16
+MASK = np.zeros(N_ACT, bool)
+MASK[[7, 8]] = True                       # no strafe (real robot has none)
+V8 = HEXAPUSH / "exports" / "hexapush_fsm_v8_scan30.npz"
+
+
+def features(word, prev):
+    x = np.zeros(NBITS + N_PREV, np.float32)
+    x[:NBITS] = (word >> np.arange(NBITS)) & 1
+    x[NBITS + prev] = 1.0
+    return x
+
+
+class Policy(nn.Module):
+    def __init__(self, H=64):
+        super().__init__()
+        self.H = H
+        self.inp = nn.Linear(NBITS + N_PREV, 64)
+        self.gru = nn.GRUCell(64, H)
+        self.out = nn.Linear(H, N_ACT)
+
+    def forward(self, X, h=None):            # X [T, B, F] -> logits [T, B, A], hs [T, B, H] (h after each step)
+        h = torch.zeros(X.shape[1], self.H) if h is None else h
+        L, Hs = [], []
+        for t in range(X.shape[0]):
+            h = self.gru(torch.tanh(self.inp(X[t])), h)
+            Hs.append(h)
+            L.append(self.out(h))
+        lg = torch.stack(L)
+        lg[..., torch.from_numpy(MASK)] = -1e9
+        return lg, torch.stack(Hs)
+
+
+def to_numpy(P):
+    return {k: v.detach().numpy().astype(np.float32) for k, v in P.state_dict().items()}
+
+
+class NumpyPolicy:
+    """Torch-free step for export and for rollouts: step(word, prev) -> action; h before / after kept in .h_prev / .h."""
+
+    def __init__(self, w, greedy=True, rng=None):
+        self.w, self.greedy, self.rng = w, greedy, rng
+        self.H = w["gru.weight_hh"].shape[1]
+        self.reset()
+
+    def reset(self):
+        self.h = np.zeros(self.H, np.float32)
+        self.h_prev = self.h
+
+    def step(self, word, prev):
+        w = self.w
+        x = np.tanh(w["inp.weight"] @ features(word, prev) + w["inp.bias"])
+        h = self.h
+        gi = w["gru.weight_ih"] @ x + w["gru.bias_ih"]
+        gh = w["gru.weight_hh"] @ h + w["gru.bias_hh"]
+        H = self.H
+        r = 1 / (1 + np.exp(-(gi[:H] + gh[:H])))
+        z = 1 / (1 + np.exp(-(gi[H:2 * H] + gh[H:2 * H])))
+        n = np.tanh(gi[2 * H:] + r * gh[2 * H:])
+        self.h_prev, self.h = h, ((1 - z) * n + z * h).astype(np.float32)
+        lg = w["out.weight"] @ self.h + w["out.bias"]
+        lg[MASK] = -1e9
+        if self.greedy:
+            return int(np.argmax(lg))
+        p = np.exp(lg - lg.max())
+        p /= p.sum()
+        return int(self.rng.choice(N_ACT, p=p))
+
+
+def load_policy(tag):
+    d = np.load(OUT / f"{tag}.npz")
+    return NumpyPolicy({k[2:]: d[k] for k in d.files if k.startswith("w_")})
+
+
+# ---------------------------------------------------------------- rollouts (worker processes)
+_G = {}
+
+
+def _init(encoder, spec):
+    torch.set_num_threads(1)
+    sys.path.append(str(HEXAPUSH))
+    from .hexa_code import Reader
+    _G["reader"] = Reader(encoder, 0)
+    _G["spec"] = spec
+
+
+def _episode(job):
+    """One capture episode. job: (scene_seed, e, weights | None, beta, teacher path, steps, rng seed)."""
+    from sim.hexapush_sim import HexaPushSim, SimConfig
+    from sim.safety_detector import apply_safety_shield_v1
+    from .hexa_code import FSM
+    scene_seed, e, w, beta, teacher, steps, rs = job
+    rng = np.random.default_rng(rs)
+    sim = HexaPushSim(SimConfig(max_steps=steps, spec=_G["spec"]), seed=scene_seed * 100_000 + e)
+    task = e % 8
+    obs = sim.reset(task)
+    T = FSM(teacher)
+    S = NumpyPolicy(w) if w is not None else None
+    tc = task // 2
+    cip0 = bool(sim.can_in_pusher()[tc])
+    prev, rows, hit = 13, [], False
+    for t in range(steps):
+        word = _G["reader"](obs) | (int(obs["safety_bits"]) << 12)
+        ta = T.step(word)
+        sa = S.step(word, prev) if S is not None else ta
+        p = ta if (S is None or rng.random() < beta) else sa
+        x = apply_safety_shield_v1(p, obs["safety_bits"])
+        rows.append((word, prev, ta, sa, x))
+        prev = x
+        obs, done, _ = sim.step(x)
+        hit |= bool(sim.can_in_pusher()[tc])
+        if done:
+            break
+    sim.close()
+    return np.array(rows, np.int64), hit and not cip0
+
+
+def collect(pool, w, beta, teacher, scene_seed, episodes, steps, seed):
+    jobs = [(scene_seed, e, w, beta, str(teacher), steps, seed * 1_000_003 + e) for e in range(episodes)]
+    out = pool.map(_episode, jobs, chunksize=4)
+    return [r for r, _ in out], float(np.mean([h for _, h in out]))
+
+
+def train(P, data, updates, lr=3e-3, batch=32, seed=0):
+    g = torch.Generator().manual_seed(seed)
+    opt = torch.optim.Adam(P.parameters(), lr=lr)
+    lossf = nn.CrossEntropyLoss(reduction="none")
+    for u in range(updates):
+        idx = torch.randint(len(data), (batch,), generator=g).tolist()
+        Tm = max(len(data[i]) for i in idx)
+        X = np.zeros((Tm, batch, NBITS + N_PREV), np.float32)
+        Y = np.zeros((Tm, batch), np.int64)
+        M = np.zeros((Tm, batch), np.float32)
+        for b, i in enumerate(idx):
+            for t, (word, prev, ta, _, _) in enumerate(data[i]):
+                X[t, b] = features(int(word), int(prev))
+                Y[t, b] = ta
+                M[t, b] = 1
+        lg, _ = P(torch.from_numpy(X))
+        loss = (lossf(lg.reshape(-1, N_ACT), torch.from_numpy(Y).reshape(-1)) * torch.from_numpy(M).reshape(-1)).sum() / M.sum()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    return float(loss)
+
+
+def agreement(P, data):
+    with torch.no_grad():
+        ok = n = 0
+        for r in data[:400]:
+            X = torch.from_numpy(np.stack([features(int(w), int(p)) for w, p, *_ in r])[:, None])
+            lg, _ = P(X)
+            ok += int((lg[:, 0].argmax(-1).numpy() == r[:, 2]).sum())
+            n += len(r)
+    return ok / max(n, 1)
+
+
+def dagger(a):
+    global OUT
+    OUT = Path(a.outdir) if a.outdir else OUT
+    torch.manual_seed(a.seed)
+    OUT.mkdir(parents=True, exist_ok=True)
+    P = Policy(a.hidden)
+    data, log = [], []
+    with Pool(a.procs, initializer=_init, initargs=(a.encoder, a.spec)) as pool:
+        for k in range(a.rounds):
+            t0 = time.time()
+            beta = 1.0 if k == 0 else max(0.0, 0.5 ** k)
+            w = None if k == 0 else to_numpy(P)
+            new, hit = collect(pool, w, beta, a.teacher, 100 + k, a.episodes, a.steps, a.seed * 100 + k)
+            data += new
+            loss = train(P, data, a.updates, seed=a.seed * 10 + k)
+            agr = agreement(P, new)
+            row = {"round": k, "beta": beta, "rollout_hit": round(hit, 3), "n_episodes": len(data),
+                   "loss": round(loss, 4), "agree_new": round(agr, 3), "sec": round(time.time() - t0)}
+            log.append(row)
+            print(json.dumps(row), flush=True)
+        # student alone on fresh training scenes (beta 0, no teacher influence)
+        _, hit = collect(pool, to_numpy(P), 0.0, a.teacher, 190, a.episodes // 2, a.steps, a.seed + 77)
+        print(json.dumps({"student_only_hit_train_scenes": round(hit, 3)}), flush=True)
+    w = to_numpy(P)
+    np.savez_compressed(OUT / f"{a.tag}.npz", **{f"w_{k}": v for k, v in w.items()},
+                        meta=np.array(json.dumps({"tag": a.tag, "teacher": Path(a.teacher).name, "encoder": a.encoder,
+                                                  "hidden": a.hidden, "rounds": log, "spec": a.spec,
+                                                  "input": "16 port bits + one-hot prev executed action (13 = start)",
+                                                  "masked_actions": [7, 8]})))
+    with (OUT / "hexa_policy.jsonl" if a.outdir else ROOT / "results" / "hexa_policy.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"kind": "dagger", "tag": a.tag, "teacher": Path(a.teacher).name, "encoder": a.encoder,
+                            "hidden": a.hidden, "rounds": log, "student_only_hit_train": round(hit, 3)}) + "\n")
+
+
+def traces(a):
+    """Rollout traces of the student alone for ProveNet's distillation: episode, t, word, prev, action, h before/after."""
+    pol = load_policy(a.tag)
+    sys.path.append(str(HEXAPUSH))
+    from sim.hexapush_sim import HexaPushSim, SimConfig
+    from sim.safety_detector import apply_safety_shield_v1
+    from .hexa_code import Reader
+    torch.set_num_threads(a.procs)
+    rd = Reader(a.encoder, 0)
+    R, H0, H1 = [], [], []
+    for e in range(a.episodes):
+        sim = HexaPushSim(SimConfig(max_steps=a.steps, spec=a.spec), seed=a.scene_seed * 100_000 + e)
+        obs = sim.reset(e % 8)
+        pol.reset()
+        prev = 13
+        for t in range(a.steps):
+            word = rd(obs) | (int(obs["safety_bits"]) << 12)
+            p = pol.step(word, prev)
+            x = apply_safety_shield_v1(p, obs["safety_bits"])
+            R.append((e, t, word, prev, p, x))
+            H0.append(pol.h_prev)
+            H1.append(pol.h)
+            prev = x
+            obs, done, _ = sim.step(x)
+            if done:
+                break
+        sim.close()
+    np.savez_compressed(OUT / f"{a.tag}_traces_s{a.scene_seed}.npz", rows=np.array(R, np.int64),
+                        columns=np.array(["episode", "t", "word", "prev_exec", "proposed", "executed"]),
+                        h_before=np.array(H0, np.float16), h_after=np.array(H1, np.float16))
+    print("traces", len(R), "->", OUT / f"{a.tag}_traces_s{a.scene_seed}.npz")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["dagger", "traces"])
+    ap.add_argument("--tag", default="pol_v8_d0")
+    ap.add_argument("--teacher", default=str(V8))
+    ap.add_argument("--encoder", default="v5scene_aug")
+    ap.add_argument("--spec", default="sim_s1_v5")
+    ap.add_argument("--rounds", type=int, default=4)
+    ap.add_argument("--episodes", type=int, default=400)
+    ap.add_argument("--steps", type=int, default=60)
+    ap.add_argument("--updates", type=int, default=1500)
+    ap.add_argument("--hidden", type=int, default=64)
+    ap.add_argument("--procs", type=int, default=10)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--scene-seed", type=int, default=200, help="traces: training-side scenes (not 7 / 11)")
+    ap.add_argument("--outdir", default=None, help="where the policy npz goes (worker: the job's result folder)")
+    a = ap.parse_args()
+    {"dagger": dagger, "traces": traces}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

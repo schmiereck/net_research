@@ -10,10 +10,11 @@ Keys (focus in the window):
     q / e              LOOK_LEFT / LOOK_RIGHT (head pan), d = LOOK_DOWN, h = LOOK_HOME
     n                  new scene (next seed), r = same scene again
     p                  save PNGs of both views to results/hexa_view/
-Buttons: scene options (can look, scene look = clutter beyond the rails + random goal boards), task, seed,
+Buttons: scene options (can look, scene look = clutter beyond the rails + random goal boards, real look = patterned
+walls, furniture near the table, extra cans, camera blur / double image / noise / JPEG), task, seed,
 "3D viewer" opens MuJoCo's own viewer on the same scene (free flight, its own window).
 
-    .venv/Scripts/python.exe scripts/hexa_view.py [--seed 7] [--task 0] [--scene-look] [--can-look]
+    .venv/Scripts/python.exe scripts/hexa_view.py [--seed 7] [--task 0] [--scene-look] [--can-look] [--real-look]
 """
 import argparse
 import math
@@ -41,9 +42,11 @@ from sim.safety_detector import (  # noqa: E402
 OV_W, OV_H = 640, 480
 
 
-def make_sim(seed, task, can_look, scene_look):
+def make_sim(seed, task, can_look, scene_look, real_look=False):
     R = Randomization(can_bands_p=0.7 if can_look else 0.0, can_light_lid_p=0.0,
-                      clutter_p=0.8 if scene_look else 0.0, goal_look_p=0.8 if scene_look else 0.0)
+                      clutter_p=0.8 if scene_look or real_look else 0.0,
+                      goal_look_p=0.8 if scene_look or real_look else 0.0, real_look_p=0.9 if real_look else 0.0,
+                      camera_look=real_look)
     sim = HexaPushSim(SimConfig(rand=R, max_steps=10_000), seed=seed)
     obs = sim.reset(task)
     return sim, obs
@@ -52,7 +55,7 @@ def make_sim(seed, task, can_look, scene_look):
 def native(a):
     """MuJoCo's own viewer on the same scene (blocks until its window is closed)."""
     import mujoco.viewer
-    sim, _ = make_sim(a.seed, a.task, a.can_look, a.scene_look)
+    sim, _ = make_sim(a.seed, a.task, a.can_look, a.scene_look, a.real_look)
     mujoco.viewer.launch(sim.model, sim.data)
 
 
@@ -65,6 +68,7 @@ class View:
         self.task = tk.IntVar(value=a.task)
         self.can_look = tk.BooleanVar(value=a.can_look)
         self.scene_look = tk.BooleanVar(value=a.scene_look)
+        self.real_look = tk.BooleanVar(value=a.real_look)
         bar = tk.Frame(self.root)
         bar.pack(fill="x")
         tk.Label(bar, text="Seed").pack(side="left")
@@ -73,6 +77,7 @@ class View:
         tk.Spinbox(bar, from_=0, to=7, width=2, textvariable=self.task, command=self.new_scene).pack(side="left")
         tk.Checkbutton(bar, text="Dosen-Look", variable=self.can_look, command=self.new_scene).pack(side="left")
         tk.Checkbutton(bar, text="Szenen-Look", variable=self.scene_look, command=self.new_scene).pack(side="left")
+        tk.Checkbutton(bar, text="Echt-Look", variable=self.real_look, command=self.new_scene).pack(side="left")
         tk.Button(bar, text="Neue Szene (n)", command=self.next_scene).pack(side="left")
         tk.Button(bar, text="PNG speichern (p)", command=self.save).pack(side="left")
         tk.Button(bar, text="3D-Viewer", command=self.open_native).pack(side="left")
@@ -122,7 +127,8 @@ class View:
         if self.sim is not None:
             self.ov_r.close()
             self.sim.close()
-        self.sim, self.obs = make_sim(self.seed.get(), self.task.get(), self.can_look.get(), self.scene_look.get())
+        self.sim, self.obs = make_sim(self.seed.get(), self.task.get(), self.can_look.get(), self.scene_look.get(),
+                                     self.real_look.get())
         self.ov_r = mujoco.Renderer(self.sim.model, OV_H, OV_W)
         self.last = "reset"
         self.draw()
@@ -132,6 +138,7 @@ class View:
                 "--task", str(self.task.get())]
         args += ["--can-look"] if self.can_look.get() else []
         args += ["--scene-look"] if self.scene_look.get() else []
+        args += ["--real-look"] if self.real_look.get() else []
         subprocess.Popen(args)
 
     # ------------------------------------------------------------ robot
@@ -217,6 +224,7 @@ def main():
     ap.add_argument("--task", type=int, default=0)
     ap.add_argument("--can-look", action="store_true")
     ap.add_argument("--scene-look", action="store_true")
+    ap.add_argument("--real-look", action="store_true", help="patterned walls, furniture, extra cans, camera blur / noise")
     ap.add_argument("--native", action="store_true", help="only MuJoCo's own viewer")
     a = ap.parse_args()
     if a.native:

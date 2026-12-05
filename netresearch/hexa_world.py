@@ -25,6 +25,7 @@ import argparse
 import copy
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -36,7 +37,7 @@ import torch.nn as nn
 from . import hexa_percept as hp
 
 ROOT = Path(__file__).resolve().parents[1]
-HEXAPUSH = Path(r"C:\Users\thomas\Projekte\HexaPush")
+HEXAPUSH = Path(os.environ.get("HEXAPUSH_DIR", r"C:\Users\thomas\Projekte\HexaPush"))  # worker: hexa_remote
 NA, GAMMA = 13, 0.9
 HID, BATCH, LR, WD = 512, 256, 1e-3, 1e-2
 P_STEPS, UNROLL, KMAX = 20000, 3, 4
