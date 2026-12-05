@@ -9049,5 +9049,27 @@ wenn beide dasselbe Budget an Gangzyklen haben?
 
 ## Laufend / offen
 
+- **HexaPush Encoder mit echtem Aussehen `v6real_aug` (Vorhersage, 2026-12-05, vor dem Lauf):**
+  - Anlass: Nutzer 2026-12-05: echte Bilder sind verwackelt und verrauscht, der Hintergrund ist unruhiger und soll
+    wechseln, die Zielscheibe hat keinen pinken Rand. ProveNet: B-Fehlalarme vor allem an Leiter, Stativ, Kommode
+    und Beistelltisch; fremde Dosen (cyan, Blech, beige) auf dem Tisch.
+  - Sim (HexaPush 8f65329, `generate --real-look`): wie `--scene-look`, dazu je Szene mit p 0,9 gemusterte
+    Raumwände, nahe Möbel (Leiter, Stativ, Kommode, Regal mit Kisten, Rollen, Fenster, dunkle Lücke), 0–3 fremde
+    Dosen; je Bild Kamera-Aussehen (Bewegungsunschärfe nach Fortbewegung, Doppelbild, Defokus, Belichtung, Gamma,
+    Farbstich, Kontrast, Vignette, Rauschen, JPEG). Tor-Rahmen nur noch schwarz / grau. Keine hellen Deckel.
+  - Daten auf dem Worker (`hexa_remote`): `s1_real_babble_v5` (`babble_head`, 10 000 × ≤ 40, Seed 11),
+    `s1_real_expert_v5` (Experte, 6000 × ≤ 80, Seed 12). Encoder `v6real_aug`, nur diese Daten, 40 000 Updates.
+  - Prüfung: `scripts/hexa_real_goals.py` auf allen beschrifteten Läufen (15, 16, 17, 18, 25, 27, 29, 30; 1069
+    Bilder), Lauf 6 (Dose im Schieber), Sim-Test (letzte 10 %), Fangen in der Sim mit `fsm_v8_scan30` (Seed 7).
+  - Gesehen vor der Vorhersage: `v5scene_aug` auf allen Läufen: A Recall 0,95, A falsch 0,03, B Recall 0,96,
+    B falsch 0,45 (Lauf 27: 0,93); `v5look_aug` ebenso; sechs echte Bilder aus Lauf 25; zwei Vorschaubilder der
+    neuen Szenen; ProveNets Auswertung der Live-Codes (B falsch 0,52).
+  - Erwartet:
+    - (1) B falsch über alle Läufe ≤ 0,25.
+    - (2) B Recall ≥ 0,90.
+    - (3) A Recall ≥ 0,90 und A falsch ≤ 0,05.
+    - (4) Lauf 27 (Leiter, Stativ, Kommode, 120 Bilder ohne Tafel): B falsch ≤ 0,5.
+    - (5) Lauf 6, Dose im Schieber: vis > 0,5 ≥ 0,6.
+    - (6) Fangen in der Sim (Standard-Aussehen, `fsm_v8_scan30`, Seed 7): höchstens 3 Punkte unter `v5scene_aug`.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
