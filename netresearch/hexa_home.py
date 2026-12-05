@@ -18,6 +18,8 @@ Episode (sim_s1_v5, the same 80 scenes as hexa_code):
        (stops early on success / wrong can in goal / can off table)
     2. release: 3 x BACKWARD (through the safety shield)
     3. home phase: the homing player for --home-steps steps
+With --start far the capture is skipped and the robot is put at a random far pose (|x| 0.40-0.62 m, |y| < 0.28 m,
+any yaw, >= 0.18 m from every can).
 Target pose: arena midpoint (0, 0), facing goal B. Score at the end: position error (cm), yaw error (deg), share within
 10 cm and 15 deg, steps blocked by the shield.
 
@@ -101,14 +103,24 @@ def evaluate(a):
             task = e % 8
             obs = sim.reset(task)
             tg = task % 2
-            cap = FSM(a.capture)
-            for t in range(a.steps):
-                word = reader(obs) | (int(obs["safety_bits"]) << 12)
-                obs, done, reason = sim.step(apply_safety_shield_v1(cap.step(word), obs["safety_bits"]))
-                if done:
-                    break
-            for _ in range(3):
-                obs, _, _ = sim.step(apply_safety_shield_v1(BACKWARD, obs["safety_bits"]))
+            if a.start == "far":    # no capture: put the robot at a far random pose (>= 0.18 m from every can)
+                rng = np.random.default_rng(a.scene_seed * 1000 + e)
+                cans = sim.cans_xyz()[:, :2]
+                while True:
+                    px, py = rng.choice([-1, 1]) * rng.uniform(0.40, 0.62), rng.uniform(-0.28, 0.28)
+                    if np.min(np.hypot(cans[:, 0] - px, cans[:, 1] - py)) >= 0.18:
+                        break
+                sim.set_robot_pose(px, py, rng.uniform(-math.pi, math.pi))
+                obs, _, _ = sim.step(STOP)
+            else:
+                cap = FSM(a.capture)
+                for t in range(a.steps):
+                    word = reader(obs) | (int(obs["safety_bits"]) << 12)
+                    obs, done, reason = sim.step(apply_safety_shield_v1(cap.step(word), obs["safety_bits"]))
+                    if done:
+                        break
+                for _ in range(3):
+                    obs, _, _ = sim.step(apply_safety_shield_v1(BACKWARD, obs["safety_bits"]))
             ctl = None
             if ":" in player:
                 kind, path = player.split(":", 1)
@@ -127,7 +139,7 @@ def evaluate(a):
                 blocked += x != p
                 rx, ry, ryaw = sim.robot_pose()
                 log.append((e, t, code, int(obs["safety_bits"]), p, x, round(rx * 1000), round(ry * 1000),
-                            round(math.degrees(ryaw))))
+                            round(math.degrees(ryaw)), code_h0(*gt_percept(sim), tg)))
                 obs, _, _ = sim.step(x)
             rx, ry, ryaw = sim.robot_pose()
             perr = 100 * math.hypot(rx, ry)
@@ -144,14 +156,14 @@ def evaluate(a):
                        "blocked_steps": int(sum(r["blocked"] for r in rows))}
         logs[player.replace(":", "_").replace("/", "_").replace("\\", "_")] = np.array(log, np.int64)
         print(player, json.dumps(res[player]), flush=True)
-    row = {"kind": "home_h0_eval", "sim": a.spec, "encoder": a.encoder, "capture": Path(a.capture).name,
+    row = {"kind": "home_h0_eval", "start": a.start, "sim": a.spec, "encoder": a.encoder, "capture": Path(a.capture).name,
            "steps": a.steps, "home_steps": a.home_steps, "scene_seed": a.scene_seed, "tol": [TOL_CM, TOL_DEG],
            "players": res}
     with Path(a.out).open("a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
     if a.log:
         np.savez_compressed(a.log, columns=np.array(["episode", "t", "code", "safety_bits", "proposed", "executed",
-                                                     "x_mm", "y_mm", "yaw_deg"]), **logs)
+                                                     "x_mm", "y_mm", "yaw_deg", "gt_code"]), **logs)
 
 
 def main():
@@ -169,6 +181,8 @@ def main():
     ap.add_argument("--log", default=None)
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_home.jsonl"))
     ap.add_argument("--spec", default="sim_s1_v5", choices=["sim_s1_v4", "sim_s1_v5"])
+    ap.add_argument("--start", default="episode", choices=["episode", "far"],
+                    help="episode: capture + release; far: random pose 0.40-0.62 m along x from the midpoint")
     a = ap.parse_args()
     evaluate(a)
 
