@@ -117,6 +117,10 @@ class FSM:
         d = np.load(path)
         self.next, self.act = d["next_state"], d["action"]
         assert self.next.shape == self.act.shape and self.next.shape[1] == 65536
+        # optional (ProveNet home_h4, HexaPush 4de54d8): how long to hold a locomotion action, in amount_unit_cycles
+        self.amount = d["amount"] if "amount" in d.files else None
+        self.unit = float(d["amount_unit_cycles"]) if "amount_unit_cycles" in d.files else 1.0
+        self.cycles = 1.0
         self.reset()
 
     def reset(self):
@@ -124,6 +128,7 @@ class FSM:
 
     def step(self, word):
         a = int(self.act[self.s, word])
+        self.cycles = 1.0 if self.amount is None else float(self.amount[self.s, word]) * self.unit
         self.s = int(self.next[self.s, word])
         return a
 

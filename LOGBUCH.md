@@ -9012,6 +9012,41 @@ Schritte Rückkehr), 80 Szenen je Seed 7 und 11, Spieler `home_h2` und `home_h4`
 
 **Belege.** `results/hexa_home.jsonl` (vier Zeilen 2026-12-05), Encoder wie im Eintrag davor.
 
+## 2026-12-05 — HexaPush Rückkehr `home_h4` (gehaltene Doppel-Drehungen) gegen `home_h2`: gleich gut, 16 % weniger Entscheidungen; ohne Vorhersage
+
+**Frage.** Bringt ProveNets `home_h4`, der Drehungen in der Suche 2 Gangzyklen am Stück hält, mehr als `home_h2`,
+wenn beide dasselbe Budget an Gangzyklen haben?
+
+**Gemacht.**
+- Wertung nach ProveNets Semantik (wie HexaPush `robot/live_fsm.py`): `FSM` liest die optionale Tabelle `amount`
+  (× `amount_unit_cycles`); eine Bewegung wird so viele Zyklen gehalten, ohne neue Entscheidung und ohne erneute
+  Prüfung durch den Schild; der Automat macht einen Schritt je Entscheidung. Budget der Rückkehr = 80 Gangzyklen
+  (STOP / LOOK zählen 1). Bruchteile von Zyklen lehnt die Wertung ab (h4 gibt nur 1 und 2 aus).
+- Encoder `v5scene_aug`, Seeds 7 und 11, Start nach einer Episode und fern; dazu `fsmgt` (Sim-Wahrheit).
+- Keine Vorhersage: kurze Kontrolle auf ProveNets Wunsch.
+
+**Ergebnis.** Anteil innerhalb 10 cm / 15°, `h2` / `h4`:
+
+| Start, Seed | Encoder | Sim-Wahrheit | Entscheidungen h4 (h2: 80) |
+|---|---|---|---|
+| Episode, 7 | 57,5 / 55,0 % | 76,2 / 73,8 % | 67 |
+| Episode, 11 | 63,7 / 62,5 % | 77,5 / 78,7 % | 69 |
+| fern, 7 | 26,3 / 22,5 % | 32,5 / 32,5 % | 66 |
+| fern, 11 | 23,7 / 22,5 % | 25,0 / 25,0 % | 64 |
+
+`h2` mit der neuen Wertung = genau die Zahlen von vorher (ohne `amount` ändert sich nichts).
+
+**Schluss.**
+- (a) `home_h4` ist gleich gut wie `home_h2`, mit etwa 16 % weniger Entscheidungen. Live spart das Bilder und
+  Zeit, in der Sim ändert es den Erfolg nicht.
+- (b) Engpass bleiben ferne Startlagen (≈ 25 %, auch mit Sim-Wahrheit), also der Automat, nicht der Encoder.
+- (c) ProveNet meldet live (Läufe 17 und 18, `v5scene_aug` + `home_h2b`, vom Nutzer bestätigt): Fang und Rückkehr
+  bis vor Tor B. Häufigster Fehler: Leiter und Holzkommode neben dem Tisch als nahes Tor B. Das sind die nächsten
+  Störobjekte für die Sim.
+
+**Belege.** `results/hexa_home.jsonl` (vier Zeilen 2026-12-05, `"budget": "gait_cycles"`),
+`netresearch/hexa_home.py`, `netresearch/hexa_code.py` (`FSM.amount`), HexaPush 4de54d8.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:

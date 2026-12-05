@@ -17,7 +17,9 @@ Episode (sim_s1_v5, the same 80 scenes as hexa_code):
     1. capture phase: a code-v0 controller (default ProveNet fsm_v5b_scan30) with our encoder, --steps steps
        (stops early on success / wrong can in goal / can off table)
     2. release: 3 x BACKWARD (through the safety shield)
-    3. home phase: the homing player for --home-steps steps
+    3. home phase: the homing player for --home-steps gait cycles (STOP / LOOK count 1 each). A machine with an
+       "amount" table (ProveNet home_h4) holds a locomotion action amount * amount_unit_cycles cycles without a new
+       decision or shield check (as robot/live_fsm.py); the FSM ticks once per decision
 With --start far the capture is skipped and the robot is put at a random far pose (|x| 0.40-0.62 m, |y| < 0.28 m,
 any yaw, >= 0.18 m from every can).
 Target pose: arena midpoint (0, 0), facing goal B. Score at the end: position error (cm), yaw error (deg), share within
@@ -46,6 +48,7 @@ from .hexa_world import HEXAPUSH
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKWARD, FORWARD, TURN_LEFT, TURN_RIGHT, STOP, LOOK_HOME = 2, 1, 3, 4, 0, 12
+LOCOMOTION = range(1, 9)
 TOL_CM, TOL_DEG = 10.0, 15.0
 
 
@@ -127,7 +130,8 @@ def evaluate(a):
                 ctl = FSM(path)
             x0, y0, _ = sim.robot_pose()
             blocked = 0
-            for t in range(a.home_steps):
+            used, t = 0, 0              # budget in gait cycles (ProveNet 2026-12-05): a held action costs its cycles
+            while used < a.home_steps:
                 if player in ("oracle", "stop"):   # log h0 from the truth: oracle traces = teacher data
                     code = code_h0(*gt_percept(sim), tg)
                     p = oracle(sim, tg) if player == "oracle" else STOP
@@ -140,12 +144,20 @@ def evaluate(a):
                 rx, ry, ryaw = sim.robot_pose()
                 log.append((e, t, code, int(obs["safety_bits"]), p, x, round(rx * 1000), round(ry * 1000),
                             round(math.degrees(ryaw)), code_h0(*gt_percept(sim), tg)))
-                obs, _, _ = sim.step(x)
+                hold = 1
+                if ctl is not None and x == p and x in LOCOMOTION:   # amount: hold without a new decision / shield check
+                    hold = ctl.cycles
+                    assert hold == int(hold) and hold >= 1, f"fractional gait cycles not in the sim yet: {hold}"
+                    hold = min(int(hold), a.home_steps - used)
+                for _ in range(hold):
+                    obs, _, _ = sim.step(x)
+                used += hold
+                t += 1
             rx, ry, ryaw = sim.robot_pose()
             perr = 100 * math.hypot(rx, ry)
             yerr = abs(math.degrees(wrap(target_yaw(sim.gt()["gt_goals_xy"], tg) - ryaw)))
             rows.append({"pos_cm": perr, "yaw_deg": yerr, "ok": perr <= TOL_CM and yerr <= TOL_DEG,
-                         "start_cm": 100 * math.hypot(x0, y0), "blocked": blocked})
+                         "start_cm": 100 * math.hypot(x0, y0), "blocked": blocked, "decisions": t})
             sim.close()
         P = np.array([r["pos_cm"] for r in rows])
         Y = np.array([r["yaw_deg"] for r in rows])
@@ -153,11 +165,12 @@ def evaluate(a):
                        "pos_cm_median": round(float(np.median(P)), 1), "pos_cm_p90": round(float(np.percentile(P, 90)), 1),
                        "yaw_deg_median": round(float(np.median(Y)), 1),
                        "start_cm_median": round(float(np.median([r["start_cm"] for r in rows])), 1),
-                       "blocked_steps": int(sum(r["blocked"] for r in rows))}
+                       "blocked_steps": int(sum(r["blocked"] for r in rows)),
+                       "decisions_mean": round(float(np.mean([r["decisions"] for r in rows])), 1)}
         logs[player.replace(":", "_").replace("/", "_").replace("\\", "_")] = np.array(log, np.int64)
         print(player, json.dumps(res[player]), flush=True)
     row = {"kind": "home_h0_eval", "start": a.start, "sim": a.spec, "encoder": a.encoder, "capture": Path(a.capture).name,
-           "steps": a.steps, "home_steps": a.home_steps, "scene_seed": a.scene_seed, "tol": [TOL_CM, TOL_DEG],
+           "steps": a.steps, "home_steps": a.home_steps, "budget": "gait_cycles", "scene_seed": a.scene_seed, "tol": [TOL_CM, TOL_DEG],
            "players": res}
     with Path(a.out).open("a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
