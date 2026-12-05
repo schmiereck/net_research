@@ -4,6 +4,7 @@ installed into its venv). The worker only checks out NetResearch; this module br
 into the running venv, then runs one task:
 
     generate   python -m sim.generate <args> --workers W --out <share>/data/hexapush/<--name>
+    policy     python -m netresearch.hexa_policy <command> <args> (e.g. reinforce)
     dagger     python -m netresearch.hexa_policy dagger <args> --procs W --outdir <job result folder>
                (HEXAPUSH_DIR points at the checkout; the teacher npz must lie on the share, --teacher <path>)
 
@@ -50,7 +51,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["run"])
     ap.add_argument("--hexapush", required=True, help="HexaPush commit")
-    ap.add_argument("--task", required=True, choices=["generate", "dagger"])
+    ap.add_argument("--task", required=True, choices=["generate", "dagger", "policy"])
     ap.add_argument("--name", default=None, help="generate: data folder name under <share>/data/hexapush")
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--out", required=True)
@@ -76,11 +77,12 @@ def main():
         sh([sys.executable, "-m", "sim.generate", *rest, "--workers", a.workers, "--out", out], cwd=hx, env=env)
         n = sum(1 for _ in out.glob("*.npz"))
         row = {"task": "generate", "name": a.name, "episodes_files": n}
-    else:
+    else:                                   # dagger, or policy <hexa_policy command> <args>
         outdir = Path(a.out).parent
-        sh([sys.executable, "-m", "netresearch.hexa_policy", "dagger", *rest, "--procs", a.workers,
+        cmd = ["dagger"] if a.task == "dagger" else []
+        sh([sys.executable, "-m", "netresearch.hexa_policy", *cmd, *rest, "--procs", a.workers,
             "--outdir", outdir], cwd=ROOT, env=env)
-        row = {"task": "dagger", "outdir": str(outdir)}
+        row = {"task": a.task, "outdir": str(outdir)}
     row.update({"hexapush": a.hexapush, "args": rest, "minutes": round((time.time() - t0) / 60, 1)})
     with open(a.out, "a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
