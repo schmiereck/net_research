@@ -8981,6 +8981,37 @@ Bilanz: 2 von 5.
 2026-12-05), Checkpoint `<share>/data/hexapush/hexa_percept_v5scene_aug_s0.pt`, Daten
 `<share>/data/hexapush/s1_scene_{babble,expert}_v5`, HexaPush 42d2d4c.
 
+## 2026-12-05 — HexaPush Rückkehr mit richtiger Zielscheibe: `v5look_aug` fällt auf 0–4 %, `v5scene_aug` 57,5 / 63,7 %; ohne Vorhersage
+
+**Frage.** Wie gut kehrt ProveNets Rückkehr-Automat in der Sim zurück, seit die Ringe an Tor B richtig stehen
+(HexaPush 42d2d4c), mit dem alten und dem neuen Encoder?
+
+**Gemacht.** `netresearch.hexa_home eval`, Start nach einer Episode (`fsm_v5b_scan30`, 60 Schritte, 3× zurück, 80
+Schritte Rückkehr), 80 Szenen je Seed 7 und 11, Spieler `home_h2` und `home_h4` (HexaPush 4de54d8), Encoder
+`v5look_aug` und `v5scene_aug`. Keine Vorhersage: als Kontrolle nach dem Encoder-Eintrag gerechnet.
+
+**Ergebnis.** Anteil innerhalb 10 cm / 15°:
+
+| Encoder | Seed 7 | Seed 11 |
+|---|---|---|
+| `v5look_aug` | 0,0 % (Median 32,6 cm, 78°) | 3,7 % (34,7 cm, 67°) |
+| `v5scene_aug` | 57,5 % (9,2 cm, 6°) | 63,7 % (7,2 cm, 6°) |
+
+- Zum Vergleich vor der Korrektur (flache Ringe, `v5look_aug`): 62,5 / 66,2 %.
+- `home_h4` gibt in allen vier Zeilen genau dasselbe wie `home_h2`. Die Tabellen unterscheiden sich, aber unsere
+  Wertung führt jede Aktion einmal aus und liest ProveNets neue Ausgabe `amount` (Zahl der Gangzyklen) nicht.
+  `home_h4` ist damit noch nicht wirklich geprüft.
+
+**Schluss.**
+- (a) Die früheren Rückkehr-Zahlen mit `v5look_aug` hingen am Sim-Fehler: Der Encoder kannte Tor B nur als weiße
+  Tafel mit Strich. Mit richtiger Zielscheibe findet er Tor B nicht mehr.
+- (b) `v5scene_aug` bringt die Rückkehr fast auf den alten Stand zurück, jetzt mit einer Zielscheibe wie in echt.
+  Für die Rückkehr live ist er der Encoder der Wahl; `v5look_aug` erkannte die echte Zielscheibe ohnehin nur in
+  17 % der Bilder.
+- (c) Für `home_h4` muss die Wertung `amount` ausführen (Gangzyklen halten, später gebrochene Zyklen in der Sim).
+
+**Belege.** `results/hexa_home.jsonl` (vier Zeilen 2026-12-05), Encoder wie im Eintrag davor.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
