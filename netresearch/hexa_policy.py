@@ -178,7 +178,7 @@ def train(P, data, updates, lr=3e-3, batch=32, seed=0):
         opt.zero_grad()
         loss.backward()
         opt.step()
-    return float(loss)
+    return float(loss.detach())
 
 
 def agreement(P, data):
@@ -197,6 +197,9 @@ def dagger(a):
     OUT = Path(a.outdir) if a.outdir else OUT
     torch.manual_seed(a.seed)
     OUT.mkdir(parents=True, exist_ok=True)
+    if not Path(a.teacher).exists():           # worker: teacher machines lie on the share (data/hexapush/<name>)
+        from .hexa_percept import share_dir
+        a.teacher = str(share_dir() / Path(a.teacher).name)
     P = Policy(a.hidden)
     data, log = [], []
     with Pool(a.procs, initializer=_init, initargs=(a.encoder, a.spec)) as pool:
