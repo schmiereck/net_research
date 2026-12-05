@@ -22,3 +22,4 @@ data/robot/gazeloop*.npz
 data/robot/gazemulti_*_img.npz
 data/robot/reachseq*.npz
 data/robot/reachrand*.npz
+results/hexa_view/
