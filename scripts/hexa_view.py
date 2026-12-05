@@ -42,7 +42,7 @@ OV_W, OV_H = 640, 480
 
 
 def make_sim(seed, task, can_look, scene_look):
-    R = Randomization(can_bands_p=0.7 if can_look else 0.0, can_light_lid_p=0.5 if can_look else 0.0,
+    R = Randomization(can_bands_p=0.7 if can_look else 0.0, can_light_lid_p=0.0,
                       clutter_p=0.8 if scene_look else 0.0, goal_look_p=0.8 if scene_look else 0.0)
     sim = HexaPushSim(SimConfig(rand=R, max_steps=10_000), seed=seed)
     obs = sim.reset(task)
