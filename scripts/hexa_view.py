@@ -43,7 +43,7 @@ OV_W, OV_H = 640, 480
 
 
 def make_sim(seed, task, can_look, scene_look, real_look=False):
-    R = Randomization(can_bands_p=0.7 if can_look else 0.0, can_light_lid_p=0.0,
+    R = Randomization(can_bands_p=0.7 if can_look else 0.0, can_light_lid_p=0.0, can_rim_p=0.9 if can_look else 0.0,
                       clutter_p=0.8 if scene_look or real_look else 0.0,
                       goal_look_p=0.8 if scene_look or real_look else 0.0, real_look_p=0.9 if real_look else 0.0,
                       camera_look=real_look)
