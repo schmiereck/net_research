@@ -27,6 +27,7 @@ Target pose: arena midpoint (0, 0), facing goal B. Score at the end: position er
 
 Homing players:
     fsm:<file.npz>    a state machine as DATA on h0 from our encoder (ProveNet export, as in hexa_code)
+    pol:<tag>         learned GRU homing policy (results/hexa_policy/<tag>.npz, hexa_policy --task home)
     fsmgt:<file.npz>  the same machine on h0 from the simulation's truth (control)
     oracle            go-to-pose with the TRUE pose (yardstick: what the gait allows); does not avoid cans, the
                       shield blocks it instead; its log carries h0 from the truth
@@ -124,8 +125,11 @@ def evaluate(a):
                         break
                 for _ in range(3):
                     obs, _, _ = sim.step(apply_safety_shield_v1(BACKWARD, obs["safety_bits"]))
-            ctl = None
-            if ":" in player:
+            ctl, pol, prev = None, None, 13
+            if player.startswith("pol:"):        # learned L1 homing policy (netresearch.hexa_policy --task home)
+                from .hexa_policy import load_policy
+                kind, pol = "pol", load_policy(player[4:])
+            elif ":" in player:
                 kind, path = player.split(":", 1)
                 ctl = FSM(path)
             x0, y0, _ = sim.robot_pose()
@@ -138,9 +142,11 @@ def evaluate(a):
                 else:
                     pos, vis = gt_percept(sim) if kind == "fsmgt" else reader.percept(obs)
                     code = code_h0(pos, vis, tg)
-                    p = ctl.step(code | (int(obs["safety_bits"]) << 12))
+                    word = code | (int(obs["safety_bits"]) << 12)
+                    p = pol.step(word, prev) if pol is not None else ctl.step(word)
                 x = apply_safety_shield_v1(p, obs["safety_bits"])
                 blocked += x != p
+                prev = x
                 rx, ry, ryaw = sim.robot_pose()
                 log.append((e, t, code, int(obs["safety_bits"]), p, x, round(rx * 1000), round(ry * 1000),
                             round(math.degrees(ryaw)), code_h0(*gt_percept(sim), tg)))

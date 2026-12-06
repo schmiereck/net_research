@@ -114,12 +114,72 @@ def load_policy(tag):
 _G = {}
 
 
-def _init(encoder, spec):
+def _init(encoder, spec, task="capture", capture=None, home_steps=80):
     torch.set_num_threads(1)
     sys.path.append(str(HEXAPUSH))
     from .hexa_code import Reader
     _G["reader"] = Reader(encoder, 0)
     _G["spec"] = spec
+    _G["task"], _G["capture"], _G["home_steps"] = task, capture, home_steps
+
+
+def _home_episode(job):
+    """One homing episode (as hexa_home eval): odd e -> far start, even e -> capture with --capture, then 3 x BACKWARD;
+    then home_steps decisions on the port word h0 | safety << 12 (teacher h3bc3 holds no amount: 1 cycle each).
+    hit = ends within 10 cm and 15 deg of the target pose; shaped = relative position-error reduction."""
+    from sim.hexapush_sim import HexaPushSim, SimConfig
+    from sim.safety_detector import apply_safety_shield_v1
+    from .hexa_code import FSM
+    from .hexa_home import BACKWARD, STOP, TOL_CM, TOL_DEG, code_h0, target_yaw, wrap
+    scene_seed, e, w, beta, teacher, steps, rs, *rest = job
+    temp = rest[0] if rest else 0.0
+    rng = np.random.default_rng(rs)
+    sim = HexaPushSim(SimConfig(max_steps=10_000, spec=_G["spec"]), seed=scene_seed * 100_000 + e)
+    task = e % 8
+    obs = sim.reset(task)
+    tg = task % 2
+    rd = _G["reader"]
+    if e % 2:
+        r2 = np.random.default_rng(scene_seed * 1000 + e)
+        cans = sim.cans_xyz()[:, :2]
+        while True:
+            px, py = r2.choice([-1, 1]) * r2.uniform(0.40, 0.62), r2.uniform(-0.28, 0.28)
+            if np.min(np.hypot(cans[:, 0] - px, cans[:, 1] - py)) >= 0.18:
+                break
+        sim.set_robot_pose(px, py, r2.uniform(-math.pi, math.pi))
+        obs, _, _ = sim.step(STOP)
+    else:
+        cap = FSM(_G["capture"])
+        for t in range(steps):
+            word = rd(obs) | (int(obs["safety_bits"]) << 12)
+            obs, done, _ = sim.step(apply_safety_shield_v1(cap.step(word), obs["safety_bits"]))
+            if done:
+                break
+        for _ in range(3):
+            obs, _, _ = sim.step(apply_safety_shield_v1(BACKWARD, obs["safety_bits"]))
+    T = FSM(teacher)
+    S = None if w is None else NumpyPolicy(w, greedy=temp <= 0, rng=rng, temp=max(temp, 1e-3))
+    x0, y0, _ = sim.robot_pose()
+    d0 = max(math.hypot(x0, y0), 1e-3)
+    prev, rows = 13, []
+    for t in range(_G["home_steps"]):
+        pos, vis = rd.percept(obs)
+        word = code_h0(pos, vis, tg) | (int(obs["safety_bits"]) << 12)
+        ta = T.step(word)
+        sa = S.step(word, prev) if S is not None else ta
+        p = ta if (S is None or rng.random() < beta) else sa
+        x = apply_safety_shield_v1(p, obs["safety_bits"])
+        rows.append((word, prev, ta, sa, x))
+        prev = x
+        obs, _, _ = sim.step(x)
+    rx, ry, ryaw = sim.robot_pose()
+    perr = 100 * math.hypot(rx, ry)
+    yerr = abs(math.degrees(wrap(target_yaw(sim.gt()["gt_goals_xy"], tg) - ryaw)))
+    sim.close()
+    hit = perr <= TOL_CM and yerr <= TOL_DEG
+    if rest:
+        return np.array(rows, np.int64), hit, (d0 - math.hypot(rx, ry)) / d0
+    return np.array(rows, np.int64), hit
 
 
 def _episode(job):
@@ -127,6 +187,8 @@ def _episode(job):
     from sim.hexapush_sim import HexaPushSim, SimConfig
     from sim.safety_detector import apply_safety_shield_v1
     from .hexa_code import FSM
+    if _G.get("task") == "home":
+        return _home_episode(job)
     scene_seed, e, w, beta, teacher, steps, rs, *rest = job
     temp = rest[0] if rest else 0.0                  # > 0: the student samples (REINFORCE rollouts)
     rng = np.random.default_rng(rs)
@@ -198,7 +260,7 @@ def reinforce(a):
     opt = torch.optim.Adam(P.parameters(), lr=a.lr)
     lossf = nn.CrossEntropyLoss(reduction="none")
     log, best = [], (-1.0, None)
-    with Pool(a.procs, initializer=_init, initargs=(a.encoder, a.spec)) as pool:
+    with Pool(a.procs, initializer=_init, initargs=(a.encoder, a.spec, a.task, a.capture, a.home_steps)) as pool:
         def check(k):
             jobs = [(190, e, to_numpy(P), 0.0, str(a.teacher), a.steps, 5 + e) for e in range(a.check_episodes)]
             return float(np.mean([h for _, h in pool.map(_episode, jobs, chunksize=4)]))
@@ -285,9 +347,12 @@ def dagger(a):
     if not Path(a.teacher).exists():           # worker: teacher machines lie on the share (data/hexapush/<name>)
         from .hexa_percept import share_dir
         a.teacher = str(share_dir() / Path(a.teacher).name)
+    if not Path(a.capture).exists():
+        from .hexa_percept import share_dir
+        a.capture = str(share_dir() / Path(a.capture).name)
     P = Policy(a.hidden)
     data, log = [], []
-    with Pool(a.procs, initializer=_init, initargs=(a.encoder, a.spec)) as pool:
+    with Pool(a.procs, initializer=_init, initargs=(a.encoder, a.spec, a.task, a.capture, a.home_steps)) as pool:
         for k in range(a.rounds):
             t0 = time.time()
             beta = 1.0 if k == 0 else max(0.0, 0.5 ** k)
@@ -310,7 +375,7 @@ def dagger(a):
                                                   "input": "16 port bits + one-hot prev executed action (13 = start)",
                                                   "masked_actions": [7, 8]})))
     with (OUT / "hexa_policy.jsonl" if a.outdir else ROOT / "results" / "hexa_policy.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"kind": "dagger", "tag": a.tag, "teacher": Path(a.teacher).name, "encoder": a.encoder,
+        f.write(json.dumps({"kind": "dagger", "task": a.task, "tag": a.tag, "teacher": Path(a.teacher).name, "encoder": a.encoder,
                             "hidden": a.hidden, "rounds": log, "student_only_hit_train": round(hit, 3)}) + "\n")
 
 
@@ -372,6 +437,10 @@ def main():
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--check-episodes", type=int, default=200)
+    ap.add_argument("--task", default="capture", choices=["capture", "home"],
+                    help="home: homing policy on h0 words (teacher e.g. hexapush_home_h3bc3.npz)")
+    ap.add_argument("--capture", default=str(V8), help="home: capture machine before the home phase")
+    ap.add_argument("--home-steps", type=int, default=80)
     ap.add_argument("--outdir", default=None, help="where the policy npz goes (worker: the job's result folder)")
     a = ap.parse_args()
     {"dagger": dagger, "traces": traces, "reinforce": reinforce}[a.cmd](a)
