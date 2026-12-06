@@ -9238,18 +9238,45 @@ Läufen, die das Modell nicht gesehen hat, ohne die Sim-Leistung zu kosten?
 Worker-Jobs `20261206-135715-hexa_percept_v7hn_a`, `20261206-135716-hexa_percept_v7hn_b`,
 `scripts/hexa_real_goals.py`, `netresearch/hexa_percept.py` (`--real`), Labels HexaPush `data/labels/` (lokal).
 
+## 2026-12-06 — HexaPush Live-Kandidat `v8live` (Sim mit Metallring + alle 40 echten Läufe): Sim und Lauf 6 wie erwartet; Vorhersage 4 von 4
+
+**Frage.** Ist ein Encoder aus Ring-Sim-Daten und allen beschrifteten echten Bildern in Sim und am unbeschrifteten
+Lauf 6 mindestens so gut wie die Vorgänger, so dass er live getestet werden kann?
+
+**Gemacht.** Worker-Job `20261206-153256-hexa_percept_v8live` (44 min): `s1_rim_expert_v5,s1_rim_babble_v5`
+(je 10 000 Limit), `real_goal_frames_v2.npz` alle 40 Läufe (3189 Bilder: A 416, B 986), 40 000 Updates.
+Prüfung wie vorhergesagt.
+
+**Ergebnis.**
+- Sim-Test (Ring-Daten): vis_acc 0,968, Dosen Median 14,4 cm, Tore 15,4 cm, Tor-Recall 0,875.
+- Fangen Sim Seed 7 (`fsm_v8_scan30`): 72,5 % (`v7hn_a` 71,3, `v6real_aug` 71,3, `v5scene_aug` 75,0).
+- Lauf 6, Dose im Schieber: 0,79 (`v6real_aug` 0,82, `v5scene_aug` 0,71); Sim nah 4,6 cm.
+- Trainingsläufe selbst: A / B Recall 1,00, A / B falsch 0,00 (auswendig gelernt; sagt nichts über neue Läufe).
+
+**Vergleich mit der Vorhersage.**
+> - **HexaPush Live-Kandidat `v8live` (Vorhersage, 2026-12-06, vor dem Lauf):**
+>   - Gemacht wird: Sim-Daten mit Metallring am Deckel (`s1_rim_expert_v5`, `s1_rim_babble_v5`, HexaPush 8648c49,
+>     sonst wie `s1_real_*`), dazu alle 40 beschrifteten echten Läufe (`real_goal_frames_v2.npz`, 3189 Bilder,
+>     inkl. Scans), 40 000 Updates, 16 echte Bilder je Update. Kein echter Test mehr übrig (alles im Training); geprüft
+>     werden Sim und der unbeschriftete Lauf 6 (Dose im Schieber), danach live.
+>   - Gesehen vorher: alle `v7hn`-Ergebnisse; Nahaufnahmen der Ring-Dosen.
+>   - Erwartet:
+>     - (1) Sim-Test vis_acc ≥ 0,96.
+>     - (2) Fangen Sim Seed 7 (`fsm_v8_scan30`) ≥ 68 %.
+>     - (3) Lauf 6, Dose im Schieber: vis > 0,5 ≥ 0,7 (v6real 0,82, v5scene 0,71).
+>     - (4) Auf den Trainingsläufen selbst (nur Plausibilität): B falsch ≤ 0,05.
+
+- (1) getroffen (0,968). (2) getroffen (72,5 %). (3) getroffen (0,79). (4) getroffen (0,00). **4 von 4.**
+
+**Schluss.**
+- (a) Ring-Daten und alle echten Bilder kosten in der Sim nichts. `v8live` ist der Live-Kandidat.
+- (b) Wie gut er auf neuen Läufen ist, sagt nur `v7hn` (B falsch 0,03 / Scans 0,07–0,10); `v8live` hat mehr
+  echte Bilder, also eher besser, aber ungeprüft. Der nächste Live-Lauf ist sein Test und sollte beschriftet werden.
+
+**Belege.** `results/hexa_percept.jsonl` (`v8live`), `results/hexa_code.jsonl` (2026-12-06, `v8live`), Encoder
+`data/hexapush/hexa_percept_v8live_s0.pt` (Share).
+
 ## Laufend / offen
 
-- **HexaPush Live-Kandidat `v8live` (Vorhersage, 2026-12-06, vor dem Lauf):**
-  - Gemacht wird: Sim-Daten mit Metallring am Deckel (`s1_rim_expert_v5`, `s1_rim_babble_v5`, HexaPush 8648c49,
-    sonst wie `s1_real_*`), dazu alle 40 beschrifteten echten Läufe (`real_goal_frames_v2.npz`, 3189 Bilder,
-    inkl. Scans), 40 000 Updates, 16 echte Bilder je Update. Kein echter Test mehr übrig (alles im Training); geprüft
-    werden Sim und der unbeschriftete Lauf 6 (Dose im Schieber), danach live.
-  - Gesehen vorher: alle `v7hn`-Ergebnisse; Nahaufnahmen der Ring-Dosen.
-  - Erwartet:
-    - (1) Sim-Test vis_acc ≥ 0,96.
-    - (2) Fangen Sim Seed 7 (`fsm_v8_scan30`) ≥ 68 %.
-    - (3) Lauf 6, Dose im Schieber: vis > 0,5 ≥ 0,7 (v6real 0,82, v5scene 0,71).
-    - (4) Auf den Trainingsläufen selbst (nur Plausibilität): B falsch ≤ 0,05.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
