@@ -9047,29 +9047,99 @@ wenn beide dasselbe Budget an Gangzyklen haben?
 **Belege.** `results/hexa_home.jsonl` (vier Zeilen 2026-12-05, `"budget": "gait_cycles"`),
 `netresearch/hexa_home.py`, `netresearch/hexa_code.py` (`FSM.amount`), HexaPush 4de54d8.
 
+## 2026-12-06 — HexaPush Encoder mit echtem Aussehen (`v6real_aug`): B-Fehlalarme auf echten Bildern unverändert (0,45 → 0,48), A-Erkennung fällt (0,95 → 0,79), Dose im Schieber besser (0,71 → 0,82); Vorhersage 2 von 6
+
+**Frage.** Senkt eine Sim mit echterem Aussehen (verwackelte, verrauschte Kamera, unruhige und wechselnde
+Hintergründe, nahe Möbel, fremde Dosen, Tor ohne pinken Rand) die Fehlalarme für Tor B auf den echten Bildern?
+
+**Gemacht.**
+- HexaPush 8f65329, `generate --real-look` auf dem Worker (`hexa_remote`): `s1_real_babble_v5` (10 000 Episoden,
+  `babble_head`) und `s1_real_expert_v5` (6000, Experte). Encoder `v6real_aug`, nur diese Daten, 40 000 Updates
+  (Worker, 40 min).
+- Prüfung wie vorhergesagt: `scripts/hexa_real_goals.py v5scene_aug v6real_aug` (alle beschrifteten Läufe, 1069
+  Bilder), `scripts/hexa_near_check.py` (Lauf 6), Fangen in der Sim mit `fsm_v8_scan30`, Seed 7.
+
+**Ergebnis.**
+
+| | `v5scene_aug` | `v6real_aug` |
+|---|---|---|
+| A Recall / A falsch | 0,95 / 0,03 | 0,79 / 0,01 |
+| B Recall / B falsch | 0,96 / 0,45 | 0,97 / 0,48 |
+| Lauf 27 B falsch (120 Bilder ohne Tafel) | 0,93 | 0,93 |
+| Lauf 15 B falsch | 0,48 | 0,73 |
+| Lauf 6, Dose im Schieber vis > 0,5 | 0,71 | 0,82 |
+| Sim nah 0–0,3 m, Median | 4,3 cm | 4,0 cm |
+| Fangen Sim Seed 7 (`fsm_v8_scan30`) | 75,0 % | 71,3 % |
+
+Sim-Test von `v6real_aug` (letzte Episoden, eigenes Aussehen): Dosen Median 13,1 cm (Training 5,6 cm), Tore
+14,5 cm (7,4 cm), vis 0,974. Der Abstand Test / Training ist viel größer als bei früheren Encodern.
+
+**Vergleich mit der Vorhersage.**
+> - (1) B falsch über alle Läufe ≤ 0,25.
+> - (2) B Recall ≥ 0,90.
+> - (3) A Recall ≥ 0,90 und A falsch ≤ 0,05.
+> - (4) Lauf 27 (Leiter, Stativ, Kommode, 120 Bilder ohne Tafel): B falsch ≤ 0,5.
+> - (5) Lauf 6, Dose im Schieber: vis > 0,5 ≥ 0,6.
+> - (6) Fangen in der Sim (Standard-Aussehen, `fsm_v8_scan30`, Seed 7): höchstens 3 Punkte unter `v5scene_aug`.
+
+- (1) daneben (0,48). (2) getroffen (0,97). (3) daneben (A Recall 0,79). (4) daneben (0,93).
+  (5) getroffen (0,82). (6) daneben (3,7 Punkte, 3 Episoden von 80). **2 von 6.**
+
+**Schluss.**
+- (a) Das echtere Aussehen allein löst die B-Fehlalarme nicht. Leiter, Stativ und Kommode in Lauf 27 bleiben
+  fast immer „Tor B“. Die Sim-Möbel treffen offenbar nicht das, was der Encoder an den echten Möbeln als Zielscheibe
+  liest.
+- (b) Die Kamera-Störungen helfen nah an der Dose (Lauf 6), kosten aber die Tafel A und etwas Fangen in der Sim.
+- (c) Der große Abstand Sim-Test / Training spricht für zu wenig Vielfalt je Bild oder zu kurzes Training bei der
+  schwereren Aufgabe; 40 000 Updates sind für 16 000 Episoden knapp.
+- (d) Nächster Schritt: echte Fehlalarm-Bilder als harte Negative (P2, nach Lauf getrennt) statt weiter nur an der
+  Sim zu drehen. `v5scene_aug` bleibt der Live-Encoder.
+
+**Belege.** `results/hexa_percept.jsonl` (Zeile `v6real_aug`), `results/hexa_code.jsonl` (2026-12-06, Seed 7),
+`scripts/hexa_real_goals.py`, `scripts/hexa_near_check.py`, Worker-Jobs `20261205-230241-gen_real_babble`,
+`20261205-230242-gen_real_expert`, `20261205-234717-hexa_percept_v6real`, HexaPush 8f65329.
+
+## 2026-12-06 — HexaPush L1: gelernte Fang-Policy (GRU auf dem Port-Wort) = v8 nach DAgger, REINFORCE bringt nichts; ProveNet destilliert sie fast verlustfrei in einen bewiesenen Automaten; ohne Vorhersage
+
+**Frage.** Kann ein kleines Netz die Entscheidung selbst lernen (nicht nur die Wahrnehmung), auf genau dem Port-Wort,
+das ProveNets Automaten lesen, so dass ProveNet es wieder in einen beweisbaren Automaten übersetzen kann (L2)?
+
+**Gemacht.**
+- `netresearch/hexa_policy.py`: Eingabe 16 Port-Bits + vorige ausgeführte Aktion (one-hot), Linear 64, GRU 64,
+  13 Aktionen (Seitwärts gesperrt). `dagger` vom Lehrer `fsm_v8_scan30` (5 Runden × 400 Sim-Episoden, Szenen
+  100–104, nie die Benchmark-Seeds), `reinforce` (12 × 400 gesampelte Episoden, Temperatur 1,5, Belohnung = Fang +
+  0,3 × Annäherung, Kreuzentropie zum Lehrer × 0,05 als Anker, bestes Zwischenergebnis auf Szenen 190 behalten).
+  Beides auf dem Worker.
+- Spuren (Seeds 3 / 5, 2 × 160 Episoden) an ProveNet; er destilliert (`distill-gru`: k-means auf h → 64 Zustände,
+  Bit-Bäume für Aktion und Folgezustand, Schild, Sicherheitssätze).
+- Keine Vorhersage: Aufbau- und Machbarkeitslauf im Nachtplan mit ProveNet.
+
+**Ergebnis.** Benchmark `hexa_code eval`, `v5scene_aug`, 80 Episoden, 60 Schritte, Seed 7 / 11:
+
+| Steuerung | Seed 7 | Seed 11 |
+|---|---|---|
+| `fsm_v8_scan30` (Lehrer) | 75,0 % | 71,3 % |
+| `pol_v8_d0` (DAgger, 100 % Übereinstimmung) | 75,0 % | 71,3 % |
+| `pol_v8_rl1` (REINFORCE; Prüfszenen 0,68 → 0,71) | 73,8 % | 71,3 % |
+| ProveNet: `pol_v8_d0` destilliert, k-means einfach | 67,5 % | 66,2 % |
+| ProveNet: destilliert, Ziele vom GRU an den Zentren | 72,5 % | 71,3 % |
+
+Alle destillierten Varianten: 7 / 7 Sicherheitssätze bewiesen. ProveNet hat dasselbe auch für die Rückkehr
+`home_h3bc3` gezeigt (Spuren aus `hexa_home`, destilliert 61,3 / 65,0 % gegen 61,3 / 68,8 %).
+
+**Schluss.**
+- (a) Die Kette „gelerntes Netz → bewiesener Automat“ läuft: Verlust 0–2 von 80 Episoden, im Rauschen.
+- (b) DAgger kopiert v8 exakt; das Netz kann also mindestens so viel wie der Automat.
+- (c) REINFORCE mit dieser Belohnung und diesem Anker verbessert nicht. Rollouts schwanken 0,67–0,72 ohne Trend; mehr
+  Iterationen oder ein Wertnetz wären nötig, wenn man über den Lehrer hinaus will.
+- (d) Nächster Schritt: gelernte Rückkehr-Policy `pol_home_d0` (DAgger von `home_h3bc3`, Worker-Job
+  `20261206-070851-pol_home_d0`).
+
+**Belege.** `results/hexa_code.jsonl` (2026-12-05 / 06, `pol:`-Spieler), Worker-Jobs `20261205-230240-pol_v8_d0`,
+`20261205-232657-pol_v8_rl1` (`hexa_policy.jsonl` im Job-Ordner), `netresearch/hexa_policy.py`, ProveNet HexaPush
+d5dc10c (ACC 2026-12-06).
+
 ## Laufend / offen
 
-- **HexaPush Encoder mit echtem Aussehen `v6real_aug` (Vorhersage, 2026-12-05, vor dem Lauf):**
-  - Anlass: Nutzer 2026-12-05: echte Bilder sind verwackelt und verrauscht, der Hintergrund ist unruhiger und soll
-    wechseln, die Zielscheibe hat keinen pinken Rand. ProveNet: B-Fehlalarme vor allem an Leiter, Stativ, Kommode
-    und Beistelltisch; fremde Dosen (cyan, Blech, beige) auf dem Tisch.
-  - Sim (HexaPush 8f65329, `generate --real-look`): wie `--scene-look`, dazu je Szene mit p 0,9 gemusterte
-    Raumwände, nahe Möbel (Leiter, Stativ, Kommode, Regal mit Kisten, Rollen, Fenster, dunkle Lücke), 0–3 fremde
-    Dosen; je Bild Kamera-Aussehen (Bewegungsunschärfe nach Fortbewegung, Doppelbild, Defokus, Belichtung, Gamma,
-    Farbstich, Kontrast, Vignette, Rauschen, JPEG). Tor-Rahmen nur noch schwarz / grau. Keine hellen Deckel.
-  - Daten auf dem Worker (`hexa_remote`): `s1_real_babble_v5` (`babble_head`, 10 000 × ≤ 40, Seed 11),
-    `s1_real_expert_v5` (Experte, 6000 × ≤ 80, Seed 12). Encoder `v6real_aug`, nur diese Daten, 40 000 Updates.
-  - Prüfung: `scripts/hexa_real_goals.py` auf allen beschrifteten Läufen (15, 16, 17, 18, 25, 27, 29, 30; 1069
-    Bilder), Lauf 6 (Dose im Schieber), Sim-Test (letzte 10 %), Fangen in der Sim mit `fsm_v8_scan30` (Seed 7).
-  - Gesehen vor der Vorhersage: `v5scene_aug` auf allen Läufen: A Recall 0,95, A falsch 0,03, B Recall 0,96,
-    B falsch 0,45 (Lauf 27: 0,93); `v5look_aug` ebenso; sechs echte Bilder aus Lauf 25; zwei Vorschaubilder der
-    neuen Szenen; ProveNets Auswertung der Live-Codes (B falsch 0,52).
-  - Erwartet:
-    - (1) B falsch über alle Läufe ≤ 0,25.
-    - (2) B Recall ≥ 0,90.
-    - (3) A Recall ≥ 0,90 und A falsch ≤ 0,05.
-    - (4) Lauf 27 (Leiter, Stativ, Kommode, 120 Bilder ohne Tafel): B falsch ≤ 0,5.
-    - (5) Lauf 6, Dose im Schieber: vis > 0,5 ≥ 0,6.
-    - (6) Fangen in der Sim (Standard-Aussehen, `fsm_v8_scan30`, Seed 7): höchstens 3 Punkte unter `v5scene_aug`.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
