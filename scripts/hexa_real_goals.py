@@ -22,7 +22,10 @@ from netresearch.hexa_code import Reader  # noqa: E402
 from netresearch.hexa_world import HEXAPUSH  # noqa: E402
 
 EP = HEXAPUSH / "data" / "episodes" / "live_fsm"
-LABELS = [HEXAPUSH / "data" / "labels" / n for n in ("live_labels_r17_r30.json", "live_labels_r31_r33.json")]
+LABELS = [(HEXAPUSH / "data" / "labels" / n, HEXAPUSH / "data" / "episodes" / d) for n, d in (
+    ("live_labels_r17_r30.json", "live_fsm"), ("live_labels_r31_r33.json", "live_fsm"),
+    ("live_labels_scan_2026-12-06.json", "live_scan"))]
+SCAN = "live_labels_scan"          # run ids of the scan file are names (p1, can_red_pusher_centre, walk1, ...)
 OLD = {"16": ("live_fsm_live_task0_1796456120",), "15": ("live_fsm_live_task0_1796455467",)}
 
 
@@ -32,28 +35,28 @@ def old_labels():
             "15": [(42, 74, False, False), (75, 83, False, True), (84, 89, False, False), (90, 182, False, False)]}
     out = {}
     for run, s in segs.items():
-        out[run] = (OLD[run][0], [(f, a, b) for lo, hi, a, b in s for f in range(lo, hi + 1)])
+        out[run] = (EP / OLD[run][0], [(f, a, b) for lo, hi, a, b in s for f in range(lo, hi + 1)])
     return out
 
 
 def json_labels():
     out = {}
     runs = {}
-    for f in LABELS:
+    for f, ep in LABELS:
         if f.exists():
-            runs.update(json.loads(f.read_text(encoding="utf-8"))["runs"])
+            runs.update({k: dict(v, _dir=ep) for k, v in json.loads(f.read_text(encoding="utf-8"))["runs"].items()})
     for run, r in runs.items():
         fr = []
         for rg in r["ranges"]:
             lo, hi = rg["f"]
             for f in range(lo, hi + 1):
                 fr.append((f, "A" in rg, "B" in rg))
-        out[run] = (r["episode"], fr)
+        out[run] = (r["_dir"] / r["episode"], fr)
     return out
 
 
 def score(reader, episode, frames):
-    r = np.load(EP / f"{episode}.npz")
+    r = np.load(f"{episode}.npz")
     n = len(r["fovea_rgb"])
     res = []
     for f, a, b in frames:
@@ -70,7 +73,7 @@ def export(L, runs, path):
     out = {k: [] for k in ("fov", "per", "head", "A", "B", "run", "frame")}
     for run in runs:
         episode, frames = L[run]
-        r = np.load(EP / f"{episode}.npz")
+        r = np.load(f"{episode}.npz")
         n = len(r["fovea_rgb"])
         for f, a, b in frames:
             if f >= n:
@@ -80,12 +83,16 @@ def export(L, runs, path):
             out["head"].append([float(r["head_pan_deg"][f]), float(r["head_tilt_deg"][f])])
             out["A"].append(a)
             out["B"].append(b)
-            out["run"].append(int(run))
+            out["run"].append(str(run))
             out["frame"].append(f)
     D = {k: np.array(v) for k, v in out.items()}
     D["head"] = D["head"].astype(np.float32)
     np.savez_compressed(path, **D)
     print("exported", len(D["run"]), "frames of runs", sorted(set(D["run"].tolist())), "->", path)
+
+
+def runkey(r):
+    return (0, int(r), "") if r.isdigit() else (1, 0, r)
 
 
 def fmt(x):
@@ -99,13 +106,17 @@ def fmt(x):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("encoders", nargs="+")
-    ap.add_argument("--runs", nargs="*", default=None, help="only these runs (default: all labelled)")
+    ap.add_argument("--runs", nargs="*", default=None, help="only these runs (default: all labelled; 'scan' = all scan runs, 'fsm' = all live_fsm runs)")
     ap.add_argument("--json", default=None, help="append one row per encoder to this jsonl")
     ap.add_argument("--export", default=None, help="write all labelled frames (fov, per, head, A, B, run) to this npz "
                     "for hexa_percept --real (encoders are then ignored)")
     a = ap.parse_args()
     L = {**old_labels(), **json_labels()}
-    runs = a.runs or sorted(L, key=int)
+    runs = a.runs or sorted(L, key=runkey)
+    if a.runs == ["scan"]:
+        runs = sorted((r for r in L if not r.isdigit()), key=runkey)
+    elif a.runs == ["fsm"]:
+        runs = sorted((r for r in L if r.isdigit()), key=runkey)
     if a.export:
         export(L, runs, a.export)
         return
@@ -116,7 +127,7 @@ def main():
         for run in runs:
             x = score(rd, *L[run])
             allx.append(x)
-            print(f"  run {run:>2s} n={len(x):3d}  {fmt(x)}")
+            print(f"  run {run:>30s} n={len(x):3d}  {fmt(x)}")
             row["runs"][run] = x.sum(0).tolist() + [len(x)]
         x = np.concatenate(allx)
         print(f"  total  n={len(x):3d}  {fmt(x)}")

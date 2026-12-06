@@ -9187,5 +9187,12 @@ lokal, nicht im Repo; ganze Episode, A / B / keins, dazu sichtbare Dose und Dose
     - (4) A Recall ≥ 0,80 und A falsch ≤ 0,05.
     - (5) Sim-Test (letzte 10 % der Episoden) vis_acc höchstens 0,01 unter `v6real_aug` (0,974), beide Modelle.
     - (6) Sim-Fangen Seed 7 (`v7hn_a`, `fsm_v8_scan30`) ≥ 68 %.
+  - Nachtrag 2026-12-06, vor den Ergebnissen von `v7hn_a` / `v7hn_b`: neuer, von keinem Modell gesehener Test =
+    ProveNets Scan-Aufnahmen (29 Läufe, 1667 Bilder: Rundum-Scans p1–p7, Dosen von Hand, Gehen, Kombinationen;
+    `live_labels_scan_2026-12-06.json`). Gesehen vorher: `v5scene_aug` / `v6real_aug` auf den Scans: B falsch 0,26 / 0,23,
+    B Recall 0,85 / 0,86, A Recall 0,72 / 0,73, A falsch 0,05 / 0,04, p5 (Leiter-Ecke) B falsch 0,31 / 0,34.
+    - (7) Scans, beide Modelle: B falsch ≤ 0,18.
+    - (8) Scans, beide Modelle: B Recall ≥ 0,80 und A Recall ≥ 0,65.
+    - (9) p5, `v7hn_b` (hat Lauf 27 im Training): B falsch ≤ 0,25.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

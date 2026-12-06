@@ -140,7 +140,7 @@ def load_real(name, runs):
     """Labelled live frames (scripts/hexa_real_goals.py --export) of the given runs: goal visibility only."""
     p = Path(name) if Path(name).exists() else share_dir() / name
     d = np.load(p)
-    m = np.isin(d["run"], runs)
+    m = np.isin(d["run"].astype(str), [str(r) for r in runs])
     return {"fov": d["fov"][m], "per": d["per"][m], "head": d["head"][m],
             "V": np.stack([d["A"][m], d["B"][m]], -1).astype(np.float32)}
 
@@ -219,7 +219,7 @@ def run(a):
     print("frames", len(eps), "train", len(tr), "test", len(te), flush=True)
     R = None
     if a.real:
-        R = load_real(a.real, [int(x) for x in a.real_runs.split(",")])
+        R = load_real(a.real, a.real_runs.split(","))
         print("real frames", len(R["V"]), "A", int(R["V"][:, 0].sum()), "B", int(R["V"][:, 1].sum()), flush=True)
     E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
