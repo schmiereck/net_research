@@ -9168,5 +9168,24 @@ lokal, nicht im Repo; ganze Episode, A / B / keins, dazu sichtbare Dose und Dose
 
 ## Laufend / offen
 
+- **HexaPush Encoder mit echten harten Negativen `v7hn` (Vorhersage, 2026-12-06, vor dem Lauf):**
+  - Anlass: `v6real_aug` (Sim mit Echt-Look) senkt die B-Fehlalarme auf echten Bildern nicht. ProveNet hat die Läufe
+    31–33 beschriftet; damit sind 11 Läufe mit 1522 Bildern beschriftet (A / B / keins).
+  - Gemacht wird: `scripts/hexa_real_goals.py --export` → `real_goal_frames_v1.npz` (Share). `hexa_percept run
+    --real ... --real-runs ...`: dieselben Sim-Daten wie `v6real_aug` (`s1_real_expert_v5,s1_real_babble_v5`,
+    40 000 Updates, Seed 0), dazu je Update 16 echte Bilder mit Verlust nur auf der Sichtbarkeit von Tor A / B
+    (Gewicht 1). Zwei Hälften nach Lauf: `v7hn_a` lernt auf 16, 17, 25, 29, 31, 33 und wird auf 15, 18, 27, 30, 32
+    bewertet; `v7hn_b` umgekehrt. Jeder Lauf zählt nur beim Modell, das ihn nicht gesehen hat.
+  - Vergleich: `v6real_aug` auf denselben Bildern, alle 11 Läufe: B falsch ≈ 0,39 (853 Bilder ohne B), B Recall ≈ 0,98,
+    A Recall ≈ 0,85, A falsch ≈ 0,015, Lauf 27 B falsch 0,93. Sim-Fangen Seed 7 mit `fsm_v8_scan30`: 71,3 %.
+  - Gesehen vor der Vorhersage: alle Zahlen oben; ProveNets Liste der Verwechsler; ein Kurztest (30 Updates) lief
+    ohne Fehler.
+  - Erwartet:
+    - (1) B falsch über alle 11 Läufe (je Lauf das Modell, das ihn nicht kennt) ≤ 0,25.
+    - (2) B Recall ≥ 0,90.
+    - (3) Lauf 27 (Leiter, Stativ, Kommode) B falsch ≤ 0,6.
+    - (4) A Recall ≥ 0,80 und A falsch ≤ 0,05.
+    - (5) Sim-Test (letzte 10 % der Episoden) vis_acc höchstens 0,01 unter `v6real_aug` (0,974), beide Modelle.
+    - (6) Sim-Fangen Seed 7 (`v7hn_a`, `fsm_v8_scan30`) ≥ 68 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

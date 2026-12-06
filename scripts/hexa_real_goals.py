@@ -66,6 +66,28 @@ def score(reader, episode, frames):
     return np.array(res, bool).reshape(-1, 4)
 
 
+def export(L, runs, path):
+    out = {k: [] for k in ("fov", "per", "head", "A", "B", "run", "frame")}
+    for run in runs:
+        episode, frames = L[run]
+        r = np.load(EP / f"{episode}.npz")
+        n = len(r["fovea_rgb"])
+        for f, a, b in frames:
+            if f >= n:
+                continue
+            out["fov"].append(r["fovea_rgb"][f])
+            out["per"].append(r["periph_rgb"][f])
+            out["head"].append([float(r["head_pan_deg"][f]), float(r["head_tilt_deg"][f])])
+            out["A"].append(a)
+            out["B"].append(b)
+            out["run"].append(int(run))
+            out["frame"].append(f)
+    D = {k: np.array(v) for k, v in out.items()}
+    D["head"] = D["head"].astype(np.float32)
+    np.savez_compressed(path, **D)
+    print("exported", len(D["run"]), "frames of runs", sorted(set(D["run"].tolist())), "->", path)
+
+
 def fmt(x):
     a, b, pa, pb = x.T
 
@@ -79,9 +101,14 @@ def main():
     ap.add_argument("encoders", nargs="+")
     ap.add_argument("--runs", nargs="*", default=None, help="only these runs (default: all labelled)")
     ap.add_argument("--json", default=None, help="append one row per encoder to this jsonl")
+    ap.add_argument("--export", default=None, help="write all labelled frames (fov, per, head, A, B, run) to this npz "
+                    "for hexa_percept --real (encoders are then ignored)")
     a = ap.parse_args()
     L = {**old_labels(), **json_labels()}
     runs = a.runs or sorted(L, key=int)
+    if a.export:
+        export(L, runs, a.export)
+        return
     for tag in a.encoders:
         rd = Reader(tag)
         print("==", tag)
