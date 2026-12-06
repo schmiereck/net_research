@@ -141,11 +141,14 @@ def load_real(name, runs):
     p = Path(name) if Path(name).exists() else share_dir() / name
     d = np.load(p)
     m = np.isin(d["run"].astype(str), [str(r) for r in runs])
-    return {"fov": d["fov"][m], "per": d["per"][m], "head": d["head"][m],
-            "V": np.stack([d["A"][m], d["B"][m]], -1).astype(np.float32)}
+    R = {"fov": d["fov"][m], "per": d["per"][m], "head": d["head"][m],
+         "V": np.stack([d["A"][m], d["B"][m]], -1).astype(np.float32)}
+    if "can_idx" in d.files:          # target-can visibility (labels with can_visible; -1 = not labelled)
+        R["ci"], R["cv"] = d["can_idx"][m].astype(np.int64), d["can_vis"][m].astype(np.float32)
+    return R
 
 
-def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0):
+def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal."""
     torch.manual_seed(seed)
@@ -169,6 +172,12 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
                 rf, rp = augment(rf, rp, g)
             _, _, rv = E(rf, rp, torch.from_numpy(R["head"][j]))
             loss = loss + real_w * nn.functional.binary_cross_entropy_with_logits(rv[:, 4:6], torch.from_numpy(R["V"][j]))
+            if real_can and "ci" in R:
+                ci = torch.from_numpy(R["ci"][j])
+                km = ci >= 0
+                if km.any():
+                    lc = rv[km].gather(1, ci[km, None])[:, 0]
+                    loss = loss + real_w * nn.functional.binary_cross_entropy_with_logits(lc, torch.from_numpy(R["cv"][j])[km])
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -221,10 +230,10 @@ def run(a):
     if a.real:
         R = load_real(a.real, a.real_runs.split(","))
         print("real frames", len(R["V"]), "A", int(R["V"][:, 0].sum()), "B", int(R["V"][:, 1].sum()), flush=True)
-    E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w)
+    E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
-           "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w,
+           "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
            "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     torch.save({"state_dict": E.state_dict(), "check": row["check"], "data": a.data}, p)
@@ -275,6 +284,7 @@ def main():
     ap.add_argument("--real-runs", default="", help="comma list: which runs of --real to train on (rest = test)")
     ap.add_argument("--real-n", type=int, default=16, help="real frames per update (next to 128 sim frames)")
     ap.add_argument("--real-w", type=float, default=1.0)
+    ap.add_argument("--real-can", action="store_true", help="also train the target-can visibility on labelled frames")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
     a = ap.parse_args()
     {"run": run, "real": real}[a.cmd](a)

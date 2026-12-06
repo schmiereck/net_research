@@ -11,6 +11,7 @@ where it is not).
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from netresearch.hexa_world import HEXAPUSH  # noqa: E402
 EP = HEXAPUSH / "data" / "episodes" / "live_fsm"
 LABELS = [(HEXAPUSH / "data" / "labels" / n, HEXAPUSH / "data" / "episodes" / d) for n, d in (
     ("live_labels_r17_r30.json", "live_fsm"), ("live_labels_r31_r33.json", "live_fsm"),
+    ("live_labels_r34.json", "live_fsm"), ("live_labels_r35_r36.json", "live_fsm"),
     ("live_labels_scan_2026-12-06.json", "live_scan"))]
 SCAN = "live_labels_scan"          # run ids of the scan file are names (p1, can_red_pusher_centre, walk1, ...)
 OLD = {"16": ("live_fsm_live_task0_1796456120",), "15": ("live_fsm_live_task0_1796455467",)}
@@ -55,6 +57,26 @@ def json_labels():
     return out
 
 
+def can_labels():
+    """{run: (can index, set of frames where the target can is visible)} for label files with can_visible.
+    Target can = task // 2 from the episode name (live_fsm), red (0) for the scans."""
+    out = {}
+    for f, _ in LABELS:
+        if not f.exists():
+            continue
+        for run, r in json.loads(f.read_text(encoding="utf-8"))["runs"].items():
+            if "can_visible" not in r:
+                continue
+            m = re.search(r"_task(\d+)_", r["episode"])
+            idx = int(m.group(1)) // 2 if m else 0
+            fr = set()
+            for c in r["can_visible"]:
+                lo, hi = c["f"] if isinstance(c, dict) else c
+                fr.update(range(lo, hi + 1))
+            out[run] = (idx, fr)
+    return out
+
+
 def score(reader, episode, frames):
     r = np.load(f"{episode}.npz")
     n = len(r["fovea_rgb"])
@@ -70,7 +92,8 @@ def score(reader, episode, frames):
 
 
 def export(L, runs, path):
-    out = {k: [] for k in ("fov", "per", "head", "A", "B", "run", "frame")}
+    out = {k: [] for k in ("fov", "per", "head", "A", "B", "run", "frame", "can_idx", "can_vis")}
+    C = can_labels()
     for run in runs:
         episode, frames = L[run]
         r = np.load(f"{episode}.npz")
@@ -85,6 +108,8 @@ def export(L, runs, path):
             out["B"].append(b)
             out["run"].append(str(run))
             out["frame"].append(f)
+            out["can_idx"].append(C[run][0] if run in C else -1)
+            out["can_vis"].append(run in C and f in C[run][1])
     D = {k: np.array(v) for k, v in out.items()}
     D["head"] = D["head"].astype(np.float32)
     np.savez_compressed(path, **D)
@@ -108,6 +133,7 @@ def main():
     ap.add_argument("encoders", nargs="+")
     ap.add_argument("--runs", nargs="*", default=None, help="only these runs (default: all labelled; 'scan' = all scan runs, 'fsm' = all live_fsm runs)")
     ap.add_argument("--json", default=None, help="append one row per encoder to this jsonl")
+    ap.add_argument("--cans", action="store_true", help="score the target-can visibility (labels with can_visible)")
     ap.add_argument("--export", default=None, help="write all labelled frames (fov, per, head, A, B, run) to this npz "
                     "for hexa_percept --real (encoders are then ignored)")
     a = ap.parse_args()
@@ -117,6 +143,34 @@ def main():
         runs = sorted((r for r in L if not r.isdigit()), key=runkey)
     elif a.runs == ["fsm"]:
         runs = sorted((r for r in L if r.isdigit()), key=runkey)
+    if a.cans:
+        C = can_labels()
+        for tag in a.encoders:
+            rd = Reader(tag)
+            print("== target can", tag)
+            tot = []
+            for run in runs:
+                if run not in C:
+                    continue
+                idx, fr = C[run]
+                episode, frames = L[run]
+                r = np.load(f"{episode}.npz")
+                x = []
+                for f, _, _ in frames:
+                    if f >= len(r["fovea_rgb"]):
+                        continue
+                    o = {"fovea_rgb": r["fovea_rgb"][f], "periph_rgb": r["periph_rgb"][f],
+                         "head_pan_deg": float(r["head_pan_deg"][f]), "head_tilt_deg": float(r["head_tilt_deg"][f])}
+                    x.append((f in fr, rd.percept(o)[1][idx] > 0.5))
+                x = np.array(x, bool).reshape(-1, 2)
+                tot.append(x)
+                v, p = x.T
+                print(f"  run {run:>30s} can {idx} recall {p[v].mean() if v.any() else float('nan'):.2f} ({v.sum():3d})"
+                      f"  false {p[~v].mean() if (~v).any() else float('nan'):.2f} ({(~v).sum():3d})")
+            x = np.concatenate(tot)
+            v, p = x.T
+            print(f"  total can recall {p[v].mean():.2f} ({v.sum()})  false {p[~v].mean():.2f} ({(~v).sum()})")
+        return
     if a.export:
         export(L, runs, a.export)
         return

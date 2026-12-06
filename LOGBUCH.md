@@ -9278,5 +9278,22 @@ Prüfung wie vorhergesagt.
 
 ## Laufend / offen
 
+- **HexaPush Encoder mit echten Dosenfarben `v9col_t` (Vorhersage, 2026-12-06, vor dem Lauf):**
+  - Anlass: Live-Lauf 36 (Aufgabe 2, grüne Dose): `v8live` sieht die Dose nie (vis 0 in allen Bildern). Ursache: die
+    Sim-Dosen 1 / 2 sind dunkelgrün / tiefblau, die echten hell mintgrün / himmelblau-cyan; dazu hat der Echt-Look
+    Cyan als fremde Dose gezeigt (Encoder seit `v6real` lernten „Cyan ist kein Ziel“).
+  - Gemacht wird: HexaPush 663d2eb `can_real_rgb_p` (je Dose mit p 0,7 Farbe zwischen alter Sim-Farbe und echter
+    Farbe, Anteil U(0,4, 1); Cyan nicht mehr als fremde Dose), Daten `s1_col_babble_v5` / `s1_col_expert_v5` (sonst wie
+    Ring-Daten). Encoder `v9col_t`: diese Daten + `real_goal_frames_v3.npz` ohne die Läufe 34, 35, 36 (Test), mit
+    `--real-can` (Sichtbarkeit der Zieldose, wo beschriftet: Läufe 31–36 und Scans, dort nur rot), 40 000 Updates.
+  - Gesehen vorher: `v8live` auf 34–36 (B falsch 0,04, B Recall 0,98, A Recall 0,93; Zieldose rot Recall 0,92–1,00,
+    grün Lauf 36 0,00); `v5scene_aug` grün Lauf 36 0,27; Scans im Schieber mittlere vis von `v8live`: grün (Dose 1)
+    0,51, cyan (Dose 2) 0,00, gelb (Dose 3) 0,27; Kamerabilder der vier Dosen im Schieber.
+  - Erwartet:
+    - (1) Lauf 36, grüne Dose sichtbar (11 Bilder): Recall ≥ 0,5.
+    - (2) Scans im Schieber, mittlere vis der jeweiligen Dose: grün ≥ 0,6, cyan ≥ 0,5, gelb ≥ 0,5.
+    - (3) Läufe 34, 35, rote Dose: Recall ≥ 0,85, falsch ≤ 0,05.
+    - (4) Läufe 34–36, Tore: B falsch ≤ 0,08, B Recall ≥ 0,93.
+    - (5) Fangen Sim Seed 7 (`fsm_v8_scan30`, Standard-Farben) ≥ 68 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
