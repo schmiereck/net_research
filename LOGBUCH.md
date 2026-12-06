@@ -9139,6 +9139,33 @@ Alle destillierten Varianten: 7 / 7 Sicherheitssätze bewiesen. ProveNet hat das
 `20261205-232657-pol_v8_rl1` (`hexa_policy.jsonl` im Job-Ordner), `netresearch/hexa_policy.py`, ProveNet HexaPush
 d5dc10c (ACC 2026-12-06).
 
+## 2026-12-06 — HexaPush Encoder auf den neuen Läufen 31–33 (mit Fangphase): `v6real_aug` halbiert dort die A-Fehlalarme (0,10 → 0,03), B gleich; ohne Vorhersage
+
+**Frage.** Wie schlagen sich `v5scene_aug` und `v6real_aug` auf frisch beschrifteten Läufen, die auch die Fangphase
+enthalten (zwei misslungene Fänge)?
+
+**Gemacht.** ProveNet hat die Läufe 31, 32, 33 auf Bitte beschriftet (`HexaPush/data/labels/live_labels_r31_r33.json`,
+lokal, nicht im Repo; ganze Episode, A / B / keins, dazu sichtbare Dose und Dose im Schieber).
+`scripts/hexa_real_goals.py` liest jetzt beide Label-Dateien. Kontrolle nach dem `v6real`-Ergebnis, ohne Vorhersage.
+
+**Ergebnis.** 453 Bilder:
+
+| | `v5scene_aug` | `v6real_aug` |
+|---|---|---|
+| A Recall / A falsch | 0,90 / 0,10 | 0,89 / 0,03 |
+| B Recall / B falsch | 0,98 / 0,22 | 0,99 / 0,20 |
+| Lauf 31 A falsch | 0,28 | 0,08 |
+| Lauf 33 B falsch | 0,34 | 0,33 |
+
+**Schluss.**
+- (a) In der Fangphase (Kopf 10° nach unten, viel Tisch und nahe Dosen) meldet `v5scene_aug` oft Tor A, wo keins
+  ist; `v6real_aug` nicht. Das Bild aus dem Eintrag davor (A Recall fällt) zeigt sich hier nicht.
+- (b) B-Fehlalarme bleiben bei beiden ≈ 0,2–0,3. Die harten Negative (Kommode mit Flasche / Rollen, Alu-Leiter,
+  Stativ, Holzkiste, Lötstation, Kiste mit Dose) sind jetzt beschriftet und für das Training nutzbar.
+- (c) Die Wahl des Live-Encoders bleibt offen; über alle 11 Läufe ist keiner klar besser.
+
+**Belege.** `scripts/hexa_real_goals.py`, `live_labels_r31_r33.json` (HexaPush, lokal), Encoder wie im Eintrag davor.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:

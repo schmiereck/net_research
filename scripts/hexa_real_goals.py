@@ -1,4 +1,5 @@
 """Goal perception on real RaspClaws frames, scored against ProveNet's hand labels from the episode videos.
+Runs 31-33 (ProveNet 2026-12-06, live_labels_r31_r33.json): whole episode incl. capture, two failed captures.
 
 Labels: runs 15 / 16 (ProveNet 2026-12-05, written here) and HexaPush data/labels/live_labels_r17_r30.json (runs 17, 18,
 25, 27, 29, 30; home phase). A = checkerboard (goal 0), B = concentric target (goal 1); a frame range lists which board
@@ -21,7 +22,7 @@ from netresearch.hexa_code import Reader  # noqa: E402
 from netresearch.hexa_world import HEXAPUSH  # noqa: E402
 
 EP = HEXAPUSH / "data" / "episodes" / "live_fsm"
-LABELS = HEXAPUSH / "data" / "labels" / "live_labels_r17_r30.json"
+LABELS = [HEXAPUSH / "data" / "labels" / n for n in ("live_labels_r17_r30.json", "live_labels_r31_r33.json")]
 OLD = {"16": ("live_fsm_live_task0_1796456120",), "15": ("live_fsm_live_task0_1796455467",)}
 
 
@@ -36,9 +37,12 @@ def old_labels():
 
 
 def json_labels():
-    d = json.loads(LABELS.read_text(encoding="utf-8"))
     out = {}
-    for run, r in d["runs"].items():
+    runs = {}
+    for f in LABELS:
+        if f.exists():
+            runs.update(json.loads(f.read_text(encoding="utf-8"))["runs"])
+    for run, r in runs.items():
         fr = []
         for rg in r["ranges"]:
             lo, hi = rg["f"]
