@@ -23,10 +23,8 @@ from netresearch.hexa_code import Reader  # noqa: E402
 from netresearch.hexa_world import HEXAPUSH  # noqa: E402
 
 EP = HEXAPUSH / "data" / "episodes" / "live_fsm"
-LABELS = [(HEXAPUSH / "data" / "labels" / n, HEXAPUSH / "data" / "episodes" / d) for n, d in (
-    ("live_labels_r17_r30.json", "live_fsm"), ("live_labels_r31_r33.json", "live_fsm"),
-    ("live_labels_r34.json", "live_fsm"), ("live_labels_r35_r36.json", "live_fsm"),
-    ("live_labels_scan_2026-12-06.json", "live_scan"))]
+LABELS = sorted((f, HEXAPUSH / "data" / "episodes" / ("live_scan" if "scan" in f.name else "live_fsm"))
+                for f in (HEXAPUSH / "data" / "labels").glob("live_labels_*.json"))
 SCAN = "live_labels_scan"          # run ids of the scan file are names (p1, can_red_pusher_centre, walk1, ...)
 OLD = {"16": ("live_fsm_live_task0_1796456120",), "15": ("live_fsm_live_task0_1796455467",)}
 
@@ -48,6 +46,8 @@ def json_labels():
         if f.exists():
             runs.update({k: dict(v, _dir=ep) for k, v in json.loads(f.read_text(encoding="utf-8"))["runs"].items()})
     for run, r in runs.items():
+        if not isinstance(r.get("ranges"), list):      # unfinished / other format: skip
+            continue
         fr = []
         for rg in r["ranges"]:
             lo, hi = rg["f"]
@@ -65,7 +65,7 @@ def can_labels():
         if not f.exists():
             continue
         for run, r in json.loads(f.read_text(encoding="utf-8"))["runs"].items():
-            if "can_visible" not in r:
+            if not isinstance(r.get("can_visible"), list):
                 continue
             m = re.search(r"_task(\d+)_", r["episode"])
             idx = int(m.group(1)) // 2 if m else 0
