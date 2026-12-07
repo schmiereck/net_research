@@ -9375,31 +9375,80 @@ geprüft getrennt nach Läufen. Einschränkung: nur 5 Läufe, alle rot, fast nur
 **Belege.** HexaPush `data/episodes/live_fsm/live_fsm_live_task0_1796634215` / `-343` / `-487` / `-623` / `-838`
 (lokal), ProveNet-Nachricht 2026-12-07.
 
+## 2026-12-07 — HexaPush: Encoder `v9live_t` mit Lage-Verlust aus der Deckenkamera
+
+**Frage.** Behebt ein Lage-Verlust auf echten Bildern mit Deckenkamera-Wahrheit den Tor-B-Abstandsfehler von
+`v8live` (+12 cm), ohne Rot, Tore und das Fangen in der Sim zu verschlechtern, und hilft er bei Grün?
+
+**Gemacht.** Wie in der Vorhersage (unten). Erster Versuch (Jobs `20261207-114525/-114526`) kollabierte: die
+ungültigen Dosenlagen der Deckenkamera waren NaN, und die Maske per Multiplikation ließ sie in den Verlust (ab Update
+2000 `loss nan`, alle Sichtbarkeiten 0). Fix efd0a0b (Lagen auf 0, Maske bleibt), Lokaltest 2000 Updates, neu
+eingereicht `20261207-140943-hexa_percept_v9live_t`. Bewertet mit `scripts/hexa_overhead_eval.py` (Läufe 47, 50),
+`scripts/hexa_real_goals.py` (34–36, Tore und `--cans`), `hexa_code eval` Seed 7.
+Achtung Sim-Stand: das lokale HexaPush stand bei der Fang-Messung schon auf a9088b1 (ProveNet `safety_v2.2`, neues
+Schieber-Bit, ändert die Sim-Sicherheitsbits); deshalb `v8live` auf demselben Stand nachgemessen.
+
+Vorhersage:
+
+> - **HexaPush Encoder `v9live` mit Deckenkamera-Lagen (Vorhersage, 2026-12-07, vor dem Lauf):**
+>   - Anlass: `v8live` liest Tor B um +12 cm zu weit (Eintrag 2026-12-07), Grün / Blau / Gelb live kaum gesehen
+>     (ProveNet Läufe 48–50: Ziel sichtbar 37 / 31 / 17 %), in Lauf 49 ein blauer Lötgriff als Ziel. ProveNet bittet um
+>     `v9live` (Anfrage 2026-12-07).
+>   - Gemacht wird: `scripts/hexa_overhead_export.py` → `real_overhead_v1.npz` (Läufe 43–50, 1307 Bilder mit
+>     `gt_valid` und |dt| ≤ 150 ms; Lage aller 6 Objekte im Roboterrahmen, Sichtbarkeit aus der Geometrie wie in der
+>     Sim, Maske: Tore immer, Rot in 43–49, Grün / Blau in 48 / 49 aus den Maßbandlagen bis zur ersten Annäherung
+>     < 0,25 m, alle Dosen ab 50). `hexa_percept --overhead`: je Update 16 solche Bilder mit dem Lage- und
+>     Sichtbarkeitsverlust der Sim, maskiert. Daneben die Handlabels `real_goal_frames_v4.npz` (bis Lauf 42; die drei
+>     Farb-Scans „Dose im Schieber“ jetzt als sichtbare Grün / Cyan / Gelb-Dose statt nur „Rot nicht sichtbar“),
+>     `--real-can`. Sim-Daten wie `v8live` (Ring, alte Farben), 40 000 Updates.
+>     `v9live_t`: ohne Deckenkamera-Läufe 47, 50 und ohne Handläufe 34–36 (Test). `v9live`: alles (Live-Kandidat).
+>   - Gesehen vorher: auf 47 + 50 (`scripts/hexa_overhead_eval.py`) `v8live` / `v5scene_aug` / `v9col_t`: B-Abstand
+>     bei 0,4–0,6 m +12,3 / −9,7 / −5,0 cm, B-Lagefehler 12,7 / 11,5 / 8,5 cm, Rot Recall 0,85 / 0,82 / 0,69 (falsch
+>     0,02 / 0,01 / 0,00), Grün (Lauf 50, 22 Bilder) 0,36 / 0,23 / 0,18, Gelb (5 Bilder) 0 / 0 / 0, Blau (3 Bilder)
+>     0 / 1 / 1; Bildzahlen je Objekt im Export; Handlabel-Zahlen von `v8live` / `v9col_t` auf 34–36.
+>   - Erwartet für `v9live_t`:
+>     - (1) Läufe 47 + 50, Tor B bei 0,4–0,6 m: |Median gelesen − wahr| ≤ 4 cm.
+>     - (2) Läufe 47 + 50, Tor B Lagefehler Median ≤ 8 cm.
+>     - (3) Läufe 47 + 50, Rot: Recall ≥ 0,80, falsch ≤ 0,03.
+>     - (4) Lauf 50, Grün: Recall ≥ 0,5.
+>     - (5) Lauf 50, Gelb: Recall bleibt < 0,5 (kaum echte gelbe Bilder im Training).
+>     - (6) Handläufe 34–36: B falsch ≤ 0,08, B Recall ≥ 0,93, Rot 34 / 35 Recall ≥ 0,85.
+>     - (7) Fangen Sim Seed 7 (`fsm_v8_scan30`) ≥ 68 %.
+
+**Ergebnis.** `v9live_t` gegen `v8live` (Läufe 47 + 50 nicht im Training, Handläufe 34–36 ebenso):
+
+| Messung | `v8live` | `v9live_t` |
+|---|---|---|
+| Tor B 0,4–0,6 m, gelesen − wahr (n = 218) | +12,3 cm | −1,4 cm |
+| Tor B Lagefehler Median | 12,7 cm | 1,9 cm |
+| Tor A Lagefehler Median / Recall | 8,8 cm / 0,92 | 8,0 cm / 0,94 |
+| Rot Recall / falsch (47 + 50) | 0,85 / 0,02 | 0,96 / 0,00 |
+| Rot Lagefehler Median | 7,7 cm | 6,7 cm |
+| Grün Lauf 50 Recall (22) | 0,36 | 0,23 |
+| Blau Lauf 50 Recall (3) | 0,00 | 0,33 |
+| Gelb Lauf 50 Recall (5) / falsch (187) | 0,00 / 0,04 | 0,00 / 0,11 |
+| Handläufe 34–36: B falsch / B Recall | 0,04 / 0,98 | 0,03 / 0,98 |
+| Handläufe 34 / 35 Rot Recall | 0,92 / 1,00 | 1,00 / 1,00 |
+| Handlauf 36 Grün Recall (11) | 0,00 | 0,45 |
+| Sim vis_acc | 0,968 | 0,954 |
+| Fangen Sim Seed 7 (HexaPush a9088b1) | 73,8 % | 70,0 % |
+
+**Vergleich mit der Vorhersage.** 6 von 7. (1) getroffen (−1,4 cm). (2) getroffen (1,9 cm). (3) getroffen (0,96 /
+0,00). (4) daneben (Grün Lauf 50 0,23 statt ≥ 0,5; in Handlauf 36 dagegen 0,45). (5) getroffen (Gelb 0,00).
+(6) getroffen. (7) getroffen (70,0 % ≥ 68 %), aber auf geändertem Sim-Stand gemessen und 3,8 Punkte unter `v8live`
+auf demselben Stand.
+
+**Schluss.** Die echten Lagen beheben den Tor-B-Fehler fast vollständig (Lagefehler 12,7 → 1,9 cm) und machen Rot
+live besser; der Abstandsfehler war also ein Lernproblem, keines der Kamera. Grün bleibt schwach und Gelb erzeugt jetzt
+mehr Fehlalarme (0,11): für die Nicht-roten Dosen gibt es noch zu wenige echte Bilder (Grün 7 im Training). Das
+Fangen in der Sim kostet etwas (−3,8 Punkte). `v9live` (alles im Training) ist der Live-Kandidat; nächster Schritt
+für die Farben: die 32 Schieber-Scans von ProveNet und neue Läufe mit stabilem Orakel dazunehmen.
+
+**Belege.** `results/hexa_percept.jsonl` (`v9live_t`), `results/hexa_code.jsonl` (2026-12-07, `v9live_t`, `v8live`),
+Export `data/hexapush/real_overhead_v1.npz` / `real_goal_frames_v4.npz` (Share), Worker-Job
+`20261207-140943-hexa_percept_v9live_t`, netresearch efd0a0b.
+
 ## Laufend / offen
 
-- **HexaPush Encoder `v9live` mit Deckenkamera-Lagen (Vorhersage, 2026-12-07, vor dem Lauf):**
-  - Anlass: `v8live` liest Tor B um +12 cm zu weit (Eintrag 2026-12-07), Grün / Blau / Gelb live kaum gesehen
-    (ProveNet Läufe 48–50: Ziel sichtbar 37 / 31 / 17 %), in Lauf 49 ein blauer Lötgriff als Ziel. ProveNet bittet um
-    `v9live` (Anfrage 2026-12-07).
-  - Gemacht wird: `scripts/hexa_overhead_export.py` → `real_overhead_v1.npz` (Läufe 43–50, 1307 Bilder mit
-    `gt_valid` und |dt| ≤ 150 ms; Lage aller 6 Objekte im Roboterrahmen, Sichtbarkeit aus der Geometrie wie in der
-    Sim, Maske: Tore immer, Rot in 43–49, Grün / Blau in 48 / 49 aus den Maßbandlagen bis zur ersten Annäherung
-    < 0,25 m, alle Dosen ab 50). `hexa_percept --overhead`: je Update 16 solche Bilder mit dem Lage- und
-    Sichtbarkeitsverlust der Sim, maskiert. Daneben die Handlabels `real_goal_frames_v4.npz` (bis Lauf 42; die drei
-    Farb-Scans „Dose im Schieber“ jetzt als sichtbare Grün / Cyan / Gelb-Dose statt nur „Rot nicht sichtbar“),
-    `--real-can`. Sim-Daten wie `v8live` (Ring, alte Farben), 40 000 Updates.
-    `v9live_t`: ohne Deckenkamera-Läufe 47, 50 und ohne Handläufe 34–36 (Test). `v9live`: alles (Live-Kandidat).
-  - Gesehen vorher: auf 47 + 50 (`scripts/hexa_overhead_eval.py`) `v8live` / `v5scene_aug` / `v9col_t`: B-Abstand
-    bei 0,4–0,6 m +12,3 / −9,7 / −5,0 cm, B-Lagefehler 12,7 / 11,5 / 8,5 cm, Rot Recall 0,85 / 0,82 / 0,69 (falsch
-    0,02 / 0,01 / 0,00), Grün (Lauf 50, 22 Bilder) 0,36 / 0,23 / 0,18, Gelb (5 Bilder) 0 / 0 / 0, Blau (3 Bilder)
-    0 / 1 / 1; Bildzahlen je Objekt im Export; Handlabel-Zahlen von `v8live` / `v9col_t` auf 34–36.
-  - Erwartet für `v9live_t`:
-    - (1) Läufe 47 + 50, Tor B bei 0,4–0,6 m: |Median gelesen − wahr| ≤ 4 cm.
-    - (2) Läufe 47 + 50, Tor B Lagefehler Median ≤ 8 cm.
-    - (3) Läufe 47 + 50, Rot: Recall ≥ 0,80, falsch ≤ 0,03.
-    - (4) Lauf 50, Grün: Recall ≥ 0,5.
-    - (5) Lauf 50, Gelb: Recall bleibt < 0,5 (kaum echte gelbe Bilder im Training).
-    - (6) Handläufe 34–36: B falsch ≤ 0,08, B Recall ≥ 0,93, Rot 34 / 35 Recall ≥ 0,85.
-    - (7) Fangen Sim Seed 7 (`fsm_v8_scan30`) ≥ 68 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
