@@ -153,7 +153,10 @@ def load_overhead(name, runs):
     p = Path(name) if Path(name).exists() else share_dir() / name
     d = np.load(p)
     k = np.isin(d["run"].astype(str), [str(r) for r in runs])
-    return {x: d[x][k] for x in ("fov", "per", "head", "pos", "vis", "m")}
+    O = {x: d[x][k] for x in ("fov", "per", "head", "pos", "vis", "m")}
+    O["m"] &= np.isfinite(O["pos"]).all(-1)
+    O["pos"] = np.nan_to_num(O["pos"])      # masked anyway, but NaN x 0 = NaN would poison the loss
+    return O
 
 
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,

@@ -58,7 +58,8 @@ def export_run(run, stamp, dt_max):
         for k in range(N_OBJ):
             z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
             vis[t, k] = in_view(pos[t, k], float(d["head_pan_deg"][t]), float(d["head_tilt_deg"][t]), z0, z1)
-        m[t, :4], m[t, 4:] = cm[t], True
+        m[t, :4], m[t, 4:] = cm[t] & np.isfinite(pos[t, :4]).all(-1), True
+    pos = np.nan_to_num(pos)                # invalid cans are NaN in the oracle data; masked, but NaN x 0 = NaN
     keep = ok
     task = int(re.search(r"_task(\d+)_", f).group(1))
     return {"fov": d["fovea_rgb"][keep], "per": d["periph_rgb"][keep],
