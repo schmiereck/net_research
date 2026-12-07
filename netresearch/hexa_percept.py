@@ -148,9 +148,20 @@ def load_real(name, runs):
     return R
 
 
-def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False):
+def load_overhead(name, runs):
+    """Live frames with overhead-camera truth (scripts/hexa_overhead_export.py): pos [N,6,2], vis [N,6], mask m [N,6]."""
+    p = Path(name) if Path(name).exists() else share_dir() / name
+    d = np.load(p)
+    k = np.isin(d["run"].astype(str), [str(r) for r in runs])
+    return {x: d[x][k] for x in ("fov", "per", "head", "pos", "vis", "m")}
+
+
+def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
+          ov_w=1.0):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
-    only (no positions are known). Hard negatives: real objects the encoder took for a goal."""
+    only (no positions are known). Hard negatives: real objects the encoder took for a goal.
+    O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
+    loss, restricted to the objects with a trusted label (mask m), weight ov_w."""
     torch.manual_seed(seed)
     E = Encoder()
     opt = torch.optim.AdamW(E.parameters(), lr=lr, weight_decay=1e-4)
@@ -178,6 +189,17 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
                 if km.any():
                     lc = rv[km].gather(1, ci[km, None])[:, 0]
                     loss = loss + real_w * nn.functional.binary_cross_entropy_with_logits(lc, torch.from_numpy(R["cv"][j])[km])
+        if O is not None:
+            j = g.integers(0, len(O["m"]), ov_n)
+            of, op = torch.from_numpy(O["fov"][j]), torch.from_numpy(O["per"][j])
+            if aug:
+                of, op = augment(of, op, g)
+            _, opos, ov = E(of, op, torch.from_numpy(O["head"][j]))
+            OP, OV, OM = (torch.from_numpy(O[x][j]) for x in ("pos", "vis", "m"))
+            OV, OM = OV.float(), OM.float()
+            oe = nn.functional.smooth_l1_loss(opos, OP.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
+            ob = nn.functional.binary_cross_entropy_with_logits(ov, OV, reduction="none")
+            loss = loss + ov_w * ((oe * (0.1 + OV) * OM).sum() + (ob * OM).sum()) / OM.sum().clamp(min=1)
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -230,11 +252,16 @@ def run(a):
     if a.real:
         R = load_real(a.real, a.real_runs.split(","))
         print("real frames", len(R["V"]), "A", int(R["V"][:, 0].sum()), "B", int(R["V"][:, 1].sum()), flush=True)
-    E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can)
+    O = None
+    if a.overhead:
+        O = load_overhead(a.overhead, a.ov_runs.split(","))
+        print("overhead frames", len(O["m"]), "labelled in view", (O["vis"] & O["m"]).sum(0).tolist(), flush=True)
+    E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
+              O=O, ov_n=a.ov_n, ov_w=a.ov_w)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     torch.save({"state_dict": E.state_dict(), "check": row["check"], "data": a.data}, p)
     row["encoder"] = str(p)
@@ -285,6 +312,10 @@ def main():
     ap.add_argument("--real-n", type=int, default=16, help="real frames per update (next to 128 sim frames)")
     ap.add_argument("--real-w", type=float, default=1.0)
     ap.add_argument("--real-can", action="store_true", help="also train the target-can visibility on labelled frames")
+    ap.add_argument("--overhead", default=None, help="live frames with overhead truth (npz, share name or path)")
+    ap.add_argument("--ov-runs", default="", help="comma list: which runs of --overhead to train on")
+    ap.add_argument("--ov-n", type=int, default=16)
+    ap.add_argument("--ov-w", type=float, default=1.0)
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
     a = ap.parse_args()
     {"run": run, "real": real}[a.cmd](a)

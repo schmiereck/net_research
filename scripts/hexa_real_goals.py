@@ -59,7 +59,8 @@ def json_labels():
 
 def can_labels():
     """{run: (can index, set of frames where the target can is visible)} for label files with can_visible.
-    Target can = task // 2 from the episode name (live_fsm), red (0) for the scans."""
+    Target can = task // 2 from the episode name (live_fsm), red (0) for the scans, except the three
+    can_<green|cyan|yellow>_pusher_centre scans: that can stands in the pusher (pos_note) and is visible throughout."""
     out = {}
     for f, _ in LABELS:
         if not f.exists():
@@ -73,6 +74,9 @@ def can_labels():
             for c in r["can_visible"]:
                 lo, hi = c["f"] if isinstance(c, dict) else c
                 fr.update(range(lo, hi + 1))
+            col = re.search(r"can_(green|cyan|yellow)_pusher_centre", run)
+            if col and not fr:      # pos_note: that colour stands in the pusher, visible in every frame (red is absent)
+                idx, fr = {"green": 1, "cyan": 2, "yellow": 3}[col.group(1)], set(range(int(r["frames"])))
             out[run] = (idx, fr)
     return out
 

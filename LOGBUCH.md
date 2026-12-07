@@ -9377,5 +9377,29 @@ geprüft getrennt nach Läufen. Einschränkung: nur 5 Läufe, alle rot, fast nur
 
 ## Laufend / offen
 
+- **HexaPush Encoder `v9live` mit Deckenkamera-Lagen (Vorhersage, 2026-12-07, vor dem Lauf):**
+  - Anlass: `v8live` liest Tor B um +12 cm zu weit (Eintrag 2026-12-07), Grün / Blau / Gelb live kaum gesehen
+    (ProveNet Läufe 48–50: Ziel sichtbar 37 / 31 / 17 %), in Lauf 49 ein blauer Lötgriff als Ziel. ProveNet bittet um
+    `v9live` (Anfrage 2026-12-07).
+  - Gemacht wird: `scripts/hexa_overhead_export.py` → `real_overhead_v1.npz` (Läufe 43–50, 1307 Bilder mit
+    `gt_valid` und |dt| ≤ 150 ms; Lage aller 6 Objekte im Roboterrahmen, Sichtbarkeit aus der Geometrie wie in der
+    Sim, Maske: Tore immer, Rot in 43–49, Grün / Blau in 48 / 49 aus den Maßbandlagen bis zur ersten Annäherung
+    < 0,25 m, alle Dosen ab 50). `hexa_percept --overhead`: je Update 16 solche Bilder mit dem Lage- und
+    Sichtbarkeitsverlust der Sim, maskiert. Daneben die Handlabels `real_goal_frames_v4.npz` (bis Lauf 42; die drei
+    Farb-Scans „Dose im Schieber“ jetzt als sichtbare Grün / Cyan / Gelb-Dose statt nur „Rot nicht sichtbar“),
+    `--real-can`. Sim-Daten wie `v8live` (Ring, alte Farben), 40 000 Updates.
+    `v9live_t`: ohne Deckenkamera-Läufe 47, 50 und ohne Handläufe 34–36 (Test). `v9live`: alles (Live-Kandidat).
+  - Gesehen vorher: auf 47 + 50 (`scripts/hexa_overhead_eval.py`) `v8live` / `v5scene_aug` / `v9col_t`: B-Abstand
+    bei 0,4–0,6 m +12,3 / −9,7 / −5,0 cm, B-Lagefehler 12,7 / 11,5 / 8,5 cm, Rot Recall 0,85 / 0,82 / 0,69 (falsch
+    0,02 / 0,01 / 0,00), Grün (Lauf 50, 22 Bilder) 0,36 / 0,23 / 0,18, Gelb (5 Bilder) 0 / 0 / 0, Blau (3 Bilder)
+    0 / 1 / 1; Bildzahlen je Objekt im Export; Handlabel-Zahlen von `v8live` / `v9col_t` auf 34–36.
+  - Erwartet für `v9live_t`:
+    - (1) Läufe 47 + 50, Tor B bei 0,4–0,6 m: |Median gelesen − wahr| ≤ 4 cm.
+    - (2) Läufe 47 + 50, Tor B Lagefehler Median ≤ 8 cm.
+    - (3) Läufe 47 + 50, Rot: Recall ≥ 0,80, falsch ≤ 0,03.
+    - (4) Lauf 50, Grün: Recall ≥ 0,5.
+    - (5) Lauf 50, Gelb: Recall bleibt < 0,5 (kaum echte gelbe Bilder im Training).
+    - (6) Handläufe 34–36: B falsch ≤ 0,08, B Recall ≥ 0,93, Rot 34 / 35 Recall ≥ 0,85.
+    - (7) Fangen Sim Seed 7 (`fsm_v8_scan30`) ≥ 68 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
