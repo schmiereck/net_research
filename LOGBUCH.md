@@ -9341,6 +9341,40 @@ alle Läufe bis 42, Farbmischung schwächer (p 0,3), Vorhersage vorher.
 `20261206-165246-gen_col_babble`, `-gen_col_expert`, `20261206-165604-hexa_percept_v9col_t`, Encoder
 `data/hexapush/hexa_percept_v9col_t_s0.pt` (Share), HexaPush 663d2eb.
 
+## 2026-12-07 — HexaPush: Tor-Abstand der Encoder gegen die Deckenkamera (ohne Vorhersage)
+
+**Frage.** ProveNet meldet aus der Live-Serie 43–47 (rot, `fsm_v8_scan30` + `home_h3bc3`, Encoder `v8live`, 5/5
+gefangen und heimgekehrt): die Rückkehr endet 24–29 cm vor der Mitte Richtung B, weil `h0` den Abstand zu Tor B zu
+groß liest. Stimmt das an der gemessenen Wahrheit, und betrifft es nur `v8live`?
+
+**Gemacht.** Die fünf Episoden haben erstmals echte Posen je Schritt (Deckenkamera `overhead_v1`, Felder wie in der
+Sim). Bilder mit `gt_valid` und |dt| ≤ 60 ms (507 Bilder); wahre Torlage im Roboterrahmen aus `gt_robot_xy_yaw`,
+„im Bild“ aus der Geometrie wie im Training; verglichen wird der vom Encoder gelesene Abstand, wo vis > 0,5.
+Skript im Scratchpad (`bdist.py`), Encoder ohne Neutraining.
+
+**Ergebnis.** Median (gelesen − wahr) für Tor B, wahr 0,4–0,6 m (n = 305–306) / 0,6–1,0 m (n = 29–30):
+
+| Encoder | B 0,4–0,6 m | B 0,6–1,0 m | A 0,4–0,6 m (n = 43–44) |
+|---|---|---|---|
+| `v5scene_aug` | +0,5 cm | +5,4 cm | −3,7 cm |
+| `v6real_aug` | −3,0 cm | +9,7 cm | +0,5 cm |
+| `v7hn_a` | +2,5 cm | +11,1 cm | +3,7 cm |
+| `v7hn_b` | +3,0 cm | +6,1 cm | −2,4 cm |
+| `v8live` | **+12,2 cm** (× 1,23) | +10,3 cm | −0,3 cm |
+| `v9col_t` | +1,6 cm | −4,5 cm | −2,2 cm |
+
+Richtungsfehler zu B bei allen 0–6 °. Tor A ist bei `v8live` unverzerrt.
+
+**Schluss.** ProveNets Befund bestätigt: `v8live` liest B im Bereich 0,4–0,6 m um ein Viertel zu weit, das passt zum
+Halt bei 0,50–0,57 m statt 0,75 m. Es ist eine Eigenheit dieses einen Trainingslaufs, kein gemeinsamer Fehler: die
+anderen Encoder liegen dort bei −3 bis +3 cm. Ursache: die echten Bilder trainieren bisher nur die Sichtbarkeit, nie
+die Lage; wohin der Lage-Kopf bei der echten Zielscheibe driftet, ist dem Zufall überlassen. Die Deckenkamera gibt
+jetzt echte Lagen: nächster Encoder (`v9live`) mit Lage-Verlust auf echten Bildern (Tore und Dosen, wo gültig),
+geprüft getrennt nach Läufen. Einschränkung: nur 5 Läufe, alle rot, fast nur die Rückkehr-Nähe von B.
+
+**Belege.** HexaPush `data/episodes/live_fsm/live_fsm_live_task0_1796634215` / `-343` / `-487` / `-623` / `-838`
+(lokal), ProveNet-Nachricht 2026-12-07.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
