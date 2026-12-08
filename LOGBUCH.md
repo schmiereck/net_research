@@ -9659,5 +9659,19 @@ B-Treffer Tag 0.85 / 0.64 (f1), 0.77 (f3). Sim `vis_acc` 0.932 / 0.939 / 0.935 /
 
 ## Laufend / offen
 
+- **Vorhersage (2026-12-08) — HexaPush-Encoder `v12a` / `v12b`: Sim-Anteil halten (Echt-Gewicht 0.3).**
+  Anlass: `vis_acc` fällt mit dem Echt-Anteil (0.968 `v8live` → 0.944 `v10` → 0.935 `v11`), ProveNets Sim-Prüfung
+  von `v10` auf dem Heimweg brach ein. Daten und Falten wie `v11` (`real_overhead_v4.npz`, Rand-Maske, f1 ohne s1,
+  f2 ohne s5+s6, f3 ohne s7+s8+s9, f4 ohne s2+s3+s4, jeweils mit Licht-Split der Scans), `--ov-n 6`, `--threads 14`.
+  `v12a`: `--ov-w 0.3`, 40000 Updates. `v12b`: `--ov-w 0.3`, 60000 Updates. Vergleich mit `v11` (Echt-Gewicht 1.0)
+  und `v8live` auf denselben Gruppen; Werte von `v11` stehen im Eintrag davor.
+  1. Sim `vis_acc` aller acht Falten ≥ 0.948; `v12b` im Mittel ≥ `v12a`.
+  2. Umschaltpunkt B: im Mittel der vier Gruppen näher an 0.90 als `v8live` (Mittel 0.80), aber weniger weit als
+     `v11` (Mittel 0.92): Mittel zwischen 0.83 und 0.91 bei beiden Varianten; keine Gruppe über 0.95.
+  3. Peilung B und A: keine Gruppe über 6°.
+  4. `B_fa_core` ≤ 0.06 in allen Gruppen.
+  5. Der Abstandsfehler bei 0.75–1.05 m liegt in allen Gruppen zwischen −6 und +6 cm (`v11` f4: −10.9).
+  Entscheidung: Die bessere Variante wird Endmodell (auf allem) und Kandidat für ProveNets Sim-Prüfung, wenn 1–4 halten.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
