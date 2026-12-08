@@ -37,6 +37,14 @@ RUNS = {"43": "1796634215", "44": "1796634343", "45": "1796634487", "46": "17966
 RUNS_V2 = {**RUNS, "51": "1796658485", "52": "1796658692", "53": "1796658858", "54": "1796711353", "55": "1796712574",
            "56": "1796712677", "57": "1796712800", "58": "1796721685", "59": "1796721784", "60": "1796721901"}
 SCAN_SKIP = ("goalB100_y+22_lamp_on_1", "goalB085_y+22_lamp_on_1")    # boxes / soldering station in view; _clean redone
+# later series by ProveNet (ACC notes 2026-12-08), run id = episode stamp: s5 home-only walks (lamp), s6 task0
+# (lamp), s7 task0 (diffused lamp), s8 task0 (bright), s9 task2 green as target (bright; leg servo failed during it),
+# s10 task0 after the servo swap with the head left down at tilt -10 (can in the pusher, mostly unread by v8live)
+LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 1796735224",
+         "s6": "1796735641 1796735774 1796735876 1796735984 1796736094", "s7": "1796736969",
+         "s8": "1796737361 1796737476 1796737599 1796737730", "s9": "1796739189 1796739338 1796739452",
+         "s10": "1796746880"}
+SERIES_OF = {st: se for se, sts in LATER.items() for st in sts.split()}
 STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trusted from this run on
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
 
@@ -44,6 +52,8 @@ TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
 def series_of(run):
     if run.startswith("scan"):
         return run.split(":")[0]
+    if run in SERIES_OF:
+        return SERIES_OF[run]
     r = int(run)
     return "s1" if r <= 50 else "s2" if r <= 53 else "s3" if r <= 57 else "s4"
 
@@ -55,7 +65,7 @@ def export_run(run, stamp, dt_max, f=None):
     pose, ok = d["gt_robot_xy_yaw"], d["gt_valid"] & (np.abs(d["gt_dt_ms"]) <= dt_max)
     cans = d["gt_cans_xy"].copy()
     cm = d["gt_cans_valid"].copy()
-    if not run.startswith("scan") and int(run) < STABLE_FROM:
+    if not run.startswith("scan") and run not in SERIES_OF and int(run) < STABLE_FROM:
         cm[:, 1:] = False
     for k, xy in TAPE.get(run, {}).items():
         near = np.linalg.norm(pose[:, :2] - np.array(xy), axis=-1) < 0.25
@@ -104,11 +114,14 @@ def main():
     ap.add_argument("--dt-max", type=float, default=150.0)
     ap.add_argument("--runs", nargs="*", default=None, help="run=stamp pairs instead of the built-in runs 43-50")
     ap.add_argument("--v2", action="store_true", help="runs 43-60 plus the goal scans, with series labels")
+    ap.add_argument("--later", action="store_true", help="with --v2: also the later series s5-s10")
     a = ap.parse_args()
     runs = dict(x.split("=") for x in a.runs) if a.runs else RUNS_V2 if a.v2 else RUNS
     parts = [export_run(r, s, a.dt_max) for r, s in runs.items()]
     if a.v2:
         parts += [export_run(r, None, a.dt_max, f) for r, f in scan_runs().items()]
+    if a.later:
+        parts += [export_run(st, st, a.dt_max) for st in SERIES_OF]
     D = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     np.savez_compressed(a.out, **D)
     for p in parts:
