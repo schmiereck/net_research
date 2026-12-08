@@ -15,6 +15,10 @@ The task-0 runs mostly start already within 0.90 m of B (first valid frame 0.47-
   1f / 2f: the true distance t* at which the reading switches bin (frames with the goal in view and read as seen,
            true distance within +-0.25 m of the boundary; t* = the threshold on the true distance that best agrees
            with "read < boundary"), plus the share of those frames in the right bin.
+With a phase field (export after 2026-12-08, real_overhead_v2p.npz) also the home phase alone (ProveNet's count
+start): B0.90h = run-wise first crossing within phase == "home" after the turn (the home phase often starts near
+B; the robot then walks to its turning point before goal A, 0.95-1.12 m from B, and back; frames from the farthest
+point on), confirmed by two read frames in a row, B0.90hf = the frame-wise switch point on home-phase frames.
 Frame-wise also: median signed distance error of B for true 0.75-1.05 m (around the 0.90 boundary). Scans stand
 still, so the run-wise crossing (1, 2) is only computed for driving runs.
 
@@ -55,8 +59,21 @@ def pn(d, k, pos, vis):
             if hit.any():
                 xs.append(float(np.linalg.norm(d["pos"][j[np.argmax(hit)], o])))
         out[name] = (round(float(np.median(xs)), 3) if xs else None, len(xs))
-    for o, lim, name in ((5, 0.90, "B0.90f"), (4, 0.40, "A0.40f")):
-        sv = k & d["vis"][:, o] & (vis[:, o] > 0.5)
+    if "phase" in d:
+        xs = []
+        for r in runs:
+            j = np.flatnonzero(k & (d["run"] == r) & (d["phase"] == "home"))
+            if not len(j):
+                continue
+            j = j[np.argmax(np.linalg.norm(d["pos"][j, 5], axis=-1)):]     # after the turn (farthest point from B)
+            hit = (vis[j, 5] > 0.5) & (np.linalg.norm(pos[j, 5], axis=-1) < 0.90)
+            hit2 = hit[1:] & hit[:-1]                          # two frames in a row, as the controller confirms
+            if hit2.any():
+                xs.append(float(np.linalg.norm(d["pos"][j[np.argmax(hit2) + 1], 5])))
+        out["B0.90h"] = (round(float(np.median(xs)), 3) if xs else None, len(xs))
+    home = (d["phase"] == "home") if "phase" in d else np.zeros(len(k), bool)
+    for o, lim, name, kk in ((5, 0.90, "B0.90f", k), (4, 0.40, "A0.40f", k), (5, 0.90, "B0.90hf", k & home)):
+        sv = kk & d["vis"][:, o] & (vis[:, o] > 0.5)
         tr = np.linalg.norm(d["pos"][:, o], axis=-1)
         w = sv & (np.abs(tr - lim) <= 0.25)
         if w.sum() >= 5:

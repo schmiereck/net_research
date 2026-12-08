@@ -83,7 +83,8 @@ def export_run(run, stamp, dt_max, f=None):
             "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32)[keep],
             "pos": pos[keep], "vis": vis[keep], "m": m[keep], "run": np.full(keep.sum(), run),
             "frame": np.flatnonzero(keep), "task": np.full(keep.sum(), task),
-            "series": np.full(keep.sum(), series_of(run))}
+            "series": np.full(keep.sum(), series_of(run)),
+            "phase": (d["phase"] if "phase" in d.files else np.full(T, ""))[keep].astype("<U8")}
 
 
 def scan_runs():
