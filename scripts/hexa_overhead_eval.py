@@ -89,6 +89,9 @@ def pn(d, k, pos, vis):
         out["bear_" + name] = (round(float(np.median(np.abs(e))), 1), round(float(np.median(e)), 1), int(sv.sum())) if sv.any() else None
     nv = k & ~d["vis"][:, 5]
     out["B_fa"] = (round(float((vis[nv, 5] > 0.5).mean()), 3), int(nv.sum()))
+    if "edge" in d:                          # without the frames where B sits at the side edge of the view
+        nc = nv & ~d["edge"][:, 5]
+        out["B_fa_core"] = (round(float((vis[nc, 5] > 0.5).mean()), 3), int(nc.sum()))
     sv = k & d["vis"][:, 5] & (vis[:, 5] > 0.5)
     tr = np.linalg.norm(d["pos"][:, 5], axis=-1)
     b = sv & (tr >= 0.75) & (tr < 1.05)
@@ -110,7 +113,7 @@ def main():
         for tag in a.encoders:
             pos, vis = read(tag, d)
             for se in a.series or sorted(set(d["series"].tolist())):
-                print(tag, se, pn(d, d["series"] == se, pos, vis), flush=True)
+                print(tag, se, pn(d, np.isin(d["series"], se.split("+")), pos, vis), flush=True)   # s5+s6 = group
         return
     if a.series:
         a.runs = sorted(set(d["run"][np.isin(d["series"], a.series)].tolist()))

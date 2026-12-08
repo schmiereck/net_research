@@ -9584,5 +9584,28 @@ den Rand des Suchgitters).
 
 ## Laufend / offen
 
+- **Vorhersage (2026-12-08) — HexaPush-Encoder `v11`: `v10` plus ProveNets neue Serien s5–s9, Rand-Maske für Tore.**
+  ProveNet will `v11` trotz `v10`-Ergebnis (ACC message_Qtf8N7G4Kiz7hjACV4mEIA); live entscheidet der Nutzer.
+  Daten `real_overhead_v4.npz` (`--v2 --later`, 6306 Bilder): s1–s4 wie bei `v10`, s5 Heimwege (596), s6 task0 (1003),
+  s7 gedämpfte Lampe (184), s8 hell (752), s9 Grün als Ziel (402), Scans nach Licht; s10 (Kopf unten, 55) nicht im
+  Training. Neu: Feld `edge` — ein Tor, dessen Mitte innerhalb ±6° vom seitlichen Bildrand liegt, ist im
+  Sichtbarkeits-Label unsicher (das Tor ist breiter als die 4 cm der Regel; Anlass: Lauf 55 in `v10`); im Training
+  bekommen diese Tor-Bilder keinen Verlust (10.8 % der B-, 2 % der A-Bilder), in der Bewertung zählt `B_fa_core`
+  die Fehlalarme ohne sie. Training sonst wie `v10` (`--ov-n 6`, 40000 Updates). Falten nach Gruppen:
+  f1 ohne s1 + Scans Tag, f2 ohne s5+s6 + Scans Lampe, f3 ohne s7+s8+s9 + Scans Tag, f4 ohne s2+s3+s4 + Scans Lampe;
+  Endmodell `v11` auf allem.
+  Vorher gesehen, `v8live` auf den Gruppen (s1 / s5+s6 / s7+s8+s9 / s2+s3+s4): Umschaltpunkt B 0.75/0.72/0.89/0.85;
+  Peilung B 3.2/3.3/3.3/4.9°, A 4.9/3.2/3.1/2.9°; `B_fa_core` 0.029/0.010/0.012/0.055; Scans Lampe/Tag Peilung B
+  5.2/7.1°, A 9.6/12.0°, B-Treffer 0.99/0.85. `v10` (hat s1–s4 gesehen, s5–s9 nicht): Umschaltpunkt s5+s6 0.95,
+  s7+s8+s9 0.86.
+  1. Umschaltpunkt B näher an 0.90 als `v8live` in mindestens 3 von 4 Gruppen; alle vier zwischen 0.82 und 0.98 m.
+  2. Peilung B ≤ `v8live` + 0.5° in mindestens 3 von 4 Gruppen, keine über 6°.
+  3. Peilung A ≤ `v8live` + 1.5° in mindestens 3 von 4 Gruppen, keine über 7°.
+  4. `B_fa_core` ≤ 0.06 in allen vier Gruppen.
+  5. Prüf-Scans (anderes Licht): Peilung B ≤ `v8live` in beiden Lichtern, B-Treffer ≥ 0.85.
+  6. Sim `vis_acc` aller fünf Modelle ≥ 0.940.
+  7. f2 und f3 auf s5+s6 bzw. s7+s8+s9 mindestens so nah an 0.90 wie `v10` (Toleranz 0.02).
+  Entscheidung: `v11` geht als Kandidat an ProveNet (Sim-Prüfung dort), wenn 1, 2, 3 und 4 halten.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

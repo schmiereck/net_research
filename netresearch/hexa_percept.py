@@ -158,6 +158,8 @@ def load_overhead(name, runs):
         k |= np.isin(d["series"].astype(str), sel)
     O = {x: d[x][k] for x in ("fov", "per", "head", "pos", "vis", "m")}
     O["m"] &= np.isfinite(O["pos"]).all(-1)
+    if "edge" in d.files:                    # goal at the side edge of the view: visibility label uncertain, no loss
+        O["m"] &= ~d["edge"][k]
     O["pos"] = np.nan_to_num(O["pos"])      # masked anyway, but NaN x 0 = NaN would poison the loss
     return O
 

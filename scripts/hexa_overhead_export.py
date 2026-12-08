@@ -27,7 +27,17 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from netresearch.hexa_percept import N_OBJ, in_view, share_dir, to_robot  # noqa: E402
+from netresearch.hexa_percept import CAM_X, HFOV, N_OBJ, in_view, share_dir, to_robot  # noqa: E402
+
+EDGE_DEG = 6.0      # goals whose centre lies within +-6 deg of the side edge of the view: the goal box is wider than
+                    # the 4 cm the visibility rule assumes, so the label "in view" is uncertain there (field edge)
+
+
+def side_edge(rel, pan):
+    dx, dy = rel[0] - CAM_X, rel[1]
+    r = max(float(np.hypot(dx, dy)), 0.03)
+    lim = HFOV / 2 + np.degrees(np.arctan2(0.04, r))
+    return abs(abs(np.degrees(np.arctan2(dy, dx)) - pan) - lim) < EDGE_DEG
 
 EP = Path(r"C:\Users\thomas\Projekte\HexaPush\data\episodes\live_fsm")
 SCAN = Path(r"C:\Users\thomas\Projekte\HexaPush\data\episodes\live_scan")
@@ -76,6 +86,7 @@ def export_run(run, stamp, dt_max, f=None):
     pos = np.zeros((T, N_OBJ, 2), np.float32)
     vis = np.zeros((T, N_OBJ), bool)
     m = np.zeros((T, N_OBJ), bool)
+    edge = np.zeros((T, N_OBJ), bool)
     for t in range(T):
         if not ok[t]:
             continue
@@ -84,6 +95,7 @@ def export_run(run, stamp, dt_max, f=None):
         for k in range(N_OBJ):
             z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
             vis[t, k] = in_view(pos[t, k], float(d["head_pan_deg"][t]), float(d["head_tilt_deg"][t]), z0, z1)
+            edge[t, k] = k >= 4 and side_edge(pos[t, k], float(d["head_pan_deg"][t]))
         inside = np.linalg.norm(np.nan_to_num(pos[t, :4], nan=9.0), axis=-1) < 0.09
         m[t, :4], m[t, 4:] = cm[t] & np.isfinite(pos[t, :4]).all(-1) & ~inside, True
     pos = np.nan_to_num(pos)                # invalid cans are NaN in the oracle data; masked, but NaN x 0 = NaN
@@ -93,7 +105,7 @@ def export_run(run, stamp, dt_max, f=None):
             "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32)[keep],
             "pos": pos[keep], "vis": vis[keep], "m": m[keep], "run": np.full(keep.sum(), run),
             "frame": np.flatnonzero(keep), "task": np.full(keep.sum(), task),
-            "series": np.full(keep.sum(), series_of(run)),
+            "series": np.full(keep.sum(), series_of(run)), "edge": edge[keep],
             "phase": (d["phase"] if "phase" in d.files else np.full(T, ""))[keep].astype("<U8")}
 
 
