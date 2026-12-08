@@ -9657,6 +9657,82 @@ B-Treffer Tag 0.85 / 0.64 (f1), 0.77 (f3). Sim `vis_acc` 0.932 / 0.939 / 0.935 /
 **Belege.** Commit 58c70ae (Vorhersage, Rand-Maske); Gewichte `hexa_percept_v11*_s0.pt` im Share; Zeilen in
 `results/hexa_percept.jsonl`.
 
+## 2026-12-08 — HexaPush: Sim-Zwillinge — die Simulation liest dieselbe Szene ~10 cm näher als die Wirklichkeit
+
+**Frage.** Wo genau weicht die Simulation von den echten Bildern ab? Anlass: Encoder mit Echt-Training werden in der
+Sim schlechter, ProveNets Sim-Prüfung widerspricht den Live-Heimwegen; der Nutzer möchte die Simulation so
+realistisch, dass sie als Filter nützlich bleibt.
+
+**Vorhersage** (aus „Laufend", vor dem Lauf):
+
+> - **Vorhersage (2026-12-08) — Sim-Zwillinge: wo weicht die Simulation von echten Bildern ab?**
+>   `scripts/hexa_sim_twin.py` stellt die Simulation für jedes dritte Live-Bild mit Deckenkamera-Wahrheit
+>   (`real_overhead_v4t.npz`, s1–s10 und Scans, 2104 Bilder) auf denselben Zustand (Pose, Dosen, Kopfwinkel) und
+>   rendert zwei Zwillinge: `look` (Randomisierung wie im Encoder-Training) und `plain` (ohne Looks). Gemessen wird mit
+>   `v8live` (Sim-trainiert + echte Sichtbarkeits-Labels) je Objekt: Trefferquote, Positionsfehler, signierter
+>   Peilfehler, auf echt / look / plain.
+>   Vorher gesehen: ein Probelauf mit 173 Bildern, Bildvergleich von sechs Tor-A-Scans: das echte Tor A ist ein
+>   Schachbrett aus dunkelblauen und weißen Feldern und erscheint deutlich größer und mittiger als im Zwilling
+>   (A5-Tafel 21 × 15 cm, Schwarz/Weiß).
+>   1. Tor-Positionsfehler von `v8live` auf echten Bildern mindestens doppelt so groß wie auf `look`-Zwillingen
+>      (Median über s2–s9).
+>   2. Der signierte Peilfehler von Tor A unterscheidet sich zwischen echt und `look` um mindestens 3° (Median):
+>      die Zwillinge zeigen einen Geometrie-/Pose-Versatz.
+>   3. Rote Dose: Trefferquote echt ≥ `look` − 0.05 (rot ist gut gelernt); Grün / Blau / Gelb: echt mindestens
+>      0.15 unter `look`.
+>   4. `plain` liegt bei Positionsfehlern näher an `look` als an echt (der Abstand zur Wirklichkeit ist nicht die
+>      fehlende Randomisierung, sondern die Geometrie / das Aussehen der Objekte).
+
+**Gemacht.** `scripts/hexa_sim_twin.py` (2128 Bilder, jedes dritte Live-Bild aus s1–s10 und den Scans, je ein `look`-
+und ein `plain`-Zwilling, 8 min lokal), `scripts/hexa_sim_twin_eval.py` mit `v8live` und (nach der Vorhersage,
+nicht vorhergesagt) `v10`. Bildvergleiche: `results/figures/hexa_twin_goalA.png`, `hexa_twin_goalB.png`,
+`hexa_twin_red.png` (Spalten: echt, look, plain, Peripherie echt, Peripherie plain).
+
+**Ergebnis** (`v8live`, Median auf s2–s9, Tore ohne Bildrand-Bilder; signierter Distanzfehler gelesen − wahr):
+
+| Objekt | Treffer echt / look / plain | Positionsfehler echt / look / plain | Distanzfehler echt / look / plain |
+|---|---|---|---|
+| Rot (982) | 0.89 / 0.95 / 0.99 | 15.1 / 6.9 / 7.9 cm | **+12.8** / −0.5 / −2.2 cm |
+| Grün (80) | 0.46 / 0.82 / 0.95 | 21.5 / 10.8 / 10.1 | +0.0 / −0.6 / −4.8 |
+| Blau (223) | **0.04** / 0.57 / 0.61 | 23.7 / 16.1 / 8.8 | −9.4 / +7.0 / −4.1 |
+| Gelb (221) | **0.12** / 0.76 / 0.98 | 20.0 / 8.6 / 8.4 | −6.4 / −0.9 / +1.2 |
+| Tor A (159) | 0.96 / 0.97 / 1.00 | 8.8 / 6.2 / 6.0 | **−6.7** / +0.2 / −2.8 |
+| Tor B (985) | 1.00 / 0.99 / 1.00 | 14.5 / 6.4 / 6.0 | **+11.3** / +1.4 / +0.7 |
+
+Peilfehler (signiert) überall klein (Tor A echt +0.5°, look −0.4°; Gelb echt −14.7° bei 12 % Treffern).
+`v10` (hat die echten Bilder im Training): echt B +0.2 cm, rot −0.1 cm — aber auf den Zwillingen derselben Szenen
+liest er B jetzt **−8.1 cm** (look) / −5.5 (plain) und Blau −13.5 cm: das Echt-Training hat den Abstand um ~8–10 cm
+verschoben, und in der Simulation fehlt dieselbe Verschiebung.
+
+Bildvergleich: Tor A ist live ein Schachbrett aus **dunkelblauen** und weißen Feldern und erscheint bei gleicher Pose
+deutlich größer als die A5-Tafel der Sim (Schwarz/Weiß); Tor B (Zielscheibe) hat live etwa die Größe der Sim-Tafel,
+sitzt im Bild aber anders; die Dose im Schieber steht live tiefer im Bild als im Zwilling.
+
+**Vergleich mit der Vorhersage.** 1 von 4.
+1. Tor-Positionsfehler echt ≥ 2 × look — **verfehlt** (B 2.3 ×, A nur 1.4 ×).
+2. Peilversatz Tor A echt gegen look ≥ 3° — **verfehlt** (+0.5° gegen −0.4°; der Versatz ist eine Distanz, keine Peilung).
+3. Rot echt ≥ look − 0.05, Grün/Blau/Gelb echt ≥ 0.15 darunter — **verfehlt** knapp bei Rot (0.89 gegen 0.95);
+   die drei anderen Farben stimmen (−0.36 / −0.53 / −0.64).
+4. `plain` näher an `look` als an echt — **getroffen** (alle sechs Objekte).
+
+**Schluss.**
+- Die größte Lücke ist **Geometrie, nicht Aussehen**: bei derselben Pose liest der Sim-trainierte Encoder Tor B und die
+  rote Dose live ~11–13 cm zu weit, auf den Zwillingen richtig; der echt-trainierte `v10` liest live richtig und in
+  der Sim ~8 cm zu nah. Dieselbe Szene ist also in der Sim „näher" als live. Das erklärt den späten B-Umschaltpunkt
+  von `v8live` live und, umgekehrt, warum `v10` in ProveNets Sim-Prüfung zu früh umschaltet und schlechter heimkehrt.
+- Mögliche Ursachen, die sich mit Messen klären lassen: der Bezugspunkt der Deckenkamera-Pose gegenüber der
+  Körpermitte der Sim (ein Versatz entlang der Blickrichtung wirkt genau so), die Kameraposition/-höhe/-neigung am Kopf,
+  Objektgrößen. Tor A liest live 7 cm zu **nah** — passt zu einer live größeren Tafel, die einen solchen Versatz
+  überdeckt.
+- Aussehen zählt für Blau und Gelb (live fast unsichtbar für `v8live`, Zwilling 0.57 / 0.76) und für die Farbe von
+  Tor A; die fehlende Randomisierung (`plain`) ist dagegen nicht das Problem.
+- Nächster Schritt: Bezugspunkt der Pose, Kamera-Einbaumaß, echte Tor- und Dosengrößen von ProveNet / dem Nutzer
+  erfragen, dann die Sim-Geometrie anpassen und die Zwillinge neu rendern — Ziel: `v8live` liest echt und Zwilling
+  gleich (Distanzfehler-Differenz < 3 cm). Erst dann ist die Sim ein brauchbarer Filter für echt-trainierte Encoder.
+
+**Belege.** Commit 4d3a4df (Vorhersage, Zwillings-Skript); `sim_twin_v1.npz` im Share `data/hexapush`; Bilder unter
+`results/figures/hexa_twin_*.png`.
+
 ## Laufend / offen
 
 - **Vorhersage (2026-12-08) — HexaPush-Encoder `v12a` / `v12b`: Sim-Anteil halten (Echt-Gewicht 0.3).**
@@ -9672,24 +9748,6 @@ B-Treffer Tag 0.85 / 0.64 (f1), 0.77 (f3). Sim `vis_acc` 0.932 / 0.939 / 0.935 /
   4. `B_fa_core` ≤ 0.06 in allen Gruppen.
   5. Der Abstandsfehler bei 0.75–1.05 m liegt in allen Gruppen zwischen −6 und +6 cm (`v11` f4: −10.9).
   Entscheidung: Die bessere Variante wird Endmodell (auf allem) und Kandidat für ProveNets Sim-Prüfung, wenn 1–4 halten.
-
-- **Vorhersage (2026-12-08) — Sim-Zwillinge: wo weicht die Simulation von echten Bildern ab?**
-  `scripts/hexa_sim_twin.py` stellt die Simulation für jedes dritte Live-Bild mit Deckenkamera-Wahrheit
-  (`real_overhead_v4t.npz`, s1–s10 und Scans, 2104 Bilder) auf denselben Zustand (Pose, Dosen, Kopfwinkel) und
-  rendert zwei Zwillinge: `look` (Randomisierung wie im Encoder-Training) und `plain` (ohne Looks). Gemessen wird mit
-  `v8live` (Sim-trainiert + echte Sichtbarkeits-Labels) je Objekt: Trefferquote, Positionsfehler, signierter
-  Peilfehler, auf echt / look / plain.
-  Vorher gesehen: ein Probelauf mit 173 Bildern, Bildvergleich von sechs Tor-A-Scans: das echte Tor A ist ein
-  Schachbrett aus dunkelblauen und weißen Feldern und erscheint deutlich größer und mittiger als im Zwilling
-  (A5-Tafel 21 × 15 cm, Schwarz/Weiß).
-  1. Tor-Positionsfehler von `v8live` auf echten Bildern mindestens doppelt so groß wie auf `look`-Zwillingen
-     (Median über s2–s9).
-  2. Der signierte Peilfehler von Tor A unterscheidet sich zwischen echt und `look` um mindestens 3° (Median):
-     die Zwillinge zeigen einen Geometrie-/Pose-Versatz.
-  3. Rote Dose: Trefferquote echt ≥ `look` − 0.05 (rot ist gut gelernt); Grün / Blau / Gelb: echt mindestens
-     0.15 unter `look`.
-  4. `plain` liegt bei Positionsfehlern näher an `look` als an echt (der Abstand zur Wirklichkeit ist nicht die
-     fehlende Randomisierung, sondern die Geometrie / das Aussehen der Objekte).
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
