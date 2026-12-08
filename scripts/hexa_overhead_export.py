@@ -72,8 +72,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(share_dir() / "real_overhead_v1.npz"))
     ap.add_argument("--dt-max", type=float, default=150.0)
+    ap.add_argument("--runs", nargs="*", default=None, help="run=stamp pairs instead of the built-in runs 43-50")
     a = ap.parse_args()
-    parts = [export_run(r, s, a.dt_max) for r, s in RUNS.items()]
+    runs = dict(x.split("=") for x in a.runs) if a.runs else RUNS
+    parts = [export_run(r, s, a.dt_max) for r, s in runs.items()]
     D = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     np.savez_compressed(a.out, **D)
     for p in parts:

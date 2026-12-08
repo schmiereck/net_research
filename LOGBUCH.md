@@ -9448,6 +9448,41 @@ für die Farben: die 32 Schieber-Scans von ProveNet und neue Läufe mit stabilem
 Export `data/hexapush/real_overhead_v1.npz` / `real_goal_frames_v4.npz` (Share), Worker-Job
 `20261207-140943-hexa_percept_v9live_t`, netresearch efd0a0b.
 
+## 2026-12-08 — HexaPush: `v9live` auf den neuen Live-Läufen 51–57 (ohne Vorhersage)
+
+**Frage.** ProveNet fährt mit `v9live` live (Läufe 51–57, rot, Heim-FSM `h3bc3` / `h3bc3m1`) und findet: Heimweg-Halt
+weiter ~0,56 m vor B, Tor-A-Sektor um ~10° versetzt. Hält der Gewinn von `v9live_t` (Tor B 1,9 cm auf 47 / 50) auf
+neuen Läufen?
+
+**Gemacht.** `scripts/hexa_overhead_export.py --runs` für 51–57 → `real_overhead_t51.npz` (1262 Bilder, Orakel
+stabil, alle Dosen; 1152 Bilder Heimphase). Keiner dieser Läufe ist im Training. `hexa_overhead_eval.py` und
+Peilungsfehler (Median gelesen − wahr, positiv = links).
+
+**Ergebnis.**
+
+| Messung (51–57) | `v8live` | `v9live_t` | `v9live` |
+|---|---|---|---|
+| Tor B 0,4–0,6 m gelesen − wahr (n = 103–104) | +13,0 cm | +23,5 cm | +20,3 cm |
+| Tor B Fehlalarme (B außerhalb der Bildgeometrie) | 0,27 | 0,52 | 0,53 |
+| Tor B Peilung | −5,7° | – | −8,5° |
+| Tor A Peilung (\|Fehler\| Median) | +0,9° (3,1°) | – | +8,2° (12,1°) |
+| Rot Recall / Lagefehler | 0,97 / 18,6 cm | 0,87 / 37,3 cm | 0,87 / 42,3 cm |
+| Grün / Gelb Recall | 0,52 / 0,39 | 0,27 / 0,24 | 0,11 / 0,21 |
+
+Zum Vergleich auf den Trainingsläufen 43–50: `v9live` Tor-A-Peilung −0,1°, Tor B 0,3°. B-Fehlalarme liegen meist
+bei B näher als 0,9 m und innerhalb 40° der Blickachse (teils Rand der Geometrie-Labels). Im Export liegen nur 61 von
+786 B-Bildern bei 0,6–0,9 m (676 bei 0,4–0,6 m).
+
+**Schluss.** `v9live` hat die acht Deckenkamera-Läufe auswendig gelernt (1307 Bilder, bei 16 je Update über 40 000
+Updates jedes rund 500-mal gesehen). Der Test von `v9live_t` auf 47 / 50 war zu nah an den Trainingsläufen (gleiche
+Serie, gleiche Wege) und hat das überschätzt; auf den neuen Läufen ist `v9live` in fast allem schlechter als
+`v8live`, und der Tor-A-Versatz ist ein Fehler von `v9live`. Empfehlung an ProveNet: live zurück auf `v8live`.
+Nächster Versuch nur mit allen Läufen 43–57, Kreuzprüfung nach Serien (nicht nach Einzelläufen), kleinerem
+Echtbild-Anteil und Vorhersage vorher.
+
+**Belege.** `data/hexapush/real_overhead_t51.npz` (Share), HexaPush-Episoden `live_fsm_live_task0_1796658485`,
+`-658692`, `-658858`, `-711353`, `-712574`, `-712677`, `-712800`, ProveNet-Nachrichten 2026-12-08.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
