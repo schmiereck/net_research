@@ -152,7 +152,10 @@ def load_overhead(name, runs):
     """Live frames with overhead-camera truth (scripts/hexa_overhead_export.py): pos [N,6,2], vis [N,6], mask m [N,6]."""
     p = Path(name) if Path(name).exists() else share_dir() / name
     d = np.load(p)
-    k = np.isin(d["run"].astype(str), [str(r) for r in runs])
+    sel = [str(r) for r in runs]               # run ids, or whole series names of the v2 export (s1..s4, scan_on, ...)
+    k = np.isin(d["run"].astype(str), sel)
+    if "series" in d.files:
+        k |= np.isin(d["series"].astype(str), sel)
     O = {x: d[x][k] for x in ("fov", "per", "head", "pos", "vis", "m")}
     O["m"] &= np.isfinite(O["pos"]).all(-1)
     O["pos"] = np.nan_to_num(O["pos"])      # masked anyway, but NaN x 0 = NaN would poison the loss

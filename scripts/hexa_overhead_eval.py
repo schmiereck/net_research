@@ -3,6 +3,22 @@ visibility recall / false-alarm rate on labelled frames (threshold 0.5), and for
 and seen: median signed distance error (read - true) and median position error, with the goals split by true distance.
 
     python scripts/hexa_overhead_eval.py v8live v9live_t --runs 47 50
+
+--pn prints the four numbers the home controller needs (ProveNet, 2026-12-08), per selected series (--series):
+  1 B 0.90: true distance to goal B at the first frame of a run where B is read as seen and nearer than 0.90 m
+            (distance bin 3 -> 2 of code h0); median over runs, target 0.90;
+  2 A 0.40: same for goal A and 0.40 m (bin 0), target 0.40;
+  3 bearing: median |read - true bearing| of A and of B over frames where the goal is in view and read as seen;
+  4 B false alarms: share of frames with B out of view that read B as seen.
+The task-0 runs mostly start already within 0.90 m of B (first valid frame 0.47-0.88 m), so the run-wise crossing
+1 mostly measures the start distance; the frame-wise switch point is the better number:
+  1f / 2f: the true distance t* at which the reading switches bin (frames with the goal in view and read as seen,
+           true distance within +-0.25 m of the boundary; t* = the threshold on the true distance that best agrees
+           with "read < boundary"), plus the share of those frames in the right bin.
+Frame-wise also: median signed distance error of B for true 0.75-1.05 m (around the 0.90 boundary). Scans stand
+still, so the run-wise crossing (1, 2) is only computed for driving runs.
+
+    python scripts/hexa_overhead_eval.py v8live v10_f1 --data real_overhead_v2.npz --series s1 scan_day --pn
 """
 import argparse
 import sys
@@ -27,13 +43,60 @@ def read(tag, d):
     return pos.numpy(), torch.sigmoid(vl).numpy()
 
 
+def pn(d, k, pos, vis):
+    """The four controller numbers on the frames k (see module doc)."""
+    out = {}
+    runs = [r for r in dict.fromkeys(d["run"][k].tolist()) if not r.startswith("scan")]
+    for o, lim, name in ((5, 0.90, "B0.90"), (4, 0.40, "A0.40")):
+        xs = []
+        for r in runs:
+            j = np.flatnonzero(k & (d["run"] == r))
+            hit = (vis[j, o] > 0.5) & (np.linalg.norm(pos[j, o], axis=-1) < lim)
+            if hit.any():
+                xs.append(float(np.linalg.norm(d["pos"][j[np.argmax(hit)], o])))
+        out[name] = (round(float(np.median(xs)), 3) if xs else None, len(xs))
+    for o, lim, name in ((5, 0.90, "B0.90f"), (4, 0.40, "A0.40f")):
+        sv = k & d["vis"][:, o] & (vis[:, o] > 0.5)
+        tr = np.linalg.norm(d["pos"][:, o], axis=-1)
+        w = sv & (np.abs(tr - lim) <= 0.25)
+        if w.sum() >= 5:
+            rn = np.linalg.norm(pos[w, o], axis=-1) < lim
+            grid = np.arange(lim - 0.25, lim + 0.2501, 0.01)
+            agree = [((tr[w] < t) == rn).mean() for t in grid]
+            out[name] = (round(float(grid[int(np.argmax(agree))]), 2), round(float(((tr[w] < lim) == rn).mean()), 2), int(w.sum()))
+    for o, name in ((4, "A"), (5, "B")):
+        sv = k & d["vis"][:, o] & (vis[:, o] > 0.5)
+        tb = np.degrees(np.arctan2(d["pos"][sv, o, 1], d["pos"][sv, o, 0]))
+        rb = np.degrees(np.arctan2(pos[sv, o, 1], pos[sv, o, 0]))
+        e = (rb - tb + 180) % 360 - 180
+        out["bear_" + name] = (round(float(np.median(np.abs(e))), 1), round(float(np.median(e)), 1), int(sv.sum())) if sv.any() else None
+    nv = k & ~d["vis"][:, 5]
+    out["B_fa"] = (round(float((vis[nv, 5] > 0.5).mean()), 3), int(nv.sum()))
+    sv = k & d["vis"][:, 5] & (vis[:, 5] > 0.5)
+    tr = np.linalg.norm(d["pos"][:, 5], axis=-1)
+    b = sv & (tr >= 0.75) & (tr < 1.05)
+    out["B_err_0.75-1.05"] = (round(float(np.median(np.linalg.norm(pos[b, 5], axis=-1) - tr[b])) * 100, 1), int(b.sum())) if b.any() else None
+    out["B_rec"] = round(float((vis[k & d["vis"][:, 5], 5] > 0.5).mean()), 3)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("encoders", nargs="+")
     ap.add_argument("--data", default="real_overhead_v1.npz")
     ap.add_argument("--runs", nargs="*", default=None)
+    ap.add_argument("--series", nargs="*", default=None, help="v2 data: series to score (s1..s4, scan_on, scan_day)")
+    ap.add_argument("--pn", action="store_true", help="only the four controller numbers, per series")
     a = ap.parse_args()
     d = dict(np.load(share_dir() / a.data))
+    if a.pn:
+        for tag in a.encoders:
+            pos, vis = read(tag, d)
+            for se in a.series or sorted(set(d["series"].tolist())):
+                print(tag, se, pn(d, d["series"] == se, pos, vis), flush=True)
+        return
+    if a.series:
+        a.runs = sorted(set(d["run"][np.isin(d["series"], a.series)].tolist()))
     runs = a.runs or sorted(set(d["run"].tolist()))
     for tag in a.encoders:
         pos, vis = read(tag, d)

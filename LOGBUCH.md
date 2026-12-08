@@ -9485,5 +9485,31 @@ Echtbild-Anteil und Vorhersage vorher.
 
 ## Laufend / offen
 
+- **Vorhersage (2026-12-08) — HexaPush-Encoder `v10` (Nachfolger von `v8live`), Kreuzprüfung nach ganzen Serien.**
+  Auftrag von ProveNet (ACC message_MuiCVS93zb7htNCqQl9XLA), Plan von mir vom 2026-12-08. Daten `real_overhead_v2.npz`
+  (`scripts/hexa_overhead_export.py --v2`, 3314 Bilder mit Deckenkamera-Wahrheit): Serien s1 = Läufe 43–50 (1307),
+  s2 = 51–53 (554), s3 = 54–57 (708), s4 = 58–60 (478), dazu ProveNets Tor-Scans (Roboter steht 0.35–1.05 m vor einer
+  Tormitte, Kopf −22.5/0/+22.5°) nach Licht: scan_on (126, Lampe an, zwei Positionen mit Störern ausgelassen,
+  `_clean` dafür drin), scan_day (141, Tageslicht). Neu im Export: Dosen, die das Orakel in den Rumpf legt (< 0.09 m,
+  blaue Platine vor HexaPush 7e3771e), sind maskiert.
+  Training wie `v9live` (Sim-Daten, `real_goal_frames_v4`, `--real-can`, 40000 Updates), aber `--ov-n 6` statt 16
+  (je Bild etwa 70 statt 490 Wiederholungen). Vier Falten: f1 ohne s1 + Scans Tageslicht, f2 ohne s2 + Scans Lampe,
+  f3 ohne s3 + Scans Tageslicht, f4 ohne s4 + Scans Lampe (die ausgelassenen Scans sind die Prüf-Scans der Falte).
+  Endmodell `v10` auf allem. Gemessen wird jede Falte auf ihrer ausgelassenen Serie gegen `v8live` auf derselben
+  Serie (`scripts/hexa_overhead_eval.py --pn`).
+  Vorher gesehen: `v8live` und `v9live` auf allen Serien mit diesen Maßen. `v8live` (s1/s2/s3/s4): Umschaltpunkt
+  B Bin 3→2 (Soll 0.90) 0.75/0.73/0.75/0.85 m; |Peilfehler| B 3.2/3.7/5.9/4.2°, A 4.9/2.8/3.6/2.7°; B-Fehlalarme
+  0.04/0.06/0.50/0.11; Scans (Tag/Lampe) B-Umschaltpunkt 0.86/0.85, |Peilfehler| A 12.0/9.6°, B 7.1/5.2°. Außerdem
+  gesehen: Die Läufe starten meist schon näher als 0.90 m an B (erstes gültiges Bild 0.47–0.88 m); deshalb ist der
+  Umschaltpunkt bildweise gemessen (wahre Distanz, an der „gelesen < 0.90" am besten trennt, Bilder ±0.25 m um die Grenze).
+  1. B-Umschaltpunkt näher an 0.90 als `v8live` in mindestens 3 von 4 Serien; Median der 4 Falten ≥ 0.82 m.
+  2. |Peilfehler| B ≤ `v8live` in mindestens 3 von 4 Serien, keine Serie über 5°.
+  3. |Peilfehler| A: kein Rückfall wie bei `v9live` — keine Serie über 6°, mindestens 3 von 4 ≤ `v8live` + 1°.
+  4. B-Fehlalarme: s3 von 0.50 auf ≤ 0.25; die anderen Serien höchstens `v8live` + 0.03.
+  5. Prüf-Scans (anderes Licht): |Peilfehler| B ≤ `v8live` in beiden Lichtern, B-Trefferquote ≥ 0.85.
+  6. Sim-Prüfung `vis_acc` aller fünf Modelle ≥ 0.955.
+  A-Umschaltpunkt 0.40: zu wenige Bilder je Serie (15–22), nur berichtet, ohne Vorhersage.
+  Entscheidung: `v10` geht als Kandidat an ProveNet, wenn 1, 2 und 4 halten; live nur nach dem Nutzer.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

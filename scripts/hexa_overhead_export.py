@@ -8,7 +8,12 @@ objects carry a trusted label:
   - goals: always (fixed table positions);
   - cans: gt_cans_valid, but before the oracle fix (HexaPush 581ec8a, runs 43-49) only red was stable; green / blue
     of runs 48 / 49 come from the user's tape measurements, trusted until the robot centre first comes within 0.25 m
-    of the can (afterwards the can may have been pushed).
+    of the can (afterwards the can may have been pushed);
+  - a can the oracle places inside the robot body (< 0.09 m from the body centre) is masked: before HexaPush 7e3771e
+    the blue board inside the robot was reported as the blue can.
+--v2 adds the runs 51-60 and ProveNet's goal scans (data/episodes/live_scan/live_scan_live_goal*, robot standing at
+0.35-1.05 m before a goal centre, head -22.5/0/+22.5 deg, lamp on / daylight) with a series field for the cross-check
+by whole series: s1 = runs 43-50, s2 = 51-53, s3 = 54-57, s4 = 58-60, scan_on / scan_day = goal scans by light.
 
     python scripts/hexa_overhead_export.py --out <share>/hexapush/real_overhead_v1.npz
 """
@@ -25,21 +30,32 @@ sys.path.insert(0, str(ROOT))
 from netresearch.hexa_percept import N_OBJ, in_view, share_dir, to_robot  # noqa: E402
 
 EP = Path(r"C:\Users\thomas\Projekte\HexaPush\data\episodes\live_fsm")
+SCAN = Path(r"C:\Users\thomas\Projekte\HexaPush\data\episodes\live_scan")
 # run number -> episode stamp (ProveNet ACC notes 2026-12-07)
 RUNS = {"43": "1796634215", "44": "1796634343", "45": "1796634487", "46": "1796634623", "47": "1796634838",
         "48": "1796637113", "49": "1796637265", "50": "1796638327"}
+RUNS_V2 = {**RUNS, "51": "1796658485", "52": "1796658692", "53": "1796658858", "54": "1796711353", "55": "1796712574",
+           "56": "1796712677", "57": "1796712800", "58": "1796721685", "59": "1796721784", "60": "1796721901"}
+SCAN_SKIP = ("goalB100_y+22_lamp_on_1", "goalB085_y+22_lamp_on_1")    # boxes / soldering station in view; _clean redone
 STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trusted from this run on
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
 
 
-def export_run(run, stamp, dt_max):
-    f = glob.glob(str(EP / f"live_fsm_*_{stamp}.npz"))[0]
+def series_of(run):
+    if run.startswith("scan"):
+        return run.split(":")[0]
+    r = int(run)
+    return "s1" if r <= 50 else "s2" if r <= 53 else "s3" if r <= 57 else "s4"
+
+
+def export_run(run, stamp, dt_max, f=None):
+    f = f or glob.glob(str(EP / f"live_fsm_*_{stamp}.npz"))[0]
     d = np.load(f)
     T = len(d["action_id"])
     pose, ok = d["gt_robot_xy_yaw"], d["gt_valid"] & (np.abs(d["gt_dt_ms"]) <= dt_max)
     cans = d["gt_cans_xy"].copy()
     cm = d["gt_cans_valid"].copy()
-    if int(run) < STABLE_FROM:
+    if not run.startswith("scan") and int(run) < STABLE_FROM:
         cm[:, 1:] = False
     for k, xy in TAPE.get(run, {}).items():
         near = np.linalg.norm(pose[:, :2] - np.array(xy), axis=-1) < 0.25
@@ -58,14 +74,27 @@ def export_run(run, stamp, dt_max):
         for k in range(N_OBJ):
             z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
             vis[t, k] = in_view(pos[t, k], float(d["head_pan_deg"][t]), float(d["head_tilt_deg"][t]), z0, z1)
-        m[t, :4], m[t, 4:] = cm[t] & np.isfinite(pos[t, :4]).all(-1), True
+        inside = np.linalg.norm(np.nan_to_num(pos[t, :4], nan=9.0), axis=-1) < 0.09
+        m[t, :4], m[t, 4:] = cm[t] & np.isfinite(pos[t, :4]).all(-1) & ~inside, True
     pos = np.nan_to_num(pos)                # invalid cans are NaN in the oracle data; masked, but NaN x 0 = NaN
     keep = ok
-    task = int(re.search(r"_task(\d+)_", f).group(1))
+    task = int(re.search(r"_task(\d+)_", f).group(1)) if "_task" in f else -1
     return {"fov": d["fovea_rgb"][keep], "per": d["periph_rgb"][keep],
             "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32)[keep],
             "pos": pos[keep], "vis": vis[keep], "m": m[keep], "run": np.full(keep.sum(), run),
-            "frame": np.flatnonzero(keep), "task": np.full(keep.sum(), task)}
+            "frame": np.flatnonzero(keep), "task": np.full(keep.sum(), task),
+            "series": np.full(keep.sum(), series_of(run))}
+
+
+def scan_runs():
+    out = {}
+    for f in sorted(glob.glob(str(SCAN / "live_scan_live_goal*.npz"))):
+        name = Path(f).name[len("live_scan_live_"):-4]
+        if name.startswith(SCAN_SKIP):
+            continue
+        light = "scan_day" if "lamp_off_daylight" in name else "scan_on"
+        out[f"{light}:{name.split('_lamp')[0]}"] = f
+    return out
 
 
 def main():
@@ -73,9 +102,12 @@ def main():
     ap.add_argument("--out", default=str(share_dir() / "real_overhead_v1.npz"))
     ap.add_argument("--dt-max", type=float, default=150.0)
     ap.add_argument("--runs", nargs="*", default=None, help="run=stamp pairs instead of the built-in runs 43-50")
+    ap.add_argument("--v2", action="store_true", help="runs 43-60 plus the goal scans, with series labels")
     a = ap.parse_args()
-    runs = dict(x.split("=") for x in a.runs) if a.runs else RUNS
+    runs = dict(x.split("=") for x in a.runs) if a.runs else RUNS_V2 if a.v2 else RUNS
     parts = [export_run(r, s, a.dt_max) for r, s in runs.items()]
+    if a.v2:
+        parts += [export_run(r, None, a.dt_max, f) for r, f in scan_runs().items()]
     D = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     np.savez_compressed(a.out, **D)
     for p in parts:
