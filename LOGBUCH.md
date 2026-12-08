@@ -9582,30 +9582,82 @@ den Rand des Suchgitters).
 `hexa_percept_v10*_s0.pt` im Share; Zeilen in `results/hexa_percept.jsonl`; Daten `real_overhead_v2p.npz`,
 `real_overhead_v3.npz` (Share `data/hexapush`).
 
-## Laufend / offen
+## 2026-12-08 — HexaPush: Encoder `v11` (`v10` + Serien s5–s9, Rand-Maske für Tore)
 
-- **Vorhersage (2026-12-08) — HexaPush-Encoder `v11`: `v10` plus ProveNets neue Serien s5–s9, Rand-Maske für Tore.**
-  ProveNet will `v11` trotz `v10`-Ergebnis (ACC message_Qtf8N7G4Kiz7hjACV4mEIA); live entscheidet der Nutzer.
-  Daten `real_overhead_v4.npz` (`--v2 --later`, 6306 Bilder): s1–s4 wie bei `v10`, s5 Heimwege (596), s6 task0 (1003),
-  s7 gedämpfte Lampe (184), s8 hell (752), s9 Grün als Ziel (402), Scans nach Licht; s10 (Kopf unten, 55) nicht im
-  Training. Neu: Feld `edge` — ein Tor, dessen Mitte innerhalb ±6° vom seitlichen Bildrand liegt, ist im
-  Sichtbarkeits-Label unsicher (das Tor ist breiter als die 4 cm der Regel; Anlass: Lauf 55 in `v10`); im Training
-  bekommen diese Tor-Bilder keinen Verlust (10.8 % der B-, 2 % der A-Bilder), in der Bewertung zählt `B_fa_core`
-  die Fehlalarme ohne sie. Training sonst wie `v10` (`--ov-n 6`, 40000 Updates). Falten nach Gruppen:
-  f1 ohne s1 + Scans Tag, f2 ohne s5+s6 + Scans Lampe, f3 ohne s7+s8+s9 + Scans Tag, f4 ohne s2+s3+s4 + Scans Lampe;
-  Endmodell `v11` auf allem.
-  Vorher gesehen, `v8live` auf den Gruppen (s1 / s5+s6 / s7+s8+s9 / s2+s3+s4): Umschaltpunkt B 0.75/0.72/0.89/0.85;
-  Peilung B 3.2/3.3/3.3/4.9°, A 4.9/3.2/3.1/2.9°; `B_fa_core` 0.029/0.010/0.012/0.055; Scans Lampe/Tag Peilung B
-  5.2/7.1°, A 9.6/12.0°, B-Treffer 0.99/0.85. `v10` (hat s1–s4 gesehen, s5–s9 nicht): Umschaltpunkt s5+s6 0.95,
-  s7+s8+s9 0.86.
-  1. Umschaltpunkt B näher an 0.90 als `v8live` in mindestens 3 von 4 Gruppen; alle vier zwischen 0.82 und 0.98 m.
-  2. Peilung B ≤ `v8live` + 0.5° in mindestens 3 von 4 Gruppen, keine über 6°.
-  3. Peilung A ≤ `v8live` + 1.5° in mindestens 3 von 4 Gruppen, keine über 7°.
-  4. `B_fa_core` ≤ 0.06 in allen vier Gruppen.
-  5. Prüf-Scans (anderes Licht): Peilung B ≤ `v8live` in beiden Lichtern, B-Treffer ≥ 0.85.
-  6. Sim `vis_acc` aller fünf Modelle ≥ 0.940.
-  7. f2 und f3 auf s5+s6 bzw. s7+s8+s9 mindestens so nah an 0.90 wie `v10` (Toleranz 0.02).
-  Entscheidung: `v11` geht als Kandidat an ProveNet (Sim-Prüfung dort), wenn 1, 2, 3 und 4 halten.
+**Frage.** Hält der Gewinn beim B-Umschaltpunkt, wenn ProveNets neue Serien s5–s9 mittrainiert werden, und wird die
+Peilung dabei stabiler? Nach `v10` will ProveNet diesen Versuch trotz verfehlter Regel (ACC message_Qtf8N7G4Kiz7hjACV4mEIA).
+
+**Vorhersage** (aus „Laufend", vor dem Lauf):
+
+> - **Vorhersage (2026-12-08) — HexaPush-Encoder `v11`: `v10` plus ProveNets neue Serien s5–s9, Rand-Maske für Tore.**
+>   ProveNet will `v11` trotz `v10`-Ergebnis (ACC message_Qtf8N7G4Kiz7hjACV4mEIA); live entscheidet der Nutzer.
+>   Daten `real_overhead_v4.npz` (`--v2 --later`, 6306 Bilder): s1–s4 wie bei `v10`, s5 Heimwege (596), s6 task0 (1003),
+>   s7 gedämpfte Lampe (184), s8 hell (752), s9 Grün als Ziel (402), Scans nach Licht; s10 (Kopf unten, 55) nicht im
+>   Training. Neu: Feld `edge` — ein Tor, dessen Mitte innerhalb ±6° vom seitlichen Bildrand liegt, ist im
+>   Sichtbarkeits-Label unsicher (das Tor ist breiter als die 4 cm der Regel; Anlass: Lauf 55 in `v10`); im Training
+>   bekommen diese Tor-Bilder keinen Verlust (10.8 % der B-, 2 % der A-Bilder), in der Bewertung zählt `B_fa_core`
+>   die Fehlalarme ohne sie. Training sonst wie `v10` (`--ov-n 6`, 40000 Updates). Falten nach Gruppen:
+>   f1 ohne s1 + Scans Tag, f2 ohne s5+s6 + Scans Lampe, f3 ohne s7+s8+s9 + Scans Tag, f4 ohne s2+s3+s4 + Scans Lampe;
+>   Endmodell `v11` auf allem.
+>   Vorher gesehen, `v8live` auf den Gruppen (s1 / s5+s6 / s7+s8+s9 / s2+s3+s4): Umschaltpunkt B 0.75/0.72/0.89/0.85;
+>   Peilung B 3.2/3.3/3.3/4.9°, A 4.9/3.2/3.1/2.9°; `B_fa_core` 0.029/0.010/0.012/0.055; Scans Lampe/Tag Peilung B
+>   5.2/7.1°, A 9.6/12.0°, B-Treffer 0.99/0.85. `v10` (hat s1–s4 gesehen, s5–s9 nicht): Umschaltpunkt s5+s6 0.95,
+>   s7+s8+s9 0.86.
+>   1. Umschaltpunkt B näher an 0.90 als `v8live` in mindestens 3 von 4 Gruppen; alle vier zwischen 0.82 und 0.98 m.
+>   2. Peilung B ≤ `v8live` + 0.5° in mindestens 3 von 4 Gruppen, keine über 6°.
+>   3. Peilung A ≤ `v8live` + 1.5° in mindestens 3 von 4 Gruppen, keine über 7°.
+>   4. `B_fa_core` ≤ 0.06 in allen vier Gruppen.
+>   5. Prüf-Scans (anderes Licht): Peilung B ≤ `v8live` in beiden Lichtern, B-Treffer ≥ 0.85.
+>   6. Sim `vis_acc` aller fünf Modelle ≥ 0.940.
+>   7. f2 und f3 auf s5+s6 bzw. s7+s8+s9 mindestens so nah an 0.90 wie `v10` (Toleranz 0.02).
+>   Entscheidung: `v11` geht als Kandidat an ProveNet (Sim-Prüfung dort), wenn 1, 2, 3 und 4 halten.
+
+**Gemacht.** `real_overhead_v4.npz` (Feld `edge`), fünf Jobs 20261208-174308 … -174312 (je 44–50 min, nacheinander),
+Bewertung `hexa_overhead_eval.py --pn` jede Falte auf ihrer ausgelassenen Gruppe und dem ausgelassenen Licht.
+Zwischendurch (nach der Vorhersage, vor der Auswertung) gesehen: ProveNets Sim-Prüfung von `v10` auf dem Heimweg
+(home_b ok 0.58–0.71 mit `v8live` → 0.19–0.39 mit `v10`) und drei Live-Heimwege mit `v10` (6.7 / 0.7 / 47.6 cm), dazu
+drei Live-Läufe, in denen das Schieber-Bit von `v10` an der Bande blind blieb.
+
+**Ergebnis** (Falte auf ihrer ausgelassenen Gruppe; `v8live` / `v11_fk`):
+
+| Gruppe | Umschaltpunkt B (Soll 0.90) | B-Fehler 0.75–1.05 m | Peilung B | Peilung A | `B_fa_core` |
+|---|---|---|---|---|---|
+| s1, f1 | 0.75 / **0.88** | +4.8 / −4.6 cm | 3.2 / 4.6 | 4.9 / 5.3 | 0.029 / 0.021 |
+| s5+s6, f2 | 0.72 / **0.94** | +4.9 / −4.9 | 3.3 / 2.8 | 3.2 / 3.9 | 0.010 / 0.006 |
+| s7+s8+s9, f3 | 0.89 / 0.88 | +1.0 / +2.4 | 3.3 / 1.8 | 3.1 / 4.0 | 0.012 / 0.033 |
+| s2+s3+s4, f4 | 0.85 / 0.98 | −0.3 / −10.9 | 4.9 / 2.9 | 2.9 / 4.2 | 0.055 / 0.017 |
+
+Prüf-Scans (anderes Licht), Peilung B `v8live` / Falte: Tag 7.1 / 4.2 (f1), 3.5 (f3); Lampe 5.2 / 9.1 (f2), 6.8 (f4);
+B-Treffer Tag 0.85 / 0.64 (f1), 0.77 (f3). Sim `vis_acc` 0.932 / 0.939 / 0.935 / 0.933, `v11` 0.935 (`v10` 0.944,
+`v8live` 0.968).
+
+**Vergleich mit der Vorhersage.** 4 von 7.
+1. Umschaltpunkt B näher an 0.90 in ≥ 3 von 4, alle 0.82–0.98 — **verfehlt**: alle im Band, aber nur 2 von 4 näher;
+   s7+s8+s9 lag mit `v8live` schon bei 0.89, und f4 schießt auf 0.98 hinaus (liest B jetzt 11 cm zu nah).
+2. Peilung B ≤ `v8live` + 0.5° in ≥ 3 von 4, keine über 6° — **getroffen** (3 von 4; s1 4.6 gegen 3.7).
+3. Peilung A ≤ `v8live` + 1.5° in ≥ 3 von 4, keine über 7° — **getroffen** (4 von 4, höchstens 5.3°).
+4. `B_fa_core` ≤ 0.06 überall — **getroffen** (0.006–0.033).
+5. Prüf-Scans — **verfehlt** (Lampe 9.1 / 6.8° gegen 5.2°; B-Treffer Tag 0.64 / 0.77).
+6. Sim `vis_acc` ≥ 0.940 — **verfehlt** (0.932–0.939).
+7. f2 / f3 mindestens so nah an 0.90 wie `v10` — **getroffen** (0.94 gegen 0.95, 0.88 gegen 0.86).
+
+**Schluss.**
+- Mehr Serien machen die Peilung stabil: der feste Versatz von `v10_f1` (B 8.0°, A 9.0° ohne s1) ist bei `v11_f1` weg
+  (4.6° / 5.3°). Die Rand-Maske nimmt die Schein-Fehlalarme heraus; echte B-Fehlalarme liegen bei 1–3 %.
+- Der B-Umschaltpunkt wird früher, kippt aber in einer Gruppe ins Gegenteil (0.98, −11 cm): der Encoder liest B jetzt
+  zu nah statt zu weit. Unverzerrt ist das noch nicht.
+- Die Sim-Leistung sinkt mit jedem Echt-Anteil weiter (0.968 → 0.944 → 0.935). ProveNets Sim-Prüfung von `v10` zeigt,
+  dass das den Heimweg in der Simulation deutlich kostet; live waren zwei von drei `v10`-Heimwegen die besten bisher.
+  Sim und live widersprechen sich also; die Sim-Prüfung ist als Filter für Encoder mit Echt-Training fraglich,
+  solange die Simulation selbst nicht wie die echten Bilder aussieht.
+- Nach meiner Regel (1–4 müssen halten) ist `v11` **kein** Kandidat. Nächster Versuch: Sim-Anteil halten (Echt-Gewicht
+  `--ov-w` 0.5 oder mehr Updates) und das Schieber-Bit gezielt mit ProveNets Bande-/Kopf-unten-Läufen (s10, s13)
+  trainieren — das ist der Fehler, der live zuletzt Fänge gekostet hat.
+
+**Belege.** Commit 58c70ae (Vorhersage, Rand-Maske); Gewichte `hexa_percept_v11*_s0.pt` im Share; Zeilen in
+`results/hexa_percept.jsonl`.
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
