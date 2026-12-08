@@ -106,6 +106,10 @@ def export_run(run, stamp, dt_max, f=None):
             "pos": pos[keep], "vis": vis[keep], "m": m[keep], "run": np.full(keep.sum(), run),
             "frame": np.flatnonzero(keep), "task": np.full(keep.sum(), task),
             "series": np.full(keep.sum(), series_of(run)), "edge": edge[keep],
+            # absolute state for the sim twins (scripts/hexa_sim_twin.py): robot pose, cans (NaN = unknown), whether the
+            # robot moved into this frame (camera blur in the sim depends on it), head angles as commanded
+            "robot_abs": pose[keep].astype(np.float32), "cans_abs": np.where(cm[:, :, None], cans, np.nan)[keep].astype(np.float32),
+            "moved": np.r_[False, (d["action_id"][:-1] >= 1) & (d["action_id"][:-1] <= 8)][keep] if "action_id" in d.files else np.zeros(keep.sum(), bool),
             "phase": (d["phase"] if "phase" in d.files else np.full(T, ""))[keep].astype("<U8")}
 
 
