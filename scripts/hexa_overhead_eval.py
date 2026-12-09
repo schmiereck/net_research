@@ -83,7 +83,12 @@ def cip_scores(d, k, pos, vis, p, thr):
     down = d["head"][:, 1] < -5
     ca = d["cans_abs"][n, tc]
     border = (np.minimum(0.75 - np.abs(ca[:, 0]), 0.40 - np.abs(ca[:, 1])) < 0.10) & np.isfinite(ca).all(-1)
-    readers = {"pix": ((d["safety"] >> 2) & 1).astype(bool)}
+    readers = {"pix": ((d["safety"] >> 2) & 1).astype(bool)}      # as logged live (safety_v2.2 before 2026-12-09)
+    import os
+    sys.path.insert(0, os.environ.get("HEXAPUSH_DIR", r"C:\Users\thomas\Projekte\HexaPush"))
+    from sim.safety_detector import compute_safety_bits_v1          # current pixel rule (safety_v2.3), per frame
+    readers["pix23"] = np.array([bool((compute_safety_bits_v1(d["fov"][i], d["per"][i], float(d["head"][i, 0]),
+                                                               float(d["head"][i, 1]))[0] >> 2) & 1) if m[i] else False for i in n])
     code = np.array([code_v0(pos[i], vis[i], float(d["head"][i, 0]), int(tc[i]), int(max(d["task"][i], 0)) % 2) if m[i] else 0
                      for i in n])
     readers["code"] = ((code & 1) == 1) & (((code >> 4) & 3) == 0)

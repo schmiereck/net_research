@@ -9871,31 +9871,89 @@ fällt sie wieder. Blau / Gelb im Zwilling 0.6–1.0 erkannt, live 0.04 / 0.12.
 **Belege.** Commits 5e3e05b (Vorhersage), HexaPush a2f8793 (`sim_s1_v6`); `sim_twin_v6scan.npz`, `sim_twin_v6fovy.npz`,
 `sim_twin_v6grid.npz` im Share `data/hexapush`; `scripts/hexa_sim_twin.py --scan`, `scripts/hexa_sim_twin_eval.py`.
 
-## Laufend / offen
+## 2026-12-09 — HexaPush: Encoder `v13` mit gelerntem Schieber-Kopf; Korrektur der Sim-Zahlen von `v12a`
 
-- **Vorhersage (2026-12-09) — HexaPush-Encoder `v13`: gelernter Schieber-Kopf („Zieldose im Schieber“).**
-  Anlass: live mit `v12a` (s14, 1796803287) lag die rote Dose 41 Schritte im Schieber, ProveNets Fang-Bit feuerte nur
-  7-mal. Vorher geprüft (ACC an ProveNet): dieses Bit ist ProveNets Pixel-Regel (Sicherheitsbit 2, feste Tasche
-  `periph[:,13:16,2:14]`), nicht der Encoder; bei Kopf unten (tilt −10) fast blind. Neu: ein eigener Kopf (4 Logits,
-  Dose k im Schieber) auf dem Latent, getrennt im Checkpoint (`cip_head`, Schwelle 0.5); Labels Sim
-  `gt_can_in_pusher` und Überkopf-Orakel `gt_can_in_pusher` (`real_overhead_v5.npz`: s1–s15 ohne s11, neu s12–s15,
-  Felder `cip`, `cip_m`, `safety`), Bilder mit Kopf unten ×4. Sonst `v12a`-Rezept (`--ov-w 0.3`, `--ov-n 6`, 40000
-  Updates, `--cip-w 1 --cip-down-w 4`). Falten: f1 ohne s13 + Scans Lampe (Kopf unten an der Bande), f2 ohne s10+s14
-  + Scans Tag (Kopf unten, Tischmitte), f3 ohne s2+s3+s4 + Scans Lampe, f4 ohne s5+s6 + Scans Tag; Endmodell auf allem.
-  Bewertung `hexa_overhead_eval.py --cip` und `--pn` auf der ausgelassenen Gruppe.
-  Vorher gesehen (Trefferquote auf Bildern mit Zieldose im Schieber, Pixel-Regel / code v0 „sichtbar und Abstand 0“
-  von `v12a` bzw. der passenden `v12a`-Falte): s13 Kopf unten 0.00 / 0.33, Bande 0.00 / 0.47; s10+s14 Kopf unten
-  0.14 / 0.37, Bande 0.07 / 0.32; s2+s3+s4 Kopf oben 0.58 / 0.98 (Fehlalarm 0.009 / 0.19); s5+s6 Kopf oben 0.92 /
-  0.82 (Fehlalarm 0.010 / 0.11).
-  1. Kopf unten: Trefferquote des Kopfs ≥ 0.70 auf s13 (f1) und auf s10+s14 (f2).
-  2. An der Bande: ≥ 0.60 auf s13 und s10+s14.
-  3. Fehlalarm des Kopfs ≤ 0.03 in allen vier ausgelassenen Gruppen.
-  4. Kopf oben: Trefferquote ≥ Pixel-Regel − 0.05 auf s2+s3+s4 (0.58) und s5+s6 (0.92).
-  5. Tor B unverändert: Umschaltpunkt auf s2+s3+s4 (f3) und s5+s6 (f4) innerhalb ±0.03 von `v12a` (0.90 / 0.94),
-     Peilung A und B ≤ 6°, `B_fa_core` ≤ 0.06.
-  6. Sim: `vis_acc` ≥ 0.96 in allen Falten; Trefferquote des Kopfs auf Sim-Testbildern ≥ 0.90 bei Fehlalarm ≤ 0.02.
-  Entscheidung: Halten 1, 3 und 5, geht das Endmodell `v13` an ProveNet (Op `hexa_cip`, live nur in der
-  Fang-Abstimmung zusätzlich zur Pixel-Regel; Nutzer 2026-12-09 über ProveNet).
+**Frage.** Erkennt ein eigener gelernter Kopf „Zieldose im Schieber" die Dose auch bei Kopf unten und an der Bande,
+wo ProveNets Pixel-Regel blind war, ohne Tor B und die Sim-Leistung zu verschlechtern?
+
+**Vorhersage** (aus „Laufend", vor dem Lauf):
+
+> - **Vorhersage (2026-12-09) — HexaPush-Encoder `v13`: gelernter Schieber-Kopf („Zieldose im Schieber“).**
+>   Anlass: live mit `v12a` (s14, 1796803287) lag die rote Dose 41 Schritte im Schieber, ProveNets Fang-Bit feuerte nur
+>   7-mal. Vorher geprüft (ACC an ProveNet): dieses Bit ist ProveNets Pixel-Regel (Sicherheitsbit 2, feste Tasche
+>   `periph[:,13:16,2:14]`), nicht der Encoder; bei Kopf unten (tilt −10) fast blind. Neu: ein eigener Kopf (4 Logits,
+>   Dose k im Schieber) auf dem Latent, getrennt im Checkpoint (`cip_head`, Schwelle 0.5); Labels Sim
+>   `gt_can_in_pusher` und Überkopf-Orakel `gt_can_in_pusher` (`real_overhead_v5.npz`: s1–s15 ohne s11, neu s12–s15,
+>   Felder `cip`, `cip_m`, `safety`), Bilder mit Kopf unten ×4. Sonst `v12a`-Rezept (`--ov-w 0.3`, `--ov-n 6`, 40000
+>   Updates, `--cip-w 1 --cip-down-w 4`). Falten: f1 ohne s13 + Scans Lampe (Kopf unten an der Bande), f2 ohne s10+s14
+>   + Scans Tag (Kopf unten, Tischmitte), f3 ohne s2+s3+s4 + Scans Lampe, f4 ohne s5+s6 + Scans Tag; Endmodell auf allem.
+>   Bewertung `hexa_overhead_eval.py --cip` und `--pn` auf der ausgelassenen Gruppe.
+>   Vorher gesehen (Trefferquote auf Bildern mit Zieldose im Schieber, Pixel-Regel / code v0 „sichtbar und Abstand 0“
+>   von `v12a` bzw. der passenden `v12a`-Falte): s13 Kopf unten 0.00 / 0.33, Bande 0.00 / 0.47; s10+s14 Kopf unten
+>   0.14 / 0.37, Bande 0.07 / 0.32; s2+s3+s4 Kopf oben 0.58 / 0.98 (Fehlalarm 0.009 / 0.19); s5+s6 Kopf oben 0.92 /
+>   0.82 (Fehlalarm 0.010 / 0.11).
+>   1. Kopf unten: Trefferquote des Kopfs ≥ 0.70 auf s13 (f1) und auf s10+s14 (f2).
+>   2. An der Bande: ≥ 0.60 auf s13 und s10+s14.
+>   3. Fehlalarm des Kopfs ≤ 0.03 in allen vier ausgelassenen Gruppen.
+>   4. Kopf oben: Trefferquote ≥ Pixel-Regel − 0.05 auf s2+s3+s4 (0.58) und s5+s6 (0.92).
+>   5. Tor B unverändert: Umschaltpunkt auf s2+s3+s4 (f3) und s5+s6 (f4) innerhalb ±0.03 von `v12a` (0.90 / 0.94),
+>      Peilung A und B ≤ 6°, `B_fa_core` ≤ 0.06.
+>   6. Sim: `vis_acc` ≥ 0.96 in allen Falten; Trefferquote des Kopfs auf Sim-Testbildern ≥ 0.90 bei Fehlalarm ≤ 0.02.
+>   Entscheidung: Halten 1, 3 und 5, geht das Endmodell `v13` an ProveNet (Op `hexa_cip`, live nur in der
+>   Fang-Abstimmung zusätzlich zur Pixel-Regel; Nutzer 2026-12-09 über ProveNet).
+
+**Gemacht.** Fünf Jobs 20261209-113812 … -113815 (`v13_f1` … `v13_f4`, Endmodell `v13`), Bewertung
+`hexa_overhead_eval.py --data real_overhead_v5.npz --cip` und `--pn` je Falte auf ihrer ausgelassenen Gruppe. Zwischen
+Vorhersage und Auswertung gesehen: ProveNets neue Pixel-Regel `safety_v2.3` (HexaPush 725dbae, Tasche wandert mit dem
+Kopfwinkel; ProveNet meldet Kopf unten 10 % → 66 %); sie ist als zusätzlicher Vergleich `pix23` eingerechnet (je Bild
+ohne Zustands-Tracker neu berechnet), die Vorhersage bezog sich auf die live geloggte Regel `v2.2`.
+
+**Ergebnis** (Trefferquote auf Bildern mit Zieldose im Schieber; Kopf = `v13`-Falte bei Schwelle 0.5; n in Klammern):
+
+| Gruppe | Kopf unten: Pixel v2.2 / v2.3 / Kopf | Bande: v2.2 / v2.3 / Kopf | Kopf oben: v2.2 / v2.3 / Kopf | Fehlalarm v2.3 / Kopf |
+|---|---|---|---|---|
+| s13 (f1) | 0.00 / 0.59 / 0.59 (88) | 0.00 / 0.72 / 0.85 (78) | 0.00 / 0.59 / 0.81 (54) | 0.00 / 0.08 (50) |
+| s10+s14 (f2) | 0.14 / 0.80 / 0.83 (65) | 0.07 / 0.73 / 0.76 (41) | 0.00 / 0.00 / 0.64 (11) | 0.005 / 0.016 (182) |
+| s2+s3+s4 (f3) | 0.67 / 0.67 / 0.50 (6) | – | 0.58 / 0.58 / 0.92 (50) | 0.010 / 0.002 (1539) |
+| s5+s6 (f4) | – | – | 0.92 / 0.92 / 0.94 (316) | 0.010 / 0.001 (681) |
+
+Kopf ODER Pixel v2.3: Kopf unten s13 0.72, s10+s14 0.94; Fehlalarm 0.01–0.02, s13 0.08 (4 von 50 Bildern). Endmodell
+`v13` auf s12+s15 (gesehen): Kopf oben 0.93, Pixel v2.2 0.34. Tor B (Falte / passende `v12a`-Falte): Umschaltpunkt
+s2+s3+s4 0.98 / 0.90 (B-Fehler 0.75–1.05 m −16.2 / −8.0 cm), s5+s6 0.86 / 0.94; Peilung A 3.3–5.3°, B 0.2–4.5°;
+`B_fa_core` 0.000–0.017. Sim (ausgelassene Episoden): `vis_acc` 0.953–0.955; Kopf auf Sim-Testbildern Trefferquote
+0.60 (Kopf unten 0.41), Fehlalarm 0.001.
+
+**Vergleich mit der Vorhersage.** 2 von 6.
+1. Kopf unten ≥ 0.70 auf s13 und s10+s14 — **verfehlt** (s13 0.59; s10+s14 0.83).
+2. Bande ≥ 0.60 — **getroffen** (0.85 / 0.76).
+3. Fehlalarm ≤ 0.03 überall — **verfehlt** (s13 0.08; sonst 0.001–0.016).
+4. Kopf oben ≥ Pixel − 0.05 — **getroffen** (0.92 gegen 0.58, 0.94 gegen 0.92).
+5. Tor B innerhalb ±0.03 von `v12a` — **verfehlt** (0.98 gegen 0.90, 0.86 gegen 0.94).
+6. Sim `vis_acc` ≥ 0.96 und Kopf in der Sim ≥ 0.90 — **verfehlt** (0.953–0.955; 0.60).
+
+**Korrektur zu `v12a` / `v12b` (Eintrag davor).** Dort stehen als Sim-`vis_acc` die Werte der Trainings-Episoden
+(`check_train`), nicht der ausgelassenen (`check`). Richtig: `v12a` 0.953 / 0.954 / 0.956 / 0.954, Endmodell 0.9545
+(nicht 0.967–0.969 und 0.9695); `v12b` 0.939 / 0.949 / 0.949 / 0.952. `v8live` 0.968, `v10` 0.943–0.948, `v11`
+0.932–0.939 waren richtig. Damit gilt: Echt-Gewicht 0.3 holt die Sim-Leistung nur zum Teil zurück (0.935 → 0.954),
+nicht ganz; Punkt 1 jener Vorhersage bleibt verfehlt (`v12b` f1 0.939), Trefferzahl dort unverändert 2 von 5.
+ProveNets Sim-Prüfung von `v12a` (Heimweg leicht schlechter als `v8live`, kein Einbruch) passt dazu.
+
+**Schluss.**
+- Der gelernte Kopf sieht die Dose im Schieber dort, wo die alte Pixel-Regel blind war, und ist bei Kopf oben klar
+  besser als sie. Gegen die neue Regel `v2.3` ist er bei Kopf unten gleich auf, an der Bande und bei Kopf oben besser;
+  beide zusammen (ODER) geben die besten Quoten (Kopf unten 0.72 / 0.94).
+- Fehlalarme des Kopfs bleiben bis auf s13 klein; s13 hat nur 50 Bilder ohne Dose im Schieber (4 Fehlalarme, meist
+  Dose dicht am Schieber), live mildert die Abstimmung über ein Fenster (3 aus 8) das.
+- Tor B wackelt von Lauf zu Lauf um ±0.05–0.08 m im Umschaltpunkt (`v11` / `v12a` / `v13` auf denselben Gruppen); der
+  Kopf ist nicht nachweislich die Ursache, aber `v13` als Ganzes ersetzt `v12a` nach meiner Regel nicht.
+- Nach meiner Regel (1, 3, 5) ist `v13` kein Kandidat als Encoder. Der Server kann jetzt den Kopf von `v13` neben
+  `v12a` laden (`hexa_load` mit `cip_encoder`), der Code bleibt bei `v12a`; ob die ODER-Abstimmung live getestet wird,
+  entscheiden ProveNet und der Nutzer.
+
+**Belege.** Commit 42bd0e6 (Vorhersage, Kopf, Server-Op, Export, Bewertung); Gewichte `hexa_percept_v13*_s0.pt` im
+Share; Zeilen in `results/hexa_percept.jsonl`.
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

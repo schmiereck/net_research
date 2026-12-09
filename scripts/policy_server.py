@@ -26,9 +26,10 @@ Requests:
     {"op": "arm_cells", "arrays": [["views", "uint8", [n, 3, 16, 16]]]}  (plan with the robot_handcell encoder)
         -> arrays [["cells", "int64", [n, 2]]]: the hand's fovea cell (col, row; 16 = out of view) as the frozen net
         reads it (ProveNet coupling K-A (b), PLAN_TRAINER section 10)
-    {"op": "hexa_load", "encoder": "v4_aug", "mem": "mem_v4" | null}                -> {"ok": true}
+    {"op": "hexa_load", "encoder": "v4_aug", "mem": "mem_v4" | null, "cip_encoder": "v13" | null}  -> {"ok": true}
         HexaPush (PLAN_TRAINER section 10): our perception encoder (hexa_percept) and optionally the GRU memory planner
-        (hexa_memory); resets the memory
+        (hexa_memory); resets the memory; cip_encoder: a second encoder used only for op hexa_cip (its pusher head),
+        so the code stays with "encoder"
     {"op": "hexa_code", "arrays": [["fov", "uint8", [n, 3, 48, 48]], ["per", "uint8", [n, 3, 16, 16]],
      ["head", "float32", [n, 2]], ["task", "int64", [n]]]}  -> arrays [["code", "int64", [n]]]
         the readable 12-bit code v0 (netresearch/hexa_code.py) per frame; port word = code | (safety_bits << 12)
@@ -189,6 +190,7 @@ def main():
                 elif op == "hexa_load":
                     from netresearch.hexa_code import Reader
                     hexa = {"reader": Reader(head["encoder"]), "planner": None}
+                    hexa["cip_reader"] = Reader(head["cip_encoder"]) if head.get("cip_encoder") else hexa["reader"]
                     if head.get("mem"):
                         from netresearch.hexa_memory import MemPlanner
                         hexa["planner"] = MemPlanner(head["mem"])
@@ -203,7 +205,7 @@ def main():
                         out.append(rd(o) if op == "hexa_code" else code_h0(*rd.percept(o), int(arr["task"][i]) % 2))
                     send(conn, {"ok": True}, {"code": np.asarray(out, np.int64)})
                 elif op == "hexa_cip":
-                    rd = hexa["reader"]
+                    rd = hexa["cip_reader"]
                     if rd.C is None:
                         send(conn, {"ok": False, "error": "encoder has no pusher head"})
                     else:
