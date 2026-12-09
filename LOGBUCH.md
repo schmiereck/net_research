@@ -9821,5 +9821,25 @@ Zeilen in `results/hexa_percept.jsonl`.
   Entscheidung: Halten 1, 3 und 5, geht das Endmodell `v13` an ProveNet (Op `hexa_cip`, live nur in der
   Fang-Abstimmung zusätzlich zur Pixel-Regel; Nutzer 2026-12-09 über ProveNet).
 
+- **Vorhersage (2026-12-09) — HexaPush `sim_s1_v6`: gemessene Kamera-Geometrie, Neigung an den Sim-Zwillingen gefittet.**
+  Anlass: Sim-Zwillinge (Eintrag 2026-12-08): `v8live` liest live Tor B +11.3 cm und Rot +12.8 cm zu weit, auf den
+  Zwillingen ≈ 0; A live −6.7 cm. Maße vom Nutzer (2026-12-09): Linse 4.5 cm vor der Mitte der Rumpf-Marker (Sim 3.5),
+  14 cm über dem Tisch (Sim 13), Schwenkachse 3.5 cm hinter der Linse auf Linsenhöhe (Sim: Kamera dreht auf der
+  Stelle), Tor-Tafeln an der Tischkante (wie Sim), A5 weiß mit schwarzen Markierungen, Dosen 11 cm hoch, 7.2 cm
+  Durchmesser (Sim 7.5, bleibt). `sim_s1_v6` = `v5` plus diese Kamera (Lage, Höhe, Schwenkachse); Neigung und
+  Bildwinkel bleiben zunächst (−4.5°, 41°). Zwillinge „plain" ohne Zittern von Neigung, Bildwinkel und Höhe, jedes
+  3. Bild; Messgerät `v8live` (Differenz echt − Zwilling im Distanzfehler, Serien wie im Zwillings-Eintrag).
+  Vorher überschlagen (ein Strahl auf den Fuß von B bei 0.9 m, nur Höhe und Neigung): die gemessene Höhe allein lässt
+  den Zwilling näher lesen (Lücke wächst um ~7 cm); dass echt B als 1.01 m gelesen wird, passt zu einer echten Neigung
+  von etwa −6°.
+  1. `v6` mit −4.5°: Lücke für B wird größer, ≥ +15 cm (`v5` ohne Zittern als Bezug mitgerechnet).
+  2. Neigungs-Scan (−8° … −3° in 1°-Schritten, Bildwinkel 41°): die beste Neigung für B liegt zwischen −7.5° und −5.0°.
+  3. Mit einer gemeinsamen besten Neigung liegen die Lücken für B und Rot beide innerhalb ±3 cm.
+  4. Tor A bleibt daneben: Lücke ≤ −4 cm (die Geometrie erklärt A nicht; eher das Aussehen der echten Tafel).
+  5. Blau und Gelb: Trefferquote im Zwilling bleibt ≥ 0.3 über live (Farbe, nicht Geometrie).
+  Entscheidung: Hält 3, bekommt `sim_s1_v6` die gefittete Neigung als Standard-Montage; dann neue Sim-Daten in `v6`
+  und ein Encoder nur aus Sim, um zu sehen, ob die Live-Lücke ohne echtes Training schrumpft. Farben von Dosen, Tisch,
+  Bande und Hintergrund aus den Roboterbildern übernehmen (Vorschlag Nutzer) ist der nächste Schritt danach.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
