@@ -9733,21 +9733,69 @@ sitzt im Bild aber anders; die Dose im Schieber steht live tiefer im Bild als im
 **Belege.** Commit 4d3a4df (Vorhersage, Zwillings-Skript); `sim_twin_v1.npz` im Share `data/hexapush`; Bilder unter
 `results/figures/hexa_twin_*.png`.
 
-## Laufend / offen
+## 2026-12-09 — HexaPush: Encoder `v12a` / `v12b` (Echt-Gewicht 0.3)
 
-- **Vorhersage (2026-12-08) — HexaPush-Encoder `v12a` / `v12b`: Sim-Anteil halten (Echt-Gewicht 0.3).**
-  Anlass: `vis_acc` fällt mit dem Echt-Anteil (0.968 `v8live` → 0.944 `v10` → 0.935 `v11`), ProveNets Sim-Prüfung
-  von `v10` auf dem Heimweg brach ein. Daten und Falten wie `v11` (`real_overhead_v4.npz`, Rand-Maske, f1 ohne s1,
-  f2 ohne s5+s6, f3 ohne s7+s8+s9, f4 ohne s2+s3+s4, jeweils mit Licht-Split der Scans), `--ov-n 6`, `--threads 14`.
-  `v12a`: `--ov-w 0.3`, 40000 Updates. `v12b`: `--ov-w 0.3`, 60000 Updates. Vergleich mit `v11` (Echt-Gewicht 1.0)
-  und `v8live` auf denselben Gruppen; Werte von `v11` stehen im Eintrag davor.
-  1. Sim `vis_acc` aller acht Falten ≥ 0.948; `v12b` im Mittel ≥ `v12a`.
-  2. Umschaltpunkt B: im Mittel der vier Gruppen näher an 0.90 als `v8live` (Mittel 0.80), aber weniger weit als
-     `v11` (Mittel 0.92): Mittel zwischen 0.83 und 0.91 bei beiden Varianten; keine Gruppe über 0.95.
-  3. Peilung B und A: keine Gruppe über 6°.
-  4. `B_fa_core` ≤ 0.06 in allen Gruppen.
-  5. Der Abstandsfehler bei 0.75–1.05 m liegt in allen Gruppen zwischen −6 und +6 cm (`v11` f4: −10.9).
-  Entscheidung: Die bessere Variante wird Endmodell (auf allem) und Kandidat für ProveNets Sim-Prüfung, wenn 1–4 halten.
+**Frage.** Bleibt die Sim-Leistung erhalten, wenn die echten Bilder nur mit Gewicht 0.3 statt 1.0 eingehen, und hält
+dabei der Gewinn beim B-Umschaltpunkt? Hilft eine längere Trainingszeit (60000 statt 40000 Updates)?
+
+**Vorhersage** (aus „Laufend", vor dem Lauf):
+
+> - **Vorhersage (2026-12-08) — HexaPush-Encoder `v12a` / `v12b`: Sim-Anteil halten (Echt-Gewicht 0.3).**
+>   Anlass: `vis_acc` fällt mit dem Echt-Anteil (0.968 `v8live` → 0.944 `v10` → 0.935 `v11`), ProveNets Sim-Prüfung
+>   von `v10` auf dem Heimweg brach ein. Daten und Falten wie `v11` (`real_overhead_v4.npz`, Rand-Maske, f1 ohne s1,
+>   f2 ohne s5+s6, f3 ohne s7+s8+s9, f4 ohne s2+s3+s4, jeweils mit Licht-Split der Scans), `--ov-n 6`, `--threads 14`.
+>   `v12a`: `--ov-w 0.3`, 40000 Updates. `v12b`: `--ov-w 0.3`, 60000 Updates. Vergleich mit `v11` (Echt-Gewicht 1.0)
+>   und `v8live` auf denselben Gruppen; Werte von `v11` stehen im Eintrag davor.
+>   1. Sim `vis_acc` aller acht Falten ≥ 0.948; `v12b` im Mittel ≥ `v12a`.
+>   2. Umschaltpunkt B: im Mittel der vier Gruppen näher an 0.90 als `v8live` (Mittel 0.80), aber weniger weit als
+>      `v11` (Mittel 0.92): Mittel zwischen 0.83 und 0.91 bei beiden Varianten; keine Gruppe über 0.95.
+>   3. Peilung B und A: keine Gruppe über 6°.
+>   4. `B_fa_core` ≤ 0.06 in allen Gruppen.
+>   5. Der Abstandsfehler bei 0.75–1.05 m liegt in allen Gruppen zwischen −6 und +6 cm (`v11` f4: −10.9).
+>   Entscheidung: Die bessere Variante wird Endmodell (auf allem) und Kandidat für ProveNets Sim-Prüfung, wenn 1–4 halten.
+
+**Gemacht.** Acht Jobs 20261208-222412 … -222418 (je ~52 min mit 14 Threads, nacheinander), Bewertung
+`hexa_overhead_eval.py --data real_overhead_v4.npz --pn`, jede Falte auf ihrer ausgelassenen Gruppe und dem
+ausgelassenen Licht der Scans. Zwischen Vorhersage und Auswertung gesehen: nur die Sim-Zwillings-Studie (Eintrag davor).
+
+**Ergebnis** (Falte auf ihrer ausgelassenen Gruppe; `v8live` / `v11` / `v12a` / `v12b`):
+
+| Gruppe | Umschaltpunkt B (Soll 0.90) | B-Fehler 0.75–1.05 m (cm) | Peilung B (°) | Peilung A (°) | `B_fa_core` |
+|---|---|---|---|---|---|
+| s1, f1 | 0.75 / 0.88 / 0.79 / 0.80 | +4.8 / −4.6 / +1.3 / −1.8 | 3.2 / 4.6 / 2.2 / 3.9 | 4.9 / 5.3 / 4.0 / 5.5 | 0.029 / 0.021 / 0.012 / 0.021 |
+| s5+s6, f2 | 0.72 / 0.94 / 0.94 / 1.01 | +4.9 / −4.9 / −4.3 / −5.9 | 3.3 / 2.8 / 3.5 / 1.9 | 3.2 / 3.9 / 3.9 / 3.4 | 0.010 / 0.006 / 0.006 / 0.006 |
+| s7+s8+s9, f3 | 0.89 / 0.88 / 0.89 / 0.89 | +1.0 / +2.4 / +1.8 / +0.2 | 3.3 / 1.8 / 2.7 / 2.8 | 3.1 / 4.0 / 3.2 / 3.0 | 0.012 / 0.033 / 0.035 / 0.031 |
+| s2+s3+s4, f4 | 0.85 / 0.98 / 0.90 / 1.08 | −0.3 / −10.9 / −8.0 / −6.7 | 4.9 / 2.9 / 3.6 / 3.1 | 2.9 / 4.2 / 4.2 / 4.6 | 0.055 / 0.017 / 0.023 / 0.009 |
+| Mittel | 0.80 / 0.92 / 0.88 / 0.95 | | | | |
+
+Sim `vis_acc`: `v12a` 0.967 / 0.969 / 0.969 / 0.969 (wieder auf `v8live`-Niveau 0.968; `v11` 0.932–0.939);
+`v12b` 0.939 / 0.958 / 0.959 / 0.965. Prüf-Scans (anderes Licht), Peilung B `v8live` / `v12a` / `v12b`: Tag 7.1 /
+5.6, 7.9 / 4.7, 6.4; Lampe 5.2 / 5.9, 11.2 / 7.1, 4.0; B-Treffer Tag 0.85 / 0.80, 0.75 / 0.78, 0.82.
+
+**Vergleich mit der Vorhersage.** 2 von 5.
+1. `vis_acc` aller acht ≥ 0.948, `v12b` ≥ `v12a` — **verfehlt**: `v12a` hält (0.967–0.969), `v12b` ist schlechter
+   (f1 0.939), nicht besser.
+2. Umschaltpunkt-Mittel 0.83–0.91 bei beiden, keine Gruppe über 0.95 — **verfehlt**: `v12a` hält (Mittel 0.88,
+   höchstens 0.94), `v12b` schießt hinaus (Mittel 0.95; 1.01 und 1.08).
+3. Peilung B und A nirgends über 6° — **getroffen** (höchstens 5.5°).
+4. `B_fa_core` ≤ 0.06 — **getroffen** (0.006–0.035).
+5. B-Fehler 0.75–1.05 m in ±6 cm — **verfehlt**: f4 liest B bei beiden 7–8 cm zu nah (`v12a` −8.0, `v12b` −6.7).
+
+**Schluss.**
+- Echt-Gewicht 0.3 bei 40000 Updates hält die Sim-Leistung vollständig (0.969 statt 0.935) und behält trotzdem den
+  größten Teil des B-Gewinns (Mittel 0.88 statt 0.80); die Peilung ist so gut wie bei `v11`.
+- Länger trainieren (`v12b`) schadet: weniger Sim-Leistung und ein B-Umschaltpunkt, der über 0.90 hinausschießt.
+  Mehr Updates passen das Netz offenbar stärker an die wenigen echten Bilder an — trotz des kleinen Gewichts.
+- Der verbleibende Fehler ist s2+s3+s4 (f4): B wird dort 8 cm zu nah gelesen, s1 dagegen noch etwas zu weit (0.79).
+  Das passt zur Geometrie-Lücke der Sim-Zwillinge; mit gleicher Geometrie in Sim und echt sollte sich das ausgleichen.
+- Prüf-Scans bleiben uneinheitlich (Lampe f4 11.2°); die Scans sind wenige Bilder in einem anderen Aufbau.
+- Nach meiner Regel (1–4 für die Variante) ist `v12a` Kandidat: Endmodell `v12a` auf allem läuft (Job
+  20261209-063411), danach geht es an ProveNet zur Sim- und Live-Prüfung.
+
+**Belege.** Commit 8fcd8be (Vorhersage); Gewichte `hexa_percept_v12{a,b}_f{1..4}_s0.pt` im Share `data/hexapush`;
+Zeilen in `results/hexa_percept.jsonl`.
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
