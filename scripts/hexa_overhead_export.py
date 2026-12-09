@@ -67,7 +67,9 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
                 "1796844655 1796845195",
          # s21 = more of block C: targets yellow (task6) / blue (task4), 10 runs, 6 with the target in the pusher
          "s21": "1796846131 1796846417 1796846669 1796846935 1796847258 1796846262 1796846532 1796846802 1796847062 "
-                "1796847370"}
+                "1796847370",
+         # s22 target yellow x6 with safety_v2.5 (only 1796847848 with yellow in the pusher)
+         "s22": "1796847585 1796847716 1796847848 1796847997 1796848137 1796848273"}
 SERIES_OF = {st: se for se, sts in LATER.items() for st in sts.split()}
 STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trusted from this run on
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}

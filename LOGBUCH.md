@@ -9953,25 +9953,75 @@ ProveNets Sim-Prüfung von `v12a` (Heimweg leicht schlechter als `v8live`, kein 
 **Belege.** Commit 42bd0e6 (Vorhersage, Kopf, Server-Op, Export, Bewertung); Gewichte `hexa_percept_v13*_s0.pt` im
 Share; Zeilen in `results/hexa_percept.jsonl`.
 
-## Laufend / offen
+## 2026-12-09 — HexaPush: Encoder nur aus Sim, `sim_s1_v6` (gemessene Kamera und Farben) gegen `v5`
 
-- **Vorhersage (2026-12-09) — HexaPush: Encoder nur aus Sim, `sim_s1_v6` (gemessene Kamera und Farben) gegen `v5`.**
-  `sim_s1_v6` (HexaPush dcbf5a2): Kamera nach Maßband (Linse 4.5 cm vor Markermitte, 14 cm hoch, Schwenkachse), Neigung
-  −7.5° (Kantenfit), Bildwinkel 41° (von ProveNet am Pi bestätigt: Sensormodus 640×480 aus 2560×1920, 4:3, ≈ 40.9° ×
-  52.9°), Farben von Tisch, Bande und Tafel-Weiß aus den echten Bildern (`scripts/hexa_real_colors.py`; nach der
-  Änderung echt / Zwilling je Kanal 0.90–1.10 statt 0.73–0.95). Daten wie `s1_rim_*_v5` (gleiche Seeds, `--can-look
-  --real-look`): `s1_v6_babble` (10 000 × 40 Schritte) und `s1_v6_expert` (6000 × 80). Zwei Encoder ohne jedes echte
-  Bild, sonst wie `v12a` (40 000 Updates, Schieber-Kopf `--cip-w 1`): `e5sim` auf `s1_rim_*_v5`, `e6sim` auf
-  `s1_v6_*`. Bewertung auf allen Live-Bildern mit Überkopf-Wahrheit (`real_overhead_v5.npz`, Läufe s1–s15 ohne s11,
-  zusammen; alles ungesehen) und auf dem Sim-Test der eigenen Version.
-  1. B-Umschaltpunkt (Bild für Bild): `e6sim` näher an 0.90 als `e5sim`.
-  2. B-Abstandsfehler bei 0.75–1.05 m: |`e6sim`| ≤ halb so groß wie |`e5sim`|.
-  3. Peilung A und B: `e6sim` ≤ `e5sim` + 0.5°.
-  4. `B_fa_core`: `e6sim` ≤ `e5sim` + 0.02.
-  5. Sim-Test der eigenen Version: `vis_acc` beider ≥ 0.96.
-  6. Blau und Gelb live (Trefferquote, sichtbar): beide < 0.3 (die Dosenfarben sind nicht geändert).
-  Entscheidung: Halten 1 und 2, trainieren die nächsten Encoder auf `sim_s1_v6`-Daten (plus echte Bilder mit
-  Gewicht 0.3); sonst bleibt `v5` die Sim-Basis.
+**Frage.** Macht die gemessene Kamera (Maßband, Neigung −7.5°, Bildwinkel 41°) und die aus echten Bildern gemessene
+Farbe von Tisch, Bande und Tafel-Weiß einen Encoder, der nie ein echtes Bild gesehen hat, live besser?
+
+> - **Vorhersage (2026-12-09) — HexaPush: Encoder nur aus Sim, `sim_s1_v6` (gemessene Kamera und Farben) gegen `v5`.**
+> `sim_s1_v6` (HexaPush dcbf5a2): Kamera nach Maßband (Linse 4.5 cm vor Markermitte, 14 cm hoch, Schwenkachse), Neigung
+> −7.5° (Kantenfit), Bildwinkel 41° (von ProveNet am Pi bestätigt: Sensormodus 640×480 aus 2560×1920, 4:3, ≈ 40.9° ×
+> 52.9°), Farben von Tisch, Bande und Tafel-Weiß aus den echten Bildern (`scripts/hexa_real_colors.py`; nach der
+> Änderung echt / Zwilling je Kanal 0.90–1.10 statt 0.73–0.95). Daten wie `s1_rim_*_v5` (gleiche Seeds, `--can-look
+> --real-look`): `s1_v6_babble` (10 000 × 40 Schritte) und `s1_v6_expert` (6000 × 80). Zwei Encoder ohne jedes echte
+> Bild, sonst wie `v12a` (40 000 Updates, Schieber-Kopf `--cip-w 1`): `e5sim` auf `s1_rim_*_v5`, `e6sim` auf
+> `s1_v6_*`. Bewertung auf allen Live-Bildern mit Überkopf-Wahrheit (`real_overhead_v5.npz`, Läufe s1–s15 ohne s11,
+> zusammen; alles ungesehen) und auf dem Sim-Test der eigenen Version.
+> 1. B-Umschaltpunkt (Bild für Bild): `e6sim` näher an 0.90 als `e5sim`.
+> 2. B-Abstandsfehler bei 0.75–1.05 m: |`e6sim`| ≤ halb so groß wie |`e5sim`|.
+> 3. Peilung A und B: `e6sim` ≤ `e5sim` + 0.5°.
+> 4. `B_fa_core`: `e6sim` ≤ `e5sim` + 0.02.
+> 5. Sim-Test der eigenen Version: `vis_acc` beider ≥ 0.96.
+> 6. Blau und Gelb live (Trefferquote, sichtbar): beide < 0.3 (die Dosenfarben sind nicht geändert).
+> Entscheidung: Halten 1 und 2, trainieren die nächsten Encoder auf `sim_s1_v6`-Daten (plus echte Bilder mit
+> Gewicht 0.3); sonst bleibt `v5` die Sim-Basis.
+
+**Gemacht.** Daten-Jobs 20261209-180357 (`s1_v6_babble`) und -180358 (`s1_v6_expert`, HexaPush dcbf5a2), Encoder-Jobs
+20261209-180416 (`e6sim`) und -180417 (`e5sim`), je 40 000 Updates, `--cip-w 1`, kein echtes Bild. Bewertung
+`scripts/hexa_overhead_eval.py e5sim e6sim --data real_overhead_v5.npz` auf s1–s15 ohne s11 zusammen (`--pn`, Standard,
+`--cip`); Sim-Test `check.vis_acc` aus runs.jsonl.
+
+**Ergebnis** (live, 14 Reihen zusammen; `e5sim` / `e6sim`):
+
+| Größe | `e5sim` | `e6sim` |
+|---|---|---|
+| B-Umschaltpunkt Bild für Bild (Ziel 0.90; Anteil richtig) | 0.85 (0.70) | 0.84 (0.75) |
+| B-Abstandsfehler 0.75–1.05 m | +3.3 cm | +1.0 cm |
+| B-Abstandsfehler 0.4–0.6 m | +7.5 cm | +3.3 cm |
+| Peilung A / B | 3.8° / 2.9° | 3.8° / 3.2° |
+| `B_fa_core` | 0.122 | 0.052 |
+| A0.40 Bild für Bild | 0.40 | 0.44 |
+| Rot: Trefferquote / Fehlalarm / Lagefehler | 0.85 / 0.06 / 8.9 cm | 0.83 / 0.01 / 8.2 cm |
+| Grün | 0.50 / 0.14 / 19.9 cm | 0.77 / 0.16 / 14.7 cm |
+| **Blau** | **0.03** / 0.03 / 20.4 cm | **0.85** / 0.06 / 8.8 cm |
+| Gelb | 0.13 / 0.03 / 16.7 cm | 0.27 / 0.02 / 10.2 cm |
+| Schieber-Kopf live, Zieldose: Kopf oben / unten / Rand / Fehlalarm | 0.74 / 0.18 / 0.28 / 0.002 | 0.71 / 0.30 / 0.37 / 0.002 |
+| Sim-Test der eigenen Version `vis_acc` | 0.9696 | 0.9705 |
+| Sim-Test Schieber-Kopf (alle / Kopf unten) | 0.68 / 0.56 | 0.53 / 0.33 |
+
+**Vergleich mit der Vorhersage.** 4 von 6.
+1. Umschaltpunkt näher an 0.90: **nein** (0.84 gegen 0.85; der Unterschied liegt in der Gitterweite und unter dem
+   bekannten Wackeln von ±0.05 m zwischen Läufen; der Anteil im richtigen Fach steigt 0.70 → 0.75).
+2. Abstandsfehler halbiert: **ja** (+1.0 gegen +3.3 cm).
+3. Peilung ≤ +0.5°: **ja** (A gleich, B +0.3°).
+4. `B_fa_core`: **ja** (0.052 gegen 0.122).
+5. Sim-Test ≥ 0.96: **ja** (beide 0.97).
+6. Blau und Gelb < 0.3: **nein** — Blau springt mit `e6sim` auf 0.85 (Gelb 0.27 bleibt darunter), obwohl die
+   Dosenfarben nicht geändert sind.
+
+**Schluss.**
+- Nach meiner Entscheidungsregel (1 und 2) bleibt `v5` die Sim-Basis; Punkt 1 fällt um 0.01. Die Regel war zu eng
+  gewählt: Fast alles andere spricht für `v6` — Abstand von B im Mittel- und Nahbereich halbiert, Tor-B-Fehlalarm im
+  Kern halbiert, Lagefehler der Dosen 8–15 statt 9–20 cm, Blau zum ersten Mal überhaupt gesehen, ohne ein echtes Bild.
+  Das ändere ich nicht nachträglich, sondern prüfe `v6` mit eigener Vorhersage im Rezept mit echten Bildern (Block C).
+- Warum Blau sichtbar wird, ist nicht geklärt; die Dose selbst ist gleich geblieben. Naheliegend ist der Kontrast zum
+  jetzt helleren, gelblicheren Tisch und zur Bande (die echte „blaue“ Dose ist türkis), das ist aber nicht getestet.
+- Der Schieber-Kopf wird im Sim-Test von `v6` schlechter (0.53 gegen 0.68), live mit Kopf unten besser (0.30 gegen
+  0.18); beide sind ohne echte Bilder weit unter `v13` (0.59–0.83).
+
+**Belege.** Jobs oben; Gewichte `hexa_percept_e5sim_s0.pt`, `hexa_percept_e6sim_s0.pt` im Share; Vorhersage 060611b.
+
+## Laufend / offen
 
 - **Vorhersage (2026-12-09) — HexaPush: Datenblock C (echte Läufe mit Ziel grün / blau / gelb) für Dosenfarben und
   Schieber-Kopf; reichen 11 Läufe?** Export `real_overhead_v6.npz` = v5 plus s16 (task0, `v12a`), s18 (je ein Lauf
@@ -9994,6 +10044,17 @@ Share; Zeilen in `results/hexa_percept.jsonl`.
   Zieldose im Schieber laut Überkopf gelb 8 / 8 / 6, blau 1 / 2 / 6 Schritte). Die Falten bleiben wie oben (ohne s21);
   s21 ist für alle Falten und `v13` ein zweiter, ganz ungesehener Test, Punkte 1–3 gelten dort ebenso (eigene Zeile).
   Das Endmodell `v14` lernt s21 mit.
+
+- **Vorhersage (2026-12-10) — HexaPush: dieselben Block-C-Falten auf `sim_s1_v6` statt `v5`.** Nach dem Ergebnis
+  `e5sim` / `e6sim` (Blau ohne echtes Bild 0.85, B-Fehler und Kern-Fehlalarm halbiert; Regel hielt um 0.01 nicht):
+  `v14s6_fA` / `v14s6_fB` = `v14_fA` / `v14_fB`, nur `--data s1_v6_expert,s1_v6_babble`. Test wie dort: ungesehene
+  C-Hälfte + s18, dazu s21 und s22 (s22 = 6 Läufe Ziel gelb mit safety_v2.5, 1796847585 … 8273, nachträglich
+  exportiert, von keiner Falte gelernt). Gesehen vor der Vorhersage: nur die Zahlen von `e5sim` / `e6sim`.
+  1. Blau sichtbar (Test zusammen): `v14s6`-Falten ≥ `v14`-Falten + 0.05.
+  2. |B-Abstandsfehler 0.75–1.05 m| auf s18 + s21 + s22: `v14s6` ≤ `v14`.
+  3. `B_fa_core` dort: `v14s6` ≤ `v14` + 0.02.
+  4. Schieber-Kopf, Zieldose grün / blau / gelb im Schieber (Test zusammen): `v14s6` ≥ `v14` − 0.05.
+  Entscheidung: Halten 1–3, wird das Endmodell auf `sim_s1_v6` trainiert (`v14s6`) und geht statt `v14` an ProveNet.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
