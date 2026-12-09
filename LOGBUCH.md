@@ -9795,6 +9795,82 @@ Sim `vis_acc`: `v12a` 0.967 / 0.969 / 0.969 / 0.969 (wieder auf `v8live`-Niveau 
 **Belege.** Commit 8fcd8be (Vorhersage); Gewichte `hexa_percept_v12{a,b}_f{1..4}_s0.pt` im Share `data/hexapush`;
 Zeilen in `results/hexa_percept.jsonl`.
 
+## 2026-12-09 — HexaPush: `sim_s1_v6` — gemessene Kamera; die Live-Lücke ist nicht (nur) Geometrie
+
+**Frage.** Erklärt die Kamera-Geometrie (Lage, Höhe, Schwenkachse, Neigung, Bildwinkel), warum `v8live` dieselbe
+Szene live ~10 cm weiter liest als im Sim-Zwilling?
+
+**Vorhersage** (aus „Laufend", vor dem Lauf):
+
+> - **Vorhersage (2026-12-09) — HexaPush `sim_s1_v6`: gemessene Kamera-Geometrie, Neigung an den Sim-Zwillingen gefittet.**
+>   Anlass: Sim-Zwillinge (Eintrag 2026-12-08): `v8live` liest live Tor B +11.3 cm und Rot +12.8 cm zu weit, auf den
+>   Zwillingen ≈ 0; A live −6.7 cm. Maße vom Nutzer (2026-12-09): Linse 4.5 cm vor der Mitte der Rumpf-Marker (Sim 3.5),
+>   14 cm über dem Tisch (Sim 13), Schwenkachse 3.5 cm hinter der Linse auf Linsenhöhe (Sim: Kamera dreht auf der
+>   Stelle), Tor-Tafeln an der Tischkante (wie Sim), A5 weiß mit schwarzen Markierungen, Dosen 11 cm hoch, 7.2 cm
+>   Durchmesser (Sim 7.5, bleibt). `sim_s1_v6` = `v5` plus diese Kamera (Lage, Höhe, Schwenkachse); Neigung und
+>   Bildwinkel bleiben zunächst (−4.5°, 41°). Zwillinge „plain" ohne Zittern von Neigung, Bildwinkel und Höhe, jedes
+>   3. Bild; Messgerät `v8live` (Differenz echt − Zwilling im Distanzfehler, Serien wie im Zwillings-Eintrag).
+>   Vorher überschlagen (ein Strahl auf den Fuß von B bei 0.9 m, nur Höhe und Neigung): die gemessene Höhe allein lässt
+>   den Zwilling näher lesen (Lücke wächst um ~7 cm); dass echt B als 1.01 m gelesen wird, passt zu einer echten Neigung
+>   von etwa −6°.
+>   1. `v6` mit −4.5°: Lücke für B wird größer, ≥ +15 cm (`v5` ohne Zittern als Bezug mitgerechnet).
+>   2. Neigungs-Scan (−8° … −3° in 1°-Schritten, Bildwinkel 41°): die beste Neigung für B liegt zwischen −7.5° und −5.0°.
+>   3. Mit einer gemeinsamen besten Neigung liegen die Lücken für B und Rot beide innerhalb ±3 cm.
+>   4. Tor A bleibt daneben: Lücke ≤ −4 cm (die Geometrie erklärt A nicht; eher das Aussehen der echten Tafel).
+>   5. Blau und Gelb: Trefferquote im Zwilling bleibt ≥ 0.3 über live (Farbe, nicht Geometrie).
+>   Entscheidung: Hält 3, bekommt `sim_s1_v6` die gefittete Neigung als Standard-Montage; dann neue Sim-Daten in `v6`
+>   und ein Encoder nur aus Sim, um zu sehen, ob die Live-Lücke ohne echtes Training schrumpft. Farben von Dosen, Tisch,
+>   Bande und Hintergrund aus den Roboterbildern übernehmen (Vorschlag Nutzer) ist der nächste Schritt danach.
+
+**Gemacht.** HexaPush a2f8793: `SimConfig(spec="sim_s1_v6")` = `v5` + `GEOMETRY_V6` (Linse x 0.045, z 0.14, Schwenkachse
+x 0.010, die Linse kreist beim Schwenken); Standard bleibt `v5`, Sim-Tests grün. `hexa_sim_twin.py --scan` rendert
+„plain"-Zwillinge ohne Zittern je Variante spec:Neigung:Bildwinkel (`sim_twin_v6scan.npz` jedes 3. Bild, 2128;
+`sim_twin_v6fovy.npz`; `sim_twin_v6grid.npz` jedes 6. Bild, Neigung −6 … −9 × Bildwinkel 47 … 60). Messgerät 1:
+`v8live`, Distanzfehler echt gegen Zwilling (`hexa_sim_twin_eval.py`). Messgerät 2 (ohne Vorhersage, nachgeschoben,
+weil 1 nicht trug): Korrelation der Kantenbilder (Grauwert-Gradient, je Bild normiert) echt gegen Zwilling, Fovea und
+Peripherie, Läufe ohne Scans.
+
+**Ergebnis.** Distanzfehler von `v8live` (cm, Median, gelesen − wahr; live: B +11.3, Rot +12.8, A −6.7):
+
+| Zwilling | B | Rot | A |
+|---|---|---|---|
+| `v5` −4.5° / 41° | +0.9 | −1.4 | −2.3 |
+| `v6` −3° / −4.5° / −6° / −8° (41°) | −5.2 / −5.1 / +1.1 / +4.7 | −8.7 / −3.5 / −1.4 / −0.5 | −8.1 / −5.2 / −2.6 / +0.9 |
+| `v6` −6°, Bildwinkel 38 / 44 / 47 / 50 / 53° | −5.0 / +3.8 / +6.4 / +9.5 / +11.8 | −3.6 / +0.5 / +3.8 / +2.9 / +4.6 | −7.1 / +1.5 / +4.4 / +6.5 / +10.2 |
+
+Die Neigung verschiebt die Lesung nur um ~2 cm je Grad (der Encoder hat mit ±2° Neigungszittern gelernt, sie
+weitgehend zu übergehen). Ein größerer Bildwinkel lässt alles weiter wirken, aber kein Wert passt für alle: B will
+~53°, Rot mehr, A weniger als 38°. Das echte Fehlerbild ist anders gebaut: Steigung gelesen gegen wahr live / Zwilling
+(−6°/41°) für die Peilung im Bild Rot 0.43 / 0.97, B 0.70 / 0.90; für den Abstand B 0.75 (+0.27 m Achsenabschnitt) /
+1.02 — live zieht die Lesung zur Mitte (nahe B +12 cm, bei 1 m +2 cm), wie bei Bildern außerhalb der Trainingsverteilung.
+Kantenkorrelation (Fovea / Peripherie): `v5` 0.178 / 0.351; `v6` −4.5° 0.141 / 0.272; −6° 0.183 / 0.354; −7° 0.209 /
+0.399; −8° 0.208 / 0.419 (alle 41°); bestes Gitterfeld −8°/50° 0.237 / 0.429, −7°/50° 0.234 / 0.422; über 53°
+fällt sie wieder. Blau / Gelb im Zwilling 0.6–1.0 erkannt, live 0.04 / 0.12.
+
+**Vergleich mit der Vorhersage.** 3 von 5.
+1. `v6` mit −4.5° vergrößert die B-Lücke auf ≥ +15 cm — **getroffen** (+11.3 − (−5.1) = +16.4).
+2. Beste Neigung für B zwischen −7.5° und −5.0° — **verfehlt**: die Lücke schrumpft bis zum Rand des Scans (−8°:
+   noch +6.6 cm); kein Minimum im Bereich. (Das Bild-Messgerät 2 findet −7° … −8°, aber das war nicht die Vorhersage.)
+3. B und Rot mit einer Neigung beide in ±3 cm — **verfehlt**.
+4. A bleibt ≤ −4 cm daneben — **getroffen** (−7° −5.6, −8° −7.6).
+5. Blau / Gelb im Zwilling ≥ 0.3 über live — **getroffen**.
+
+**Schluss.**
+- Die Live-Lücke des Encoders ist keine reine Geometrie: Neigung und Bildwinkel verschieben sie, erzeugen aber nicht
+  das echte Muster (Zug zur Mitte, objektabhängig). Der größere Teil ist Aussehen (Farben, Licht, Hintergrund) — dazu
+  passen Blau und Gelb, die live fast nie erkannt werden.
+- Die Geometrie selbst war trotzdem falsch: Die Kantenbilder passen mit den gemessenen Maßen und −7° … −8° Neigung
+  klar besser als mit `v5` (Peripherie 0.42 gegen 0.35). `sim_s1_v6` bekommt −7.5° als Montage-Neigung.
+- Der Bildwinkel bleibt offen: Die Kanten mögen ~50° vertikal, das ginge mit der Pi-Kamera v1 und normalem Objektiv
+  (voll ~53.5° × 41.4°, 4:3) nicht. ProveNet liest den Sensormodus / Bildausschnitt am Pi aus (Nutzer-Freigabe in
+  ProveNets Sitzung); bis dahin bleibt 41°.
+- Nächste Schritte: Farben von Dosen, Tisch, Bande und Hintergrund aus den Roboterbildern übernehmen (Vorschlag
+  Nutzer), dann Sim-Daten in `v6` und ein Encoder nur aus Sim; Prüfstein ist, ob die Live-Lücke ohne echtes Training
+  schrumpft.
+
+**Belege.** Commits 5e3e05b (Vorhersage), HexaPush a2f8793 (`sim_s1_v6`); `sim_twin_v6scan.npz`, `sim_twin_v6fovy.npz`,
+`sim_twin_v6grid.npz` im Share `data/hexapush`; `scripts/hexa_sim_twin.py --scan`, `scripts/hexa_sim_twin_eval.py`.
+
 ## Laufend / offen
 
 - **Vorhersage (2026-12-09) — HexaPush-Encoder `v13`: gelernter Schieber-Kopf („Zieldose im Schieber“).**
@@ -9820,26 +9896,6 @@ Zeilen in `results/hexa_percept.jsonl`.
   6. Sim: `vis_acc` ≥ 0.96 in allen Falten; Trefferquote des Kopfs auf Sim-Testbildern ≥ 0.90 bei Fehlalarm ≤ 0.02.
   Entscheidung: Halten 1, 3 und 5, geht das Endmodell `v13` an ProveNet (Op `hexa_cip`, live nur in der
   Fang-Abstimmung zusätzlich zur Pixel-Regel; Nutzer 2026-12-09 über ProveNet).
-
-- **Vorhersage (2026-12-09) — HexaPush `sim_s1_v6`: gemessene Kamera-Geometrie, Neigung an den Sim-Zwillingen gefittet.**
-  Anlass: Sim-Zwillinge (Eintrag 2026-12-08): `v8live` liest live Tor B +11.3 cm und Rot +12.8 cm zu weit, auf den
-  Zwillingen ≈ 0; A live −6.7 cm. Maße vom Nutzer (2026-12-09): Linse 4.5 cm vor der Mitte der Rumpf-Marker (Sim 3.5),
-  14 cm über dem Tisch (Sim 13), Schwenkachse 3.5 cm hinter der Linse auf Linsenhöhe (Sim: Kamera dreht auf der
-  Stelle), Tor-Tafeln an der Tischkante (wie Sim), A5 weiß mit schwarzen Markierungen, Dosen 11 cm hoch, 7.2 cm
-  Durchmesser (Sim 7.5, bleibt). `sim_s1_v6` = `v5` plus diese Kamera (Lage, Höhe, Schwenkachse); Neigung und
-  Bildwinkel bleiben zunächst (−4.5°, 41°). Zwillinge „plain" ohne Zittern von Neigung, Bildwinkel und Höhe, jedes
-  3. Bild; Messgerät `v8live` (Differenz echt − Zwilling im Distanzfehler, Serien wie im Zwillings-Eintrag).
-  Vorher überschlagen (ein Strahl auf den Fuß von B bei 0.9 m, nur Höhe und Neigung): die gemessene Höhe allein lässt
-  den Zwilling näher lesen (Lücke wächst um ~7 cm); dass echt B als 1.01 m gelesen wird, passt zu einer echten Neigung
-  von etwa −6°.
-  1. `v6` mit −4.5°: Lücke für B wird größer, ≥ +15 cm (`v5` ohne Zittern als Bezug mitgerechnet).
-  2. Neigungs-Scan (−8° … −3° in 1°-Schritten, Bildwinkel 41°): die beste Neigung für B liegt zwischen −7.5° und −5.0°.
-  3. Mit einer gemeinsamen besten Neigung liegen die Lücken für B und Rot beide innerhalb ±3 cm.
-  4. Tor A bleibt daneben: Lücke ≤ −4 cm (die Geometrie erklärt A nicht; eher das Aussehen der echten Tafel).
-  5. Blau und Gelb: Trefferquote im Zwilling bleibt ≥ 0.3 über live (Farbe, nicht Geometrie).
-  Entscheidung: Hält 3, bekommt `sim_s1_v6` die gefittete Neigung als Standard-Montage; dann neue Sim-Daten in `v6`
-  und ein Encoder nur aus Sim, um zu sehen, ob die Live-Lücke ohne echtes Training schrumpft. Farben von Dosen, Tisch,
-  Bande und Hintergrund aus den Roboterbildern übernehmen (Vorschlag Nutzer) ist der nächste Schritt danach.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

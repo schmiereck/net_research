@@ -3,18 +3,20 @@ recall, median position error, signed bearing and distance error on real / look 
 goals without frames at the side edge of the view).
 
     python scripts/hexa_sim_twin_eval.py v8live
+    python scripts/hexa_sim_twin_eval.py v8live sim_twin_v6scan.npz     (variants of hexa_sim_twin.py --scan)
 """
 import sys, numpy as np, torch
 sys.path.insert(0, '.')
 from netresearch.hexa_percept import Encoder, enc_path, share_dir
-d = dict(np.load(share_dir() / 'sim_twin_v1.npz'))
 tag = sys.argv[1] if len(sys.argv) > 1 else 'v8live'
+d = dict(np.load(share_dir() / (sys.argv[2] if len(sys.argv) > 2 else 'sim_twin_v1.npz')))
 E = Encoder(); E.load_state_dict(torch.load(enc_path(tag, 0), map_location='cpu')['state_dict']); E.eval()
 def rd(f, p):
     with torch.no_grad():
         out = [E(torch.from_numpy(f[i:i+512]), torch.from_numpy(p[i:i+512]), torch.from_numpy(d['head'][i:i+512])) for i in range(0, len(f), 512)]
     return np.concatenate([o[1].numpy() for o in out]), np.concatenate([torch.sigmoid(o[2]).numpy() for o in out])
-R = {k: rd(d['fov' + s], d['per' + s]) for k, s in (('real', ''), ('look', '_look'), ('plain', '_plain'))}
+SETS = [('real', '')] + ([(str(v), f'_{i}') for i, v in enumerate(d['variants'])] if 'variants' in d else [('look', '_look'), ('plain', '_plain')])
+R = {k: rd(d['fov' + s], d['per' + s]) for k, s in SETS}
 ser = d['series']; good = np.isin(ser, ['s2','s3','s4','s5','s6','s7','s8','s9'])
 names = ['red','green','blue','yellow','A','B']
 for o in range(6):
