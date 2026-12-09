@@ -9990,6 +9990,10 @@ Share; Zeilen in `results/hexa_percept.jsonl`.
   5. Lernkurve: Von Viertel zu Halb wachsen Blau-Trefferquote oder Kopf-Trefferquote noch um ≥ 0.10.
   Entscheidung: Hält 5, bitte ich ProveNet um weitere ~10 Läufe Block C (die Kurve ist nicht flach); halten 1–4,
   geht `v14` an ProveNet zum Live-Test mit Ziel grün / blau / gelb.
+  Nachtrag vor jedem Lauf (noch kein Job gestartet): ProveNet lieferte 10 weitere Läufe (s21: Ziel gelb 5 / blau 5,
+  Zieldose im Schieber laut Überkopf gelb 8 / 8 / 6, blau 1 / 2 / 6 Schritte). Die Falten bleiben wie oben (ohne s21);
+  s21 ist für alle Falten und `v13` ein zweiter, ganz ungesehener Test, Punkte 1–3 gelten dort ebenso (eigene Zeile).
+  Das Endmodell `v14` lernt s21 mit.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
