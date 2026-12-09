@@ -34,6 +34,9 @@ Requests:
         the readable 12-bit code v0 (netresearch/hexa_code.py) per frame; port word = code | (safety_bits << 12)
     {"op": "hexa_home_code", arrays as hexa_code}                                  -> arrays [["code", "int64", [n]]]
         the 12-bit homing code h0 (netresearch/hexa_home.py, goal A = task % 2) per frame, same encoder; home phase only
+    {"op": "hexa_cip", arrays as hexa_code}          -> {"ok": true, "thr": <recommended threshold>}, arrays [["p", "float32", [n, 4]]]
+        the pusher head (encoders from v13 on): probability that can k (red, green, blue, yellow) is in the pusher;
+        {"ok": false} if the loaded encoder has no such head
     {"op": "hexa_reset"}                                                              -> {"ok": true}  new episode
     {"op": "hexa_gru_act", "arrays": [fov [1,...], per, head, task [1], ["prev", "int64", [1]]]}
         -> arrays [["act", "int64", [1]]]: our GRU memory + look2 planner (stateful over the episode; prev = the
@@ -199,6 +202,17 @@ def main():
                              "task_id": int(arr["task"][i])}
                         out.append(rd(o) if op == "hexa_code" else code_h0(*rd.percept(o), int(arr["task"][i]) % 2))
                     send(conn, {"ok": True}, {"code": np.asarray(out, np.int64)})
+                elif op == "hexa_cip":
+                    rd = hexa["reader"]
+                    if rd.C is None:
+                        send(conn, {"ok": False, "error": "encoder has no pusher head"})
+                    else:
+                        out = []
+                        for i in range(len(arr["task"])):
+                            o = {"fovea_rgb": np.ascontiguousarray(arr["fov"][i]), "periph_rgb": np.ascontiguousarray(arr["per"][i]),
+                                 "head_pan_deg": float(arr["head"][i, 0]), "head_tilt_deg": float(arr["head"][i, 1])}
+                            out.append(rd.cip(o))
+                        send(conn, {"ok": True, "thr": rd.cip_thr}, {"p": np.asarray(out, np.float32).reshape(-1, 4)})
                 elif op == "hexa_reset":
                     if hexa["planner"] is not None:
                         hexa["planner"].reset()

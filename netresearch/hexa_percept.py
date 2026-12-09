@@ -161,18 +161,24 @@ def load_overhead(name, runs):
     if "edge" in d.files:                    # goal at the side edge of the view: visibility label uncertain, no loss
         O["m"] &= ~d["edge"][k]
     O["pos"] = np.nan_to_num(O["pos"])      # masked anyway, but NaN x 0 = NaN would poison the loss
+    if "cip" in d.files:                     # can k in the pusher (overhead oracle), trusted where cip_m
+        O["cip"], O["cip_m"] = d["cip"][k], d["cip_m"][k]
     return O
 
 
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
-          ov_w=1.0):
+          ov_w=1.0, cip_w=0.0, cip_down_w=1.0):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal.
     O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
-    loss, restricted to the objects with a trusted label (mask m), weight ov_w."""
+    loss, restricted to the objects with a trusted label (mask m), weight ov_w.
+    cip_w > 0 (v13): a separate head C on the latent says "can k in the pusher" (4 logits); BCE on the simulation's
+    gt_can_in_pusher (weight cip_w) and on the overhead oracle's (cip, trusted where cip_m; weight ov_w x cip_w, live
+    frames with the head down (tilt < -5) x cip_down_w). Returns E, or (E, C) with the head."""
     torch.manual_seed(seed)
     E = Encoder()
-    opt = torch.optim.AdamW(E.parameters(), lr=lr, weight_decay=1e-4)
+    C = nn.Linear(LAT, 4) if cip_w > 0 else None
+    opt = torch.optim.AdamW(list(E.parameters()) + (list(C.parameters()) if C is not None else []), lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=updates)
     g = np.random.default_rng(seed)
     for k in range(updates):
@@ -180,10 +186,12 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
         fov, per, head = batch(D, i)
         if aug:
             fov, per = augment(fov, per, g)
-        _, pos, vl = E(fov, per, head)
+        h, pos, vl = E(fov, per, head)
         P, V = torch.from_numpy(D["pos"][i]), torch.from_numpy(D["vis"][i]).float()
         err = nn.functional.smooth_l1_loss(pos, P.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
         loss = (err * (0.1 + V)).mean() + nn.functional.binary_cross_entropy_with_logits(vl, V)
+        if C is not None:
+            loss = loss + cip_w * nn.functional.binary_cross_entropy_with_logits(C(h), torch.from_numpy(D["cip"][i]).float())
         if R is not None:
             j = g.integers(0, len(R["V"]), real_n)
             rf, rp = torch.from_numpy(R["fov"][j]), torch.from_numpy(R["per"][j])
@@ -202,19 +210,24 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
             of, op = torch.from_numpy(O["fov"][j]), torch.from_numpy(O["per"][j])
             if aug:
                 of, op = augment(of, op, g)
-            _, opos, ov = E(of, op, torch.from_numpy(O["head"][j]))
+            oh, opos, ov = E(of, op, torch.from_numpy(O["head"][j]))
             OP, OV, OM = (torch.from_numpy(O[x][j]) for x in ("pos", "vis", "m"))
             OV, OM = OV.float(), OM.float()
             oe = nn.functional.smooth_l1_loss(opos, OP.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
             ob = nn.functional.binary_cross_entropy_with_logits(ov, OV, reduction="none")
             loss = loss + ov_w * ((oe * (0.1 + OV) * OM).sum() + (ob * OM).sum()) / OM.sum().clamp(min=1)
+            if C is not None and "cip" in O:
+                CM = torch.from_numpy(O["cip_m"][j]).float()
+                CM = CM * torch.from_numpy(np.where(O["head"][j, 1] < -5, cip_down_w, 1.0).astype(np.float32))[:, None]
+                cb = nn.functional.binary_cross_entropy_with_logits(C(oh), torch.from_numpy(O["cip"][j]).float(), reduction="none")
+                loss = loss + ov_w * cip_w * (cb * CM).sum() / CM.sum().clamp(min=1)
         opt.zero_grad()
         loss.backward()
         opt.step()
         sched.step()
         if (k + 1) % 2000 == 0:
             print("update", k + 1, "loss", round(loss.item(), 4), flush=True)
-    return E.eval()
+    return E.eval() if C is None else (E.eval(), C.eval())
 
 
 @torch.no_grad()
@@ -245,6 +258,26 @@ def check(E, D, te):
     return out
 
 
+CIP_THR = 0.5                              # recommended threshold on sigmoid(C(h)) for "can in the pusher"
+
+
+@torch.no_grad()
+def check_cip(E, C, D, te):
+    """Sim held-out frames: recall / false-alarm rate of the pusher head at CIP_THR, head up and head down."""
+    p = []
+    for j in range(0, len(te), 2048):
+        h, _, _ = E(*batch(D, te[j:j + 2048]))
+        p.append(torch.sigmoid(C(h)).numpy())
+    p, y = np.concatenate(p) >= CIP_THR, D["cip"][te]
+    down = (D["head"][te, 1] < -5)[:, None] & np.ones_like(y)
+    out = {}
+    for name, sel in (("all", np.ones_like(y)), ("down", down)):
+        pos, neg = y & sel, ~y & sel
+        out[name] = {"rec": round(float(p[pos].mean()), 3) if pos.any() else None, "n_pos": int(pos.sum()),
+                     "fa": round(float(p[neg].mean()), 4) if neg.any() else None}
+    return out
+
+
 def enc_path(tag, seed):
     return share_dir() / f"hexa_percept_{tag}_s{seed}.pt"
 
@@ -265,13 +298,19 @@ def run(a):
         O = load_overhead(a.overhead, a.ov_runs.split(","))
         print("overhead frames", len(O["m"]), "labelled in view", (O["vis"] & O["m"]).sum(0).tolist(), flush=True)
     E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
-              O=O, ov_n=a.ov_n, ov_w=a.ov_w)
+              O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w)
+    E, C = E if isinstance(E, tuple) else (E, None)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
-    torch.save({"state_dict": E.state_dict(), "check": row["check"], "data": a.data}, p)
+    if C is not None:
+        row["check_cip"] = check_cip(E, C, D, te)
+    ck = {"state_dict": E.state_dict(), "check": row["check"], "data": a.data}
+    if C is not None:                        # kept apart: readers without the head load state_dict unchanged
+        ck["cip_head"], ck["cip_thr"] = C.state_dict(), CIP_THR
+    torch.save(ck, p)
     row["encoder"] = str(p)
     print(json.dumps(row), flush=True)
     out = Path(a.out)
@@ -324,6 +363,8 @@ def main():
     ap.add_argument("--ov-runs", default="", help="comma list: which runs of --overhead to train on")
     ap.add_argument("--ov-n", type=int, default=16)
     ap.add_argument("--ov-w", type=float, default=1.0)
+    ap.add_argument("--cip-w", type=float, default=0.0, help="> 0: train the pusher head (can k in the pusher)")
+    ap.add_argument("--cip-down-w", type=float, default=1.0, help="pusher head: weight of live frames with the head down")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
     a = ap.parse_args()
     {"run": run, "real": real}[a.cmd](a)

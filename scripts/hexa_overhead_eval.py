@@ -23,6 +23,15 @@ Frame-wise also: median signed distance error of B for true 0.75-1.05 m (around 
 still, so the run-wise crossing (1, 2) is only computed for driving runs.
 
     python scripts/hexa_overhead_eval.py v8live v10_f1 --data real_overhead_v2.npz --series s1 scan_day --pn
+
+--cip (v13, export real_overhead_v5.npz with fields cip / cip_m / safety): "target can in the pusher" per series
+group, on frames with a trusted label for the target can (task // 2): recall with the head up, the head down
+(tilt < -5) and at the border (target can within 0.10 m of the table edge, half inner size 0.75 x 0.40), and the
+false-alarm rate (target can not in the pusher), for three readers: the encoder's pusher head (p >= thr from the
+checkpoint), ProveNet's pixel rule (safety bit 2, as logged live) and code v0 of the same encoder ("target visible
+and distance bin 0", bits 0 and 4-5).
+
+    python scripts/hexa_overhead_eval.py v13_f1 --data real_overhead_v5.npz --series s13 --cip
 """
 import argparse
 import sys
@@ -33,7 +42,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from netresearch.hexa_percept import Encoder, enc_path, share_dir  # noqa: E402
+from netresearch.hexa_percept import LAT, Encoder, enc_path, share_dir  # noqa: E402
 
 NAMES = ["red", "green", "blue", "yellow", "A", "B"]
 
@@ -45,6 +54,51 @@ def read(tag, d):
     E.eval()
     _, pos, vl = E(torch.from_numpy(d["fov"]), torch.from_numpy(d["per"]), torch.from_numpy(d["head"]))
     return pos.numpy(), torch.sigmoid(vl).numpy()
+
+
+@torch.no_grad()
+def read_cip(tag, d):
+    """-> p [N,4] of the pusher head (None without it), thr."""
+    ck = torch.load(enc_path(tag, 0), map_location="cpu")
+    if "cip_head" not in ck:
+        return None, None
+    E = Encoder()
+    E.load_state_dict(ck["state_dict"])
+    E.eval()
+    C = torch.nn.Linear(LAT, 4)
+    C.load_state_dict(ck["cip_head"])
+    out = []
+    for j in range(0, len(d["fov"]), 2048):
+        h, _, _ = E(torch.from_numpy(d["fov"][j:j + 2048]), torch.from_numpy(d["per"][j:j + 2048]), torch.from_numpy(d["head"][j:j + 2048]))
+        out.append(torch.sigmoid(C(h)).numpy())
+    return np.concatenate(out), float(ck.get("cip_thr", 0.5))
+
+
+def cip_scores(d, k, pos, vis, p, thr):
+    """Pusher-bit numbers on the frames k (see module doc)."""
+    from netresearch.hexa_code import code_v0
+    n = np.arange(len(d["task"]))
+    tc = np.clip(d["task"], 0, None) // 2
+    y, m = d["cip"][n, tc], d["cip_m"][n, tc] & k & (d["task"] >= 0)
+    down = d["head"][:, 1] < -5
+    ca = d["cans_abs"][n, tc]
+    border = (np.minimum(0.75 - np.abs(ca[:, 0]), 0.40 - np.abs(ca[:, 1])) < 0.10) & np.isfinite(ca).all(-1)
+    readers = {"pix": ((d["safety"] >> 2) & 1).astype(bool)}
+    code = np.array([code_v0(pos[i], vis[i], float(d["head"][i, 0]), int(tc[i]), int(max(d["task"][i], 0)) % 2) if m[i] else 0
+                     for i in n])
+    readers["code"] = ((code & 1) == 1) & (((code >> 4) & 3) == 0)
+    if p is not None:
+        readers["head"] = p[n, tc] >= thr
+    out = {}
+    for name, r in readers.items():
+        row = {}
+        for sub, sel in (("up", ~down), ("down", down), ("border", border)):
+            q = m & y & sel
+            row[sub] = (round(float(r[q].mean()), 2), int(q.sum())) if q.any() else None
+        q = m & ~y
+        row["fa"] = (round(float(r[q].mean()), 3), int(q.sum())) if q.any() else None
+        out[name] = row
+    return out
 
 
 def pn(d, k, pos, vis):
@@ -107,8 +161,16 @@ def main():
     ap.add_argument("--runs", nargs="*", default=None)
     ap.add_argument("--series", nargs="*", default=None, help="v2 data: series to score (s1..s4, scan_on, scan_day)")
     ap.add_argument("--pn", action="store_true", help="only the four controller numbers, per series")
+    ap.add_argument("--cip", action="store_true", help="target can in the pusher: head / pixel rule / code v0, per series")
     a = ap.parse_args()
     d = dict(np.load(share_dir() / a.data))
+    if a.cip:
+        for tag in a.encoders:
+            pos, vis = read(tag, d)
+            p, thr = read_cip(tag, d)
+            for se in a.series or sorted(set(d["series"].tolist())):
+                print(tag, se, cip_scores(d, np.isin(d["series"], se.split("+")), pos, vis, p, thr), flush=True)
+        return
     if a.pn:
         for tag in a.encoders:
             pos, vis = read(tag, d)

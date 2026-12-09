@@ -53,7 +53,11 @@ SCAN_SKIP = ("goalB100_y+22_lamp_on_1", "goalB085_y+22_lamp_on_1")    # boxes / 
 LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 1796735224",
          "s6": "1796735641 1796735774 1796735876 1796735984 1796736094", "s7": "1796736969",
          "s8": "1796737361 1796737476 1796737599 1796737730", "s9": "1796739189 1796739338 1796739452",
-         "s10": "1796746880"}
+         "s10": "1796746880",
+         # s12 task0 with v10 (home walks), s13 task0 with v10 (pusher bit blind at the border, head down), s14 / s15
+         # task0 with v12a (s14 head down, can in the pusher unread for 40 steps); s11 aborted, not used
+         "s12": "1796755121 1796755268 1796755402", "s13": "1796755812 1796755934 1796756061",
+         "s14": "1796803287", "s15": "1796811423"}
 SERIES_OF = {st: se for se, sts in LATER.items() for st in sts.split()}
 STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trusted from this run on
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
@@ -106,6 +110,10 @@ def export_run(run, stamp, dt_max, f=None):
             "pos": pos[keep], "vis": vis[keep], "m": m[keep], "run": np.full(keep.sum(), run),
             "frame": np.flatnonzero(keep), "task": np.full(keep.sum(), task),
             "series": np.full(keep.sum(), series_of(run)), "edge": edge[keep],
+            # can k in the pusher (overhead oracle, geometric funnel flag) and whether that label is trusted
+            "cip": (d["gt_can_in_pusher"].astype(bool) & cm)[keep] if "gt_can_in_pusher" in d.files else np.zeros((keep.sum(), 4), bool),
+            "cip_m": cm[keep] if "gt_can_in_pusher" in d.files else np.zeros((keep.sum(), 4), bool),
+            "safety": (d["safety_bits"] if "safety_bits" in d.files else np.zeros(T, np.int64))[keep].astype(np.int64),
             # absolute state for the sim twins (scripts/hexa_sim_twin.py): robot pose, cans (NaN = unknown), whether the
             # robot moved into this frame (camera blur in the sim depends on it), head angles as commanded
             "robot_abs": pose[keep].astype(np.float32), "cans_abs": np.where(cm[:, :, None], cans, np.nan)[keep].astype(np.float32),

@@ -73,9 +73,25 @@ class Reader:
     """Our perception -> code v0 for one observation."""
 
     def __init__(self, encoder_tag, seed=0):
+        ck = torch.load(hp.enc_path(encoder_tag, seed), map_location="cpu")
         self.E = hp.Encoder()
-        self.E.load_state_dict(torch.load(hp.enc_path(encoder_tag, seed), map_location="cpu")["state_dict"])
+        self.E.load_state_dict(ck["state_dict"])
         self.E.eval()
+        self.C, self.cip_thr = None, None     # pusher head (encoders from v13 on), kept apart in the checkpoint
+        if "cip_head" in ck:
+            self.C = torch.nn.Linear(hp.LAT, 4)
+            self.C.load_state_dict(ck["cip_head"])
+            self.C.eval()
+            self.cip_thr = float(ck.get("cip_thr", 0.5))
+
+    @torch.no_grad()
+    def cip(self, obs):
+        """-> p [4]: probability that can k (red, green, blue, yellow) is in the pusher; None without the head."""
+        if self.C is None:
+            return None
+        head = torch.tensor([[obs["head_pan_deg"], obs["head_tilt_deg"]]], dtype=torch.float32)
+        h, _, _ = self.E(torch.from_numpy(obs["fovea_rgb"][None]), torch.from_numpy(obs["periph_rgb"][None]), head)
+        return torch.sigmoid(self.C(h))[0].numpy()
 
     @torch.no_grad()
     def percept(self, obs):
