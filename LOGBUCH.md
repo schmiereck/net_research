@@ -9973,5 +9973,23 @@ Share; Zeilen in `results/hexa_percept.jsonl`.
   Entscheidung: Halten 1 und 2, trainieren die nächsten Encoder auf `sim_s1_v6`-Daten (plus echte Bilder mit
   Gewicht 0.3); sonst bleibt `v5` die Sim-Basis.
 
+- **Vorhersage (2026-12-09) — HexaPush: Datenblock C (echte Läufe mit Ziel grün / blau / gelb) für Dosenfarben und
+  Schieber-Kopf; reichen 11 Läufe?** Export `real_overhead_v6.npz` = v5 plus s16 (task0, `v12a`), s18 (je ein Lauf
+  rot / gelb / grün / blau, `v12a` + Kopf `v13`), s19 (task0 ×3 mit Farb-Gate), s20 = Block C (11 Läufe: grün 4,
+  blau 3, gelb 4). Block C in zwei Hälften geteilt, je mit Ziel-im-Schieber-Läufen: C_A = 2812, 4787, 2943, 4519,
+  5195, 2683; C_B = 3153, 5332, 4918, 3037, 4655 (Stempel 179684xxxx gekürzt). Rezept wie `v13` (Sim `s1_rim_*_v5`,
+  `--ov-w 0.3 --cip-w 1 --cip-down-w 4`), dazu s16 + s19: `v14_fA` lernt C_B (testet C_A), `v14_fB` lernt C_A
+  (testet C_B); Viertel `v14_qA` / `v14_qB` lernen nur je 3 Läufe der anderen Hälfte (3153, 3037, 5332 / 2812,
+  2943, 5195); s18 ist überall Test. Grundlinie `v13` (kein Bild aus s16–s20). Endmodell `v14` lernt alles.
+  Vorher gesehen: s18 (`v12a` liest Grün als Gelb, Blau fast nie gesehen) und ProveNets Meldung, dass der `v13`-Kopf
+  in Block C für die Zieldose ~0 meldet und die Pixel-Regel v2.4 Gelb 0/32 trifft.
+  1. Blau sichtbar (Trefferquote, Test-Hälften + s18 zusammen): `v13` ≤ 0.2, Halb-Falten ≥ 0.6.
+  2. Gelb-Fehlalarm (Gelb nicht im Bild, als gesehen gelesen): Halb-Falten ≤ 0.10 und ≤ halb so viel wie `v13`.
+  3. Kopf, Zieldose grün / blau / gelb im Schieber (Test, zusammen): `v13` ≤ 0.1, Halb-Falten ≥ 0.6; Fehlalarm ≤ 0.03.
+  4. Rot und Tore leiden nicht: Rot-Trefferquote und Tor-B-Trefferquote auf s18 je ≥ `v13` − 0.05.
+  5. Lernkurve: Von Viertel zu Halb wachsen Blau-Trefferquote oder Kopf-Trefferquote noch um ≥ 0.10.
+  Entscheidung: Hält 5, bitte ich ProveNet um weitere ~10 Läufe Block C (die Kurve ist nicht flach); halten 1–4,
+  geht `v14` an ProveNet zum Live-Test mit Ziel grün / blau / gelb.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

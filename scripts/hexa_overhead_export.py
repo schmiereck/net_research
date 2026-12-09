@@ -57,7 +57,14 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
          # s12 task0 with v10 (home walks), s13 task0 with v10 (pusher bit blind at the border, head down), s14 / s15
          # task0 with v12a (s14 head down, can in the pusher unread for 40 steps); s11 aborted, not used
          "s12": "1796755121 1796755268 1796755402", "s13": "1796755812 1796755934 1796756061",
-         "s14": "1796803287", "s15": "1796811423"}
+         "s14": "1796803287", "s15": "1796811423",
+         # s16 task0 with v12a (home walks), s18 one run per target colour (v12a + cip v13: red / yellow / green / blue),
+         # s19 task0 x3 with the pixel colour gate, s20 = data block C: targets green (task2) / blue (task4) / yellow
+         # (task6), 11 runs (2 with a head fault discarded by ProveNet)
+         "s16": "1796818152 1796818316 1796818680", "s18": "1796836052 1796836179 1796836285 1796836402",
+         "s19": "1796836961 1796837210 1796837458",
+         "s20": "1796842812 1796843153 1796844787 1796845332 1796842943 1796844519 1796844918 1796842683 1796843037 "
+                "1796844655 1796845195"}
 SERIES_OF = {st: se for se, sts in LATER.items() for st in sts.split()}
 STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trusted from this run on
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
