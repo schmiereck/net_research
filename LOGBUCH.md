@@ -9955,5 +9955,23 @@ Share; Zeilen in `results/hexa_percept.jsonl`.
 
 ## Laufend / offen
 
+- **Vorhersage (2026-12-09) — HexaPush: Encoder nur aus Sim, `sim_s1_v6` (gemessene Kamera und Farben) gegen `v5`.**
+  `sim_s1_v6` (HexaPush dcbf5a2): Kamera nach Maßband (Linse 4.5 cm vor Markermitte, 14 cm hoch, Schwenkachse), Neigung
+  −7.5° (Kantenfit), Bildwinkel 41° (von ProveNet am Pi bestätigt: Sensormodus 640×480 aus 2560×1920, 4:3, ≈ 40.9° ×
+  52.9°), Farben von Tisch, Bande und Tafel-Weiß aus den echten Bildern (`scripts/hexa_real_colors.py`; nach der
+  Änderung echt / Zwilling je Kanal 0.90–1.10 statt 0.73–0.95). Daten wie `s1_rim_*_v5` (gleiche Seeds, `--can-look
+  --real-look`): `s1_v6_babble` (10 000 × 40 Schritte) und `s1_v6_expert` (6000 × 80). Zwei Encoder ohne jedes echte
+  Bild, sonst wie `v12a` (40 000 Updates, Schieber-Kopf `--cip-w 1`): `e5sim` auf `s1_rim_*_v5`, `e6sim` auf
+  `s1_v6_*`. Bewertung auf allen Live-Bildern mit Überkopf-Wahrheit (`real_overhead_v5.npz`, Läufe s1–s15 ohne s11,
+  zusammen; alles ungesehen) und auf dem Sim-Test der eigenen Version.
+  1. B-Umschaltpunkt (Bild für Bild): `e6sim` näher an 0.90 als `e5sim`.
+  2. B-Abstandsfehler bei 0.75–1.05 m: |`e6sim`| ≤ halb so groß wie |`e5sim`|.
+  3. Peilung A und B: `e6sim` ≤ `e5sim` + 0.5°.
+  4. `B_fa_core`: `e6sim` ≤ `e5sim` + 0.02.
+  5. Sim-Test der eigenen Version: `vis_acc` beider ≥ 0.96.
+  6. Blau und Gelb live (Trefferquote, sichtbar): beide < 0.3 (die Dosenfarben sind nicht geändert).
+  Entscheidung: Halten 1 und 2, trainieren die nächsten Encoder auf `sim_s1_v6`-Daten (plus echte Bilder mit
+  Gewicht 0.3); sonst bleibt `v5` die Sim-Basis.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
