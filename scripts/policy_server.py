@@ -35,6 +35,9 @@ Requests:
         the readable 12-bit code v0 (netresearch/hexa_code.py) per frame; port word = code | (safety_bits << 12)
     {"op": "hexa_home_code", arrays as hexa_code}                                  -> arrays [["code", "int64", [n]]]
         the 12-bit homing code h0 (netresearch/hexa_home.py, goal A = task % 2) per frame, same encoder; home phase only
+    {"op": "hexa_percept", arrays as hexa_code}  -> arrays [["pos", "float32", [n, 6, 2]], ["vis", "float32", [n, 6]]]
+        the raw percept of the "encoder" (Reader.percept): positions in the robot frame (m; cans red, green, blue,
+        yellow, goals A, B) and visibility probabilities; for a memory layer between encoder and FSM (task unused)
     {"op": "hexa_cip", arrays as hexa_code}          -> {"ok": true, "thr": <recommended threshold>}, arrays [["p", "float32", [n, 4]]]
         the pusher head (encoders from v13 on): probability that can k (red, green, blue, yellow) is in the pusher;
         {"ok": false} if the loaded encoder has no such head
@@ -204,6 +207,16 @@ def main():
                              "task_id": int(arr["task"][i])}
                         out.append(rd(o) if op == "hexa_code" else code_h0(*rd.percept(o), int(arr["task"][i]) % 2))
                     send(conn, {"ok": True}, {"code": np.asarray(out, np.int64)})
+                elif op == "hexa_percept":
+                    rd, P, V = hexa["reader"], [], []
+                    for i in range(len(arr["task"])):
+                        o = {"fovea_rgb": np.ascontiguousarray(arr["fov"][i]), "periph_rgb": np.ascontiguousarray(arr["per"][i]),
+                             "head_pan_deg": float(arr["head"][i, 0]), "head_tilt_deg": float(arr["head"][i, 1])}
+                        p, v = rd.percept(o)
+                        P.append(p)
+                        V.append(v)
+                    send(conn, {"ok": True}, {"pos": np.asarray(P, np.float32).reshape(-1, 6, 2),
+                                              "vis": np.asarray(V, np.float32).reshape(-1, 6)})
                 elif op == "hexa_cip":
                     rd = hexa["cip_reader"]
                     if rd.C is None:
