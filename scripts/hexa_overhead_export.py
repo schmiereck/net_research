@@ -80,6 +80,9 @@ STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trust
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
 # standing scans by ProveNet 2026-12-10 (live_scan_dry_*): gy = green + yellow side by side (search confusion), cp = one
 # can in / half in / before the pusher (pusher head); overhead truth lost in the lamp hotspot -> those cans untrusted
+# Pi server with Up_Down_Min 165 from 2026-12-10 18:30 (RaspClaws cc1931d): "look down" is really -14.89 deg, logged as
+# the commanded -9.93; affects the cp_h scans (frames 6-11) and every later run (ProveNet, ACC 2026-12-10)
+TILT_FIX = {f"scan_cp:cp_h{i:02d}": -14.89 for i in range(1, 10)}
 DRY_BAD = {"scan_cp:cp_y01": (0, 1, 2, 3), "scan_gy:gy02": (3,), "scan_cp:cp_h06": (3,)}
 
 
@@ -97,6 +100,9 @@ def export_run(run, stamp, dt_max, f=None):
     d = np.load(f)
     T = len(d["action_id"])
     pose, ok = d["gt_robot_xy_yaw"], d["gt_valid"] & (np.abs(d["gt_dt_ms"]) <= dt_max)
+    tilt = d["head_tilt_deg"].astype(np.float32).copy()
+    if run in TILT_FIX:
+        tilt[tilt < -5] = TILT_FIX[run]
     cans = d["gt_cans_xy"].copy()
     cm = d["gt_cans_valid"].copy()
     if not run.startswith("scan") and run not in SERIES_OF and int(run) < STABLE_FROM:
@@ -120,7 +126,7 @@ def export_run(run, stamp, dt_max, f=None):
         pos[t, 4:] = to_robot(d["gt_goals_xy"], pose[t])
         for k in range(N_OBJ):
             z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
-            vis[t, k] = in_view(pos[t, k], float(d["head_pan_deg"][t]), float(d["head_tilt_deg"][t]), z0, z1)
+            vis[t, k] = in_view(pos[t, k], float(d["head_pan_deg"][t]), float(tilt[t]), z0, z1)
             edge[t, k] = k >= 4 and side_edge(pos[t, k], float(d["head_pan_deg"][t]))
         inside = np.linalg.norm(np.nan_to_num(pos[t, :4], nan=9.0), axis=-1) < 0.09
         m[t, :4], m[t, 4:] = cm[t] & np.isfinite(pos[t, :4]).all(-1) & ~inside, True
@@ -128,7 +134,7 @@ def export_run(run, stamp, dt_max, f=None):
     keep = ok
     task = int(re.search(r"_task(\d+)_", f).group(1)) if "_task" in f else -1
     return {"fov": d["fovea_rgb"][keep], "per": d["periph_rgb"][keep],
-            "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32)[keep],
+            "head": np.stack([d["head_pan_deg"], tilt], -1).astype(np.float32)[keep],
             "pos": pos[keep], "vis": vis[keep], "m": m[keep], "run": np.full(keep.sum(), run),
             "frame": np.flatnonzero(keep), "task": np.full(keep.sum(), task),
             "series": np.full(keep.sum(), series_of(run)), "edge": edge[keep],
