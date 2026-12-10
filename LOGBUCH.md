@@ -10170,22 +10170,63 @@ Bilder); Zählung wie im `v14`-Eintrag. Kontrolle ohne Vorhersage.
 
 **Belege.** Episoden HexaPush `live_fsm_live_task*_17968883xx … 17968990xx` (Stempel im Export-Skript, Reihen d01–d04).
 
-## Laufend / offen
+## 2026-12-10 — HexaPush: `v15` mit Standbild-Scans (Grün gegen Gelb, Dose im / am Schieber)
 
-- **Vorhersage (2026-12-10) — HexaPush `v15`: Standbild-Scans Grün gegen Gelb und Dose im / am Schieber.** ProveNet
-  hat 36 Scans mit Überkopf-Wahrheit aufgenommen (Lampe an): `scan_gy` gy01–gy08 (Grün und Gelb nebeneinander, 0.25–0.63 m,
-  Kopf −22.5 / 0 / +22.5), `scan_cp` je Farbe ~9 Lagen (drin / halb / vor dem Schieber × links / Mitte / rechts, Kopf
-  oben und unten). Unzuverlässig, maskiert: cp_y01 (alles), Gelb in gy02 (Lampen-Fleck). Export `real_overhead_v8.npz`.
-  Rezept `v14` (Sim v5, alle echten Läufe bis s22) plus Scans, 10-fach wiederholt (`--ov-rep`, sonst ~2 % der
-  echten Bilder). `v15` lernt alle Scans; Falten `v15_fA` / `v15_fB` lernen nur die geraden / ungeraden Scan-Nummern
-  und testen die anderen. Test für alle: d01–d04 (22 Live-Läufe mit `v14`, von keinem Netz gelernt). Gesehen vorher:
-  die d01–d04-Zahlen von `v12a` / `v14` / `v14s6` (Eintrag davor) und ProveNets Pixel-Treffer auf den Scans.
-  1. Grün auf d01–d04: Trefferquote `v15` ≥ `v14` + 0.10 (0.31), Grün-Fehlalarm ≤ 0.10 (`v14` 0.19).
-  2. Gelb auf d01–d04: `v15` ≥ `v14` + 0.05 (0.47).
-  3. Kopf auf d01–d04 (Zieldose im Schieber): `v15` ≥ 0.30 (`v14` 0.12), Fehlalarm ≤ 0.01.
-  4. Tor B auf d01–d04 nicht schlechter: Umschaltpunkt 0.88–0.95, |Abstandsfehler 0.75–1.05 m| ≤ 2 cm.
-  5. Falten auf ihren ungesehenen Scans: Kopf trifft „drin / halb“ zu ≥ 0.6, meldet „vor“ zu ≤ 0.2.
-  Entscheidung: Halten 1, 3 und 4, geht `v15` (nachtrainiert mit d01–d04) an ProveNet.
+**Frage.** Bringen gezielte Standbild-Scans dem Encoder die Verwechslung Grün / Gelb und dem Schieber-Kopf die Dose im
+Schieber so bei, dass es auf neuen Live-Läufen wirkt?
+
+> - **Vorhersage (2026-12-10) — HexaPush `v15`: Standbild-Scans Grün gegen Gelb und Dose im / am Schieber.** ProveNet
+> hat 36 Scans mit Überkopf-Wahrheit aufgenommen (Lampe an): `scan_gy` gy01–gy08 (Grün und Gelb nebeneinander, 0.25–0.63 m,
+> Kopf −22.5 / 0 / +22.5), `scan_cp` je Farbe ~9 Lagen (drin / halb / vor dem Schieber × links / Mitte / rechts, Kopf
+> oben und unten). Unzuverlässig, maskiert: cp_y01 (alles), Gelb in gy02 (Lampen-Fleck). Export `real_overhead_v8.npz`.
+> Rezept `v14` (Sim v5, alle echten Läufe bis s22) plus Scans, 10-fach wiederholt (`--ov-rep`, sonst ~2 % der
+> echten Bilder). `v15` lernt alle Scans; Falten `v15_fA` / `v15_fB` lernen nur die geraden / ungeraden Scan-Nummern
+> und testen die anderen. Test für alle: d01–d04 (22 Live-Läufe mit `v14`, von keinem Netz gelernt). Gesehen vorher:
+> die d01–d04-Zahlen von `v12a` / `v14` / `v14s6` (Eintrag davor) und ProveNets Pixel-Treffer auf den Scans.
+> 1. Grün auf d01–d04: Trefferquote `v15` ≥ `v14` + 0.10 (0.31), Grün-Fehlalarm ≤ 0.10 (`v14` 0.19).
+> 2. Gelb auf d01–d04: `v15` ≥ `v14` + 0.05 (0.47).
+> 3. Kopf auf d01–d04 (Zieldose im Schieber): `v15` ≥ 0.30 (`v14` 0.12), Fehlalarm ≤ 0.01.
+> 4. Tor B auf d01–d04 nicht schlechter: Umschaltpunkt 0.88–0.95, |Abstandsfehler 0.75–1.05 m| ≤ 2 cm.
+> 5. Falten auf ihren ungesehenen Scans: Kopf trifft „drin / halb“ zu ≥ 0.6, meldet „vor“ zu ≤ 0.2.
+> Entscheidung: Halten 1, 3 und 4, geht `v15` (nachtrainiert mit d01–d04) an ProveNet.
+
+**Gemacht.** Jobs 20261210-165753 (`v15`), -165754 (`v15_fA`, lernt gerade Scan-Nummern), -165755 (`v15_fB`, ungerade),
+Commit ce35617. Bewertung auf `real_overhead_v9.npz` (= v8 plus ProveNets spätere Scans cp_h01–h09: zwei Dosen
+hintereinander, Blickrichtung ±Y statt +X; von keinem Netz gelernt, zusätzlicher Test, ohne Vorhersage). Zählung wie
+im `v14`-Eintrag; Kopf auf Scans je Farbe: „drin“ = Überkopf sagt im Schieber, „vor“ = Dose gültig, nicht im Schieber.
+
+**Ergebnis.**
+- d01–d04 (`v14` / `v15` / Falten fA, fB): Grün 0.31 / 0.29 / 0.33, 0.30, Grün-Fehlalarm 0.19 / 0.16 / 0.13, 0.16;
+  Gelb 0.47 / **0.20** / 0.54, 0.59; Blau 0.78 / 0.78 / 0.78, 0.81; Kopf 0.12 / 0.15 / 0.22, 0.19 (Fehlalarm 0);
+  Tor B Umschaltpunkt 0.92 / 0.92, Abstandsfehler +0.4 / −0.2 cm, `B_fa_core` 0.014 / 0.012.
+- Falten auf ihren ungesehenen Scans (+X): Kopf „drin“ grün 1.00 / 0.91, blau 1.00 / 0.81, gelb 0.88 / 1.00; „vor“
+  fälschlich als drin grün 0.29 / 0.09, blau 0.55 / 0.33, gelb 0.50 / 0.39. Grün-gegen-Gelb-Scans: Grün 0.72 / 0.88,
+  Gelb 0.75 / 0.95. (`v14` auf allen +X-Scans: Kopf drin grün 0.04, blau 0.28, gelb 0.09.)
+- cp_h (±Y, ungesehen): Kopf drin grün 0 / 0, blau 0.25 / 0.38, gelb 0.12 / 0 (`v14` / `v15`).
+
+**Vergleich mit der Vorhersage.** 1 von 5.
+1. **nein** — Grün 0.29 (Soll ≥ 0.41), Fehlalarm 0.16 (Soll ≤ 0.10).
+2. **nein** — Gelb fällt auf 0.20 (die Falten mit halb so vielen Scans 0.54 / 0.59; Streuung zwischen Trainings oder
+   Schaden durch die Scans, mit einem Seed nicht zu trennen).
+3. **nein** — Kopf 0.15 (Soll ≥ 0.30).
+4. **ja** — Tor B unverändert.
+5. **nein** — „drin / halb“ ≥ 0.6 hält (0.81–1.00), „vor“ ≤ 0.2 nicht (0.09–0.55).
+
+**Schluss.**
+- Die Scans lernt der Encoder innerhalb ihrer eigenen Aufnahme-Art (andere Lagen, gleiche Blickrichtung +X: Kopf trifft
+  0.8–1.0). Auf andere Blickrichtung (cp_h, ±Y) und auf echte Fahrten (d01–d04) überträgt sich das nicht. Die Scans
+  sind zu gleichförmig (eine Richtung, eine Lampe), das Netz lernt die Aufnahme, nicht die Dose.
+- „Dose vor dem Schieber“ und „Dose im Schieber“ trennt der Kopf schlecht (bis 0.55 falsch); die Pixel-Regel v2.6 mit
+  Zielfarbe (ProveNet, live 0 Fehlfänge in d04) ist dafür zur Zeit der bessere Weg.
+- Nach der Regel geht `v15` nicht an ProveNet; `v14` bleibt das Live-Netz. Den Schieber-Kopf weiter mit echten Bildern
+  zu trainieren, lohnt nach drei Versuchen (`v13`, `v14`, `v15`) nicht ohne neue Idee. Kandidaten: Kopf auf einem
+  festen Bildausschnitt statt auf dem Latent; oder viele Blickrichtungen und Lichter in wenigen Scans.
+- Gelb 0.20 gegen 0.54–0.59 zeigt, dass einzelne Trainings live um ±0.2 streuen können; Vergleiche mit einem Seed sind
+  bei den Dosenfarben unsicher.
+
+**Belege.** Jobs oben; Gewichte `hexa_percept_v15*_s0.pt`; Export-Commits ce35617, 0871a04.
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
