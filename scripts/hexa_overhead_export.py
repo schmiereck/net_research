@@ -80,7 +80,7 @@ STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trust
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
 # standing scans by ProveNet 2026-12-10 (live_scan_dry_*): gy = green + yellow side by side (search confusion), cp = one
 # can in / half in / before the pusher (pusher head); overhead truth lost in the lamp hotspot -> those cans untrusted
-DRY_BAD = {"scan_cp:cp_y01": (0, 1, 2, 3), "scan_gy:gy02": (3,)}
+DRY_BAD = {"scan_cp:cp_y01": (0, 1, 2, 3), "scan_gy:gy02": (3,), "scan_cp:cp_h06": (3,)}
 
 
 def series_of(run):
