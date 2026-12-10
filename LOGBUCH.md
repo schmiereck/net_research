@@ -10226,6 +10226,27 @@ im `v14`-Eintrag; Kopf auf Scans je Farbe: „drin“ = Überkopf sagt im Schieb
 
 **Belege.** Jobs oben; Gewichte `hexa_percept_v15*_s0.pt`; Export-Commits ce35617, 0871a04.
 
+## 2026-12-10 — Korrektur zu `v15`: cp_h-Scans mit Kopf unten real −14.89°, nicht −9.93° (ohne Vorhersage)
+
+**Frage.** Verändert die falsch geloggte Kopfneigung der cp_h-Scans den Befund „keine Übertragung auf ±Y“?
+
+**Gemacht.** ProveNet (ACC 2026-12-10): Der Pi-Server läuft seit 18:30 mit Up_Down_Min 165 (RaspClaws cc1931d);
+„Kopf unten“ ist seitdem real −14.89°, geloggt wird der Befehl −9.93°. Betroffen: cp_h01–h09 (Bilder 6–11) und alle
+späteren Läufe; frühere Scans und d01–d04 sind richtig. Export korrigiert (6ece398, `TILT_FIX`), cp_h nach Neigung
+getrennt gewertet.
+
+**Ergebnis.** Kopf „drin“ auf cp_h mit Kopf oben (Neigung 0, richtig gelabelt): Grün 0 / 10, Gelb 0 / 7 für `v14`,
+`v15` und beide Falten; Blau 0.44–0.67 (9). Mit Kopf unten: 0–0.22.
+
+**Vergleich mit der Vorhersage.** Keine (Kontrolle).
+
+**Schluss.** Der Befund im `v15`-Eintrag bleibt: Auch ohne Neigungs-Fehler überträgt sich der Kopf nicht auf die
+andere Blickrichtung. Der dortige Satz, cp_h unterscheide sich nur in Blickrichtung und Licht, ist für die Bilder mit
+Kopf unten falsch; dort kommt die tiefere Neigung hinzu. Live mit −14.89° liegt außerhalb dessen, was der Encoder kennt
+(echt und Sim bis ca. −10°); ProveNet ist gebeten, für `v14` bei −9.93° zu bleiben.
+
+**Belege.** Commit 6ece398; ACC-Nachricht von ProveNet 2026-12-10.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
