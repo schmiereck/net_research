@@ -10127,6 +10127,12 @@ mit beiden Falten zusammen (Median über alle Bilder).
 - Der Kopf bleibt für Grün und Gelb blind auf neuen Läufen; das Farb-Gate (Pixel-Bit nur bei Kopf-p ≥ 0.2) bleibt
   nötig und kann für Grün / Gelb nicht greifen, solange der Kopf dort ~0 meldet.
 
+Nachtrag 2026-12-10 (Endmodell, ohne Vorhersage, alles gesehen): `v14s6` (Job 20261210-055638) auf s1–s15: B-Umschaltpunkt 0.89
+(`v14` 0.91, `v12a` 0.92), `B_fa_core` 0.001, Peilung B 0.9°; auf s18 + s21 + s22: Umschaltpunkt 0.89 (`v14` 0.88),
+Fehler +−0.2 cm; A0.40 Bild für Bild 0.36 / 0.31 (`v14` 0.41 / 0.42). Sim-Test `vis_acc` 0.950 (`v14` 0.956,
+`v12a` 0.9545). Der zu frühe Umschaltpunkt der Falten (0.82) zeigt sich am Endmodell nicht; dafür liest es Tor A
+später als nah. Übergabe an ProveNet mit Bitte um Sim-Check zuerst.
+
 **Belege.** Jobs oben; Gewichte `hexa_percept_v14s6_f*_s0.pt`; Vorhersage 2ed6502.
 
 ## Laufend / offen
