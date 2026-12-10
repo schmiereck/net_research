@@ -10135,6 +10135,41 @@ später als nah. Übergabe an ProveNet mit Bitte um Sim-Check zuerst.
 
 **Belege.** Jobs oben; Gewichte `hexa_percept_v14s6_f*_s0.pt`; Vorhersage 2ed6502.
 
+## 2026-12-10 — HexaPush: `v14` live (ProveNet d01–d04) und Nachmessung auf diesen Bildern (ohne Vorhersage)
+
+**Frage.** Was leisten `v12a`, `v14` und `v14s6` auf den 22 Live-Läufen, die ProveNet mit `v14` gefahren hat (von keinem
+Netz gelernt)?
+
+**Gemacht.** ProveNet (ACC-Notizen 2026-12-10): d01–d03 `v14` + Kopf `v14`, Ziel grün / blau / gelb ohne Gate
+(Pixel v2.5), rot mit Gate 0.2; d04 mit Pixel-Zielfarbe v2.6. Export `real_overhead_v7.npz` (v6 + d01–d04, 16 531
+Bilder); Zählung wie im `v14`-Eintrag. Kontrolle ohne Vorhersage.
+
+**Ergebnis.**
+- Live laut ProveNet: 22 Läufe, d01–d03 12 von 16 richtig gefangen, 3 Fehlfänge (alle Pixel v2.5 ohne Gate bei Ziel
+  gelb / grün), 1 verfehlt; d04 mit v2.6 4 richtig, 0 Fehlfänge, eine fremde Dose im Schieber richtig abgewiesen.
+  Heimweg Median 8.3 cm (d01 / d02).
+- Nachmessung (Trefferquote / Fehlalarm; `v12a` / `v14` / `v14s6`):
+  - Rot 0.96 / 0.97 / 0.97.
+  - Grün 0.14 / 0.31 / 0.37, Fehlalarm 0.04 / 0.19 / 0.06.
+  - Blau 0.40 / 0.78 / 0.85.
+  - Gelb 0.27 / 0.47 / 0.62, Fehlalarm 0.05 / 0.11 / 0.14.
+  - Schieber-Kopf auf Zieldose im Schieber (121 Bilder): 0 / 0.12 / 0.29, Fehlalarm 0 / 0 / 0.
+  - Tor B: Umschaltpunkt 0.92 / 0.92 / 0.80, Abstandsfehler 0.75–1.05 m −0.4 / +0.4 / +8.7 cm,
+    `B_fa_core` 0.015 / 0.014 / 0.010.
+  - Tor A: Umschaltpunkt 0.38 / 0.37 / 0.37.
+
+**Schluss.**
+- `v14` findet Blau und Gelb live deutlich besser als `v12a`, bei gleichem Tor-B-Lesen; das deckt sich mit ProveNets
+  Fangquote. Grün bleibt schwach, und `v14` meldet Grün oft, wo keins ist (0.19).
+- `v14s6` liest Farben und Kopf noch besser, aber Tor B auf neuen Läufen wieder zu weit (Umschaltpunkt 0.80, +8.7 cm):
+  derselbe Fehler wie bei seinen Falten. Am Endmodell auf gesehenen Daten (0.89) war er nicht sichtbar; die Messung
+  auf gesehenen Daten hat ihn verdeckt. Tor A ist auf diesen Läufen bei allen drei gleich (0.37–0.38); der frühere
+  Unterschied (0.31–0.36 gegen 0.41) zeigt sich hier nicht.
+- Der Kopf generalisiert weiter schlecht (0.12 bzw. 0.29). Als nächste Daten bei ProveNet erbeten: Scans Grün gegen
+  Gelb und Schieber-Lagen je Farbe mit Negativen davor (Vielfalt statt Menge).
+
+**Belege.** Episoden HexaPush `live_fsm_live_task*_17968883xx … 17968990xx` (Stempel im Export-Skript, Reihen d01–d04).
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
