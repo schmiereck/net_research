@@ -10021,40 +10021,115 @@ Farbe von Tisch, Bande und Tafel-Weiß einen Encoder, der nie ein echtes Bild ge
 
 **Belege.** Jobs oben; Gewichte `hexa_percept_e5sim_s0.pt`, `hexa_percept_e6sim_s0.pt` im Share; Vorhersage 060611b.
 
+## 2026-12-10 — HexaPush: Datenblock C (echte Läufe Ziel grün / blau / gelb) — Lernkurve `v14`
+
+**Frage.** Lernt der Encoder aus 11 echten Läufen mit Ziel grün / blau / gelb die echten Dosenfarben und den
+Schieber-Kopf für diese Farben, und wie steil ist die Lernkurve (reichen 11 Läufe)?
+
+> - **Vorhersage (2026-12-09) — HexaPush: Datenblock C (echte Läufe mit Ziel grün / blau / gelb) für Dosenfarben und
+> Schieber-Kopf; reichen 11 Läufe?** Export `real_overhead_v6.npz` = v5 plus s16 (task0, `v12a`), s18 (je ein Lauf
+> rot / gelb / grün / blau, `v12a` + Kopf `v13`), s19 (task0 ×3 mit Farb-Gate), s20 = Block C (11 Läufe: grün 4,
+> blau 3, gelb 4). Block C in zwei Hälften geteilt, je mit Ziel-im-Schieber-Läufen: C_A = 2812, 4787, 2943, 4519,
+> 5195, 2683; C_B = 3153, 5332, 4918, 3037, 4655 (Stempel 179684xxxx gekürzt). Rezept wie `v13` (Sim `s1_rim_*_v5`,
+> `--ov-w 0.3 --cip-w 1 --cip-down-w 4`), dazu s16 + s19: `v14_fA` lernt C_B (testet C_A), `v14_fB` lernt C_A
+> (testet C_B); Viertel `v14_qA` / `v14_qB` lernen nur je 3 Läufe der anderen Hälfte (3153, 3037, 5332 / 2812,
+> 2943, 5195); s18 ist überall Test. Grundlinie `v13` (kein Bild aus s16–s20). Endmodell `v14` lernt alles.
+> Vorher gesehen: s18 (`v12a` liest Grün als Gelb, Blau fast nie gesehen) und ProveNets Meldung, dass der `v13`-Kopf
+> in Block C für die Zieldose ~0 meldet und die Pixel-Regel v2.4 Gelb 0/32 trifft.
+> 1. Blau sichtbar (Trefferquote, Test-Hälften + s18 zusammen): `v13` ≤ 0.2, Halb-Falten ≥ 0.6.
+> 2. Gelb-Fehlalarm (Gelb nicht im Bild, als gesehen gelesen): Halb-Falten ≤ 0.10 und ≤ halb so viel wie `v13`.
+> 3. Kopf, Zieldose grün / blau / gelb im Schieber (Test, zusammen): `v13` ≤ 0.1, Halb-Falten ≥ 0.6; Fehlalarm ≤ 0.03.
+> 4. Rot und Tore leiden nicht: Rot-Trefferquote und Tor-B-Trefferquote auf s18 je ≥ `v13` − 0.05.
+> 5. Lernkurve: Von Viertel zu Halb wachsen Blau-Trefferquote oder Kopf-Trefferquote noch um ≥ 0.10.
+> Entscheidung: Hält 5, bitte ich ProveNet um weitere ~10 Läufe Block C (die Kurve ist nicht flach); halten 1–4,
+> geht `v14` an ProveNet zum Live-Test mit Ziel grün / blau / gelb.
+> Nachtrag vor jedem Lauf (noch kein Job gestartet): ProveNet lieferte 10 weitere Läufe (s21: Ziel gelb 5 / blau 5,
+> Zieldose im Schieber laut Überkopf gelb 8 / 8 / 6, blau 1 / 2 / 6 Schritte). Die Falten bleiben wie oben (ohne s21);
+> s21 ist für alle Falten und `v13` ein zweiter, ganz ungesehener Test, Punkte 1–3 gelten dort ebenso (eigene Zeile).
+> Das Endmodell `v14` lernt s21 mit.
+
+**Gemacht.** Export `real_overhead_v6.npz` (s16, s18, s19, s20, s21, s22; 12 118 Bilder). Jobs 20261209-204746 …
+-204749 (`v14_fA`, `v14_fB`, `v14_qA`, `v14_qB`), -211928 (`v14`, lernt alles bis s21). Bewertung mit einem Skript im
+Notizordner (Zählungen je Falte auf ihrer Test-Menge, dann zusammengezählt; s21 / s22 mit beiden Falten gezählt; Kopf =
+Zieldose task // 2 im Schieber, Schwelle 0.5) und `pn` aus `scripts/hexa_overhead_eval.py` auf s18 + s21 + s22.
+
+**Ergebnis** (Test: ungesehene C-Hälfte + s18; Trefferquote, n = Bilder mit Dose sichtbar bzw. Zieldose im Schieber):
+
+| | `v13` | Viertel `q` | Halb `f` | `v14` Endmodell auf s22 (ungesehen) |
+|---|---|---|---|---|
+| Rot | 0.65 | 0.74 | 0.73 | 0.89 |
+| Grün (457) | 0.17 | 0.20 | 0.23 | 0.35 |
+| Blau (1008) | 0.57 | 0.82 | 0.80 | 0.95 |
+| Gelb (1049) | 0.19 | 0.68 | 0.69 | 0.76 |
+| Gelb-Fehlalarm | 0.16 | 0.08 | 0.15 | 0.08 |
+| Tor B | 0.88 | 0.97 | 0.95 | 0.98 |
+| Kopf grün / blau / gelb (124 / 72 / 26) | 0.01 / 0 / 0 | 0 / 0 / 0 | 0 / 0.03 / 0 | gelb 0.30 (10) |
+| Kopf-Fehlalarm | 0 | 0 | 0 | 0 |
+
+s21 (ungesehen von allen Falten): Blau `v13` 0.76 / `f` 0.89, Gelb 0.33 / 0.49, Gelb-Fehlalarm 0.16 / 0.24, Kopf
+0 / 0.06 (62). s18: Rot 0.53 → 0.81, Tor B 0.90 → 0.93, Gelb 0.14 → 0.88. Auf den gelernten Läufen trifft der Kopf von
+`v14` fast alles (Block C 0.98, s21 0.84): er lernt die Läufe auswendig, nicht die Dose. Tor B auf s18 + s21 + s22:
+Abstandsfehler 0.75–1.05 m `v13` −14.7 cm, Falten −4.9 cm, Umschaltpunkt `v13` 1.11, Falten 0.95.
+
+**Vergleich mit der Vorhersage.** 1 von 5.
+1. **nein** — die Falten erreichen 0.80 (≥ 0.6), aber `v13` sieht Blau hier schon zu 0.57, nicht ≤ 0.2 (s18 hatte ich
+   mit `v12a` gesehen, nicht mit `v13`). Auf s21 ebenso (0.76 / 0.89).
+2. **nein** — Gelb-Fehlalarm der Halb-Falten 0.15 (s21 0.24), nicht ≤ 0.10.
+3. **nein** — Kopf auf ungesehenen Läufen 0.01 (s21 0.06), nicht ≥ 0.6; `v13` ≤ 0.1 stimmte.
+4. **ja** — Rot 0.81 gegen 0.53, Tor B 0.93 gegen 0.90 auf s18.
+5. **nein** — Viertel → Halb: Blau 0.82 → 0.80, Kopf 0.00 → 0.01; die Kurve ist ab 3 Läufen flach.
+
+**Schluss.**
+- Die Farben lernt der Encoder schon aus wenigen Läufen (Gelb 0.19 → 0.68 mit 3 Läufen), mehr Läufe derselben Art helfen
+  bei 5–6 Läufen nicht weiter. Grün bleibt schlecht (0.23), Gelb-Fehlalarme bleiben: die echte grüne Dose wird weiter als
+  Gelb gelesen. Das ist eine Verwechslung, keine Datenmenge.
+- Der Kopf generalisiert für grün / blau / gelb nicht auf neue Läufe (nur 4–5 Läufe mit Zieldose im Schieber je Farbe,
+  wenige Bilder je Lauf); er lernt die Läufe auswendig. Mehr Läufe helfen nach der Kurve allein nicht sicher.
+- Nach der Regel (5 hält nicht) bitte ich nicht pauschal um weitere ~10 Läufe; nach der Regel (1–4) geht `v14` nicht an
+  ProveNet. Zum Endmodell siehe den nächsten Eintrag (`v14s6`).
+
+**Belege.** Jobs oben; Gewichte `hexa_percept_v14*_s0.pt` im Share; Vorhersage 73d22cd, Nachtrag 4109f38.
+
+## 2026-12-10 — HexaPush: Block-C-Falten auf `sim_s1_v6` (`v14s6`)
+
+**Frage.** Hilft die neue Sim-Basis `sim_s1_v6` auch im Rezept mit echten Bildern?
+
+> - **Vorhersage (2026-12-10) — HexaPush: dieselben Block-C-Falten auf `sim_s1_v6` statt `v5`.** Nach dem Ergebnis
+> `e5sim` / `e6sim` (Blau ohne echtes Bild 0.85, B-Fehler und Kern-Fehlalarm halbiert; Regel hielt um 0.01 nicht):
+> `v14s6_fA` / `v14s6_fB` = `v14_fA` / `v14_fB`, nur `--data s1_v6_expert,s1_v6_babble`. Test wie dort: ungesehene
+> C-Hälfte + s18, dazu s21 und s22 (s22 = 6 Läufe Ziel gelb mit safety_v2.5, 1796847585 … 8273, nachträglich
+> exportiert, von keiner Falte gelernt). Gesehen vor der Vorhersage: nur die Zahlen von `e5sim` / `e6sim`.
+> 1. Blau sichtbar (Test zusammen): `v14s6`-Falten ≥ `v14`-Falten + 0.05.
+> 2. |B-Abstandsfehler 0.75–1.05 m| auf s18 + s21 + s22: `v14s6` ≤ `v14`.
+> 3. `B_fa_core` dort: `v14s6` ≤ `v14` + 0.02.
+> 4. Schieber-Kopf, Zieldose grün / blau / gelb im Schieber (Test zusammen): `v14s6` ≥ `v14` − 0.05.
+> Entscheidung: Halten 1–3, wird das Endmodell auf `sim_s1_v6` trainiert (`v14s6`) und geht statt `v14` an ProveNet.
+
+**Gemacht.** Jobs 20261209-235741 (`v14s6_fA`, `v14s6_fB`), Bewertung wie im Eintrag davor; Tor B auf s18 + s21 + s22
+mit beiden Falten zusammen (Median über alle Bilder).
+
+**Ergebnis** (`v14`-Falten / `v14s6`-Falten):
+- Test (C-Hälfte + s18): Blau 0.80 / **0.91**, Gelb 0.69 / 0.72, Grün 0.23 / 0.25, Rot 0.73 / 0.81, Gelb-Fehlalarm
+  0.15 / 0.13, Tor B 0.95 / 0.92; s21: Blau 0.89 / 0.98, Gelb-Fehlalarm 0.24 / 0.12; s22: Gelb 0.55 / 0.43.
+- Kopf (Zieldose im Schieber, ungesehen): 0.01 / **0.25** — nur Blau (0.78 von 72; grün 0, gelb 0); s21 0.06 / 0.10.
+  Fehlalarm 0 / 0.
+- Tor B auf s18 + s21 + s22: Abstandsfehler 0.75–1.05 m −4.9 / +3.2 cm, `B_fa_core` 0.021 / 0.018, Umschaltpunkt
+  Bild für Bild 0.95 / 0.82, Peilung B 3.8–4.0° / 2.4–5.6°.
+
+**Vergleich mit der Vorhersage.** 4 von 4. 1: +0.11. 2: |+3.2| ≤ |−4.9| (je Falte einzeln gleichauf: 7.9 / 1.8 gegen
+5.1 / 4.6). 3: 0.018 ≤ 0.041. 4: 0.25 ≥ −0.04.
+
+**Schluss.**
+- Nach der Regel wird das Endmodell auf `sim_s1_v6` trainiert (Job 20261210-055638, `v14s6`, lernt alles bis s22) und
+  geht statt `v14` an ProveNet.
+- Achtung für den Heimweg: Der Umschaltpunkt von Tor B liegt bei den `v14s6`-Falten bei 0.82 (liest B zu weit), bei
+  den `v14`-Falten 0.95; der Abstandsfehler hat das Vorzeichen gewechselt. Das prüfe ich am Endmodell vor der Übergabe.
+- Der Kopf bleibt für Grün und Gelb blind auf neuen Läufen; das Farb-Gate (Pixel-Bit nur bei Kopf-p ≥ 0.2) bleibt
+  nötig und kann für Grün / Gelb nicht greifen, solange der Kopf dort ~0 meldet.
+
+**Belege.** Jobs oben; Gewichte `hexa_percept_v14s6_f*_s0.pt`; Vorhersage 2ed6502.
+
 ## Laufend / offen
-
-- **Vorhersage (2026-12-09) — HexaPush: Datenblock C (echte Läufe mit Ziel grün / blau / gelb) für Dosenfarben und
-  Schieber-Kopf; reichen 11 Läufe?** Export `real_overhead_v6.npz` = v5 plus s16 (task0, `v12a`), s18 (je ein Lauf
-  rot / gelb / grün / blau, `v12a` + Kopf `v13`), s19 (task0 ×3 mit Farb-Gate), s20 = Block C (11 Läufe: grün 4,
-  blau 3, gelb 4). Block C in zwei Hälften geteilt, je mit Ziel-im-Schieber-Läufen: C_A = 2812, 4787, 2943, 4519,
-  5195, 2683; C_B = 3153, 5332, 4918, 3037, 4655 (Stempel 179684xxxx gekürzt). Rezept wie `v13` (Sim `s1_rim_*_v5`,
-  `--ov-w 0.3 --cip-w 1 --cip-down-w 4`), dazu s16 + s19: `v14_fA` lernt C_B (testet C_A), `v14_fB` lernt C_A
-  (testet C_B); Viertel `v14_qA` / `v14_qB` lernen nur je 3 Läufe der anderen Hälfte (3153, 3037, 5332 / 2812,
-  2943, 5195); s18 ist überall Test. Grundlinie `v13` (kein Bild aus s16–s20). Endmodell `v14` lernt alles.
-  Vorher gesehen: s18 (`v12a` liest Grün als Gelb, Blau fast nie gesehen) und ProveNets Meldung, dass der `v13`-Kopf
-  in Block C für die Zieldose ~0 meldet und die Pixel-Regel v2.4 Gelb 0/32 trifft.
-  1. Blau sichtbar (Trefferquote, Test-Hälften + s18 zusammen): `v13` ≤ 0.2, Halb-Falten ≥ 0.6.
-  2. Gelb-Fehlalarm (Gelb nicht im Bild, als gesehen gelesen): Halb-Falten ≤ 0.10 und ≤ halb so viel wie `v13`.
-  3. Kopf, Zieldose grün / blau / gelb im Schieber (Test, zusammen): `v13` ≤ 0.1, Halb-Falten ≥ 0.6; Fehlalarm ≤ 0.03.
-  4. Rot und Tore leiden nicht: Rot-Trefferquote und Tor-B-Trefferquote auf s18 je ≥ `v13` − 0.05.
-  5. Lernkurve: Von Viertel zu Halb wachsen Blau-Trefferquote oder Kopf-Trefferquote noch um ≥ 0.10.
-  Entscheidung: Hält 5, bitte ich ProveNet um weitere ~10 Läufe Block C (die Kurve ist nicht flach); halten 1–4,
-  geht `v14` an ProveNet zum Live-Test mit Ziel grün / blau / gelb.
-  Nachtrag vor jedem Lauf (noch kein Job gestartet): ProveNet lieferte 10 weitere Läufe (s21: Ziel gelb 5 / blau 5,
-  Zieldose im Schieber laut Überkopf gelb 8 / 8 / 6, blau 1 / 2 / 6 Schritte). Die Falten bleiben wie oben (ohne s21);
-  s21 ist für alle Falten und `v13` ein zweiter, ganz ungesehener Test, Punkte 1–3 gelten dort ebenso (eigene Zeile).
-  Das Endmodell `v14` lernt s21 mit.
-
-- **Vorhersage (2026-12-10) — HexaPush: dieselben Block-C-Falten auf `sim_s1_v6` statt `v5`.** Nach dem Ergebnis
-  `e5sim` / `e6sim` (Blau ohne echtes Bild 0.85, B-Fehler und Kern-Fehlalarm halbiert; Regel hielt um 0.01 nicht):
-  `v14s6_fA` / `v14s6_fB` = `v14_fA` / `v14_fB`, nur `--data s1_v6_expert,s1_v6_babble`. Test wie dort: ungesehene
-  C-Hälfte + s18, dazu s21 und s22 (s22 = 6 Läufe Ziel gelb mit safety_v2.5, 1796847585 … 8273, nachträglich
-  exportiert, von keiner Falte gelernt). Gesehen vor der Vorhersage: nur die Zahlen von `e5sim` / `e6sim`.
-  1. Blau sichtbar (Test zusammen): `v14s6`-Falten ≥ `v14`-Falten + 0.05.
-  2. |B-Abstandsfehler 0.75–1.05 m| auf s18 + s21 + s22: `v14s6` ≤ `v14`.
-  3. `B_fa_core` dort: `v14s6` ≤ `v14` + 0.02.
-  4. Schieber-Kopf, Zieldose grün / blau / gelb im Schieber (Test zusammen): `v14s6` ≥ `v14` − 0.05.
-  Entscheidung: Halten 1–3, wird das Endmodell auf `sim_s1_v6` trainiert (`v14s6`) und geht statt `v14` an ProveNet.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
