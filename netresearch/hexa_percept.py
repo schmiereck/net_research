@@ -148,14 +148,19 @@ def load_real(name, runs):
     return R
 
 
-def load_overhead(name, runs):
-    """Live frames with overhead-camera truth (scripts/hexa_overhead_export.py): pos [N,6,2], vis [N,6], mask m [N,6]."""
+def load_overhead(name, runs, rep=None):
+    """Live frames with overhead-camera truth (scripts/hexa_overhead_export.py): pos [N,6,2], vis [N,6], mask m [N,6].
+    rep {series: factor}: repeat the frames of these series (few standing scans next to thousands of run frames)."""
     p = Path(name) if Path(name).exists() else share_dir() / name
     d = np.load(p)
     sel = [str(r) for r in runs]               # run ids, or whole series names of the v2 export (s1..s4, scan_on, ...)
     k = np.isin(d["run"].astype(str), sel)
     if "series" in d.files:
         k |= np.isin(d["series"].astype(str), sel)
+    k = np.flatnonzero(k)
+    if rep and "series" in d.files:
+        ser = d["series"].astype(str)[k]
+        k = np.repeat(k, [rep.get(x, 1) for x in ser])
     O = {x: d[x][k] for x in ("fov", "per", "head", "pos", "vis", "m")}
     O["m"] &= np.isfinite(O["pos"]).all(-1)
     if "edge" in d.files:                    # goal at the side edge of the view: visibility label uncertain, no loss
@@ -295,7 +300,8 @@ def run(a):
         print("real frames", len(R["V"]), "A", int(R["V"][:, 0].sum()), "B", int(R["V"][:, 1].sum()), flush=True)
     O = None
     if a.overhead:
-        O = load_overhead(a.overhead, a.ov_runs.split(","))
+        rep = {x.split(":")[0]: int(x.split(":")[1]) for x in a.ov_rep.split(",")} if a.ov_rep else None
+        O = load_overhead(a.overhead, a.ov_runs.split(","), rep)
         print("overhead frames", len(O["m"]), "labelled in view", (O["vis"] & O["m"]).sum(0).tolist(), flush=True)
     E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
               O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w)
@@ -303,7 +309,7 @@ def run(a):
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     if C is not None:
         row["check_cip"] = check_cip(E, C, D, te)
@@ -363,6 +369,7 @@ def main():
     ap.add_argument("--ov-runs", default="", help="comma list: which runs of --overhead to train on")
     ap.add_argument("--ov-n", type=int, default=16)
     ap.add_argument("--ov-w", type=float, default=1.0)
+    ap.add_argument("--ov-rep", default="", help="series:factor,... repeat these overhead series (standing scans)")
     ap.add_argument("--cip-w", type=float, default=0.0, help="> 0: train the pusher head (can k in the pusher)")
     ap.add_argument("--cip-down-w", type=float, default=1.0, help="pusher head: weight of live frames with the head down")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))

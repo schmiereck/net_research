@@ -78,6 +78,9 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
 SERIES_OF = {st: se for se, sts in LATER.items() for st in sts.split()}
 STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trusted from this run on
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
+# standing scans by ProveNet 2026-12-10 (live_scan_dry_*): gy = green + yellow side by side (search confusion), cp = one
+# can in / half in / before the pusher (pusher head); overhead truth lost in the lamp hotspot -> those cans untrusted
+DRY_BAD = {"scan_cp:cp_y01": (0, 1, 2, 3), "scan_gy:gy02": (3,)}
 
 
 def series_of(run):
@@ -98,6 +101,8 @@ def export_run(run, stamp, dt_max, f=None):
     cm = d["gt_cans_valid"].copy()
     if not run.startswith("scan") and run not in SERIES_OF and int(run) < STABLE_FROM:
         cm[:, 1:] = False
+    for k in DRY_BAD.get(run, ()):
+        cm[:, k] = False
     for k, xy in TAPE.get(run, {}).items():
         near = np.linalg.norm(pose[:, :2] - np.array(xy), axis=-1) < 0.25
         first = np.flatnonzero(near & d["gt_valid"])
@@ -149,6 +154,14 @@ def scan_runs():
     return out
 
 
+def dry_runs():
+    out = {}
+    for f in sorted(glob.glob(str(SCAN / "live_scan_dry_*_lamp_on_*.npz"))):
+        tag = Path(f).name[len("live_scan_dry_"):].split("_lamp")[0]
+        out[f"scan_{tag[:2]}:{tag}"] = f
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(share_dir() / "real_overhead_v1.npz"))
@@ -156,6 +169,7 @@ def main():
     ap.add_argument("--runs", nargs="*", default=None, help="run=stamp pairs instead of the built-in runs 43-50")
     ap.add_argument("--v2", action="store_true", help="runs 43-60 plus the goal scans, with series labels")
     ap.add_argument("--later", action="store_true", help="with --v2: also the later series s5-s10")
+    ap.add_argument("--dry", action="store_true", help="with --v2: also the standing scans gy / cp (2026-12-10)")
     a = ap.parse_args()
     runs = dict(x.split("=") for x in a.runs) if a.runs else RUNS_V2 if a.v2 else RUNS
     parts = [export_run(r, s, a.dt_max) for r, s in runs.items()]
@@ -163,6 +177,8 @@ def main():
         parts += [export_run(r, None, a.dt_max, f) for r, f in scan_runs().items()]
     if a.later:
         parts += [export_run(st, st, a.dt_max) for st in SERIES_OF]
+    if a.dry:
+        parts += [export_run(r, None, a.dt_max, f) for r, f in dry_runs().items()]
     D = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     np.savez_compressed(a.out, **D)
     for p in parts:

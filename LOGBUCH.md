@@ -10172,5 +10172,20 @@ Bilder); Zählung wie im `v14`-Eintrag. Kontrolle ohne Vorhersage.
 
 ## Laufend / offen
 
+- **Vorhersage (2026-12-10) — HexaPush `v15`: Standbild-Scans Grün gegen Gelb und Dose im / am Schieber.** ProveNet
+  hat 36 Scans mit Überkopf-Wahrheit aufgenommen (Lampe an): `scan_gy` gy01–gy08 (Grün und Gelb nebeneinander, 0.25–0.63 m,
+  Kopf −22.5 / 0 / +22.5), `scan_cp` je Farbe ~9 Lagen (drin / halb / vor dem Schieber × links / Mitte / rechts, Kopf
+  oben und unten). Unzuverlässig, maskiert: cp_y01 (alles), Gelb in gy02 (Lampen-Fleck). Export `real_overhead_v8.npz`.
+  Rezept `v14` (Sim v5, alle echten Läufe bis s22) plus Scans, 10-fach wiederholt (`--ov-rep`, sonst ~2 % der
+  echten Bilder). `v15` lernt alle Scans; Falten `v15_fA` / `v15_fB` lernen nur die geraden / ungeraden Scan-Nummern
+  und testen die anderen. Test für alle: d01–d04 (22 Live-Läufe mit `v14`, von keinem Netz gelernt). Gesehen vorher:
+  die d01–d04-Zahlen von `v12a` / `v14` / `v14s6` (Eintrag davor) und ProveNets Pixel-Treffer auf den Scans.
+  1. Grün auf d01–d04: Trefferquote `v15` ≥ `v14` + 0.10 (0.31), Grün-Fehlalarm ≤ 0.10 (`v14` 0.19).
+  2. Gelb auf d01–d04: `v15` ≥ `v14` + 0.05 (0.47).
+  3. Kopf auf d01–d04 (Zieldose im Schieber): `v15` ≥ 0.30 (`v14` 0.12), Fehlalarm ≤ 0.01.
+  4. Tor B auf d01–d04 nicht schlechter: Umschaltpunkt 0.88–0.95, |Abstandsfehler 0.75–1.05 m| ≤ 2 cm.
+  5. Falten auf ihren ungesehenen Scans: Kopf trifft „drin / halb“ zu ≥ 0.6, meldet „vor“ zu ≤ 0.2.
+  Entscheidung: Halten 1, 3 und 4, geht `v15` (nachtrainiert mit d01–d04) an ProveNet.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
