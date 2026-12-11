@@ -10247,33 +10247,92 @@ Kopf unten falsch; dort kommt die tiefere Neigung hinzu. Live mit −14.89° lie
 
 **Belege.** Commit 6ece398; ACC-Nachricht von ProveNet 2026-12-10.
 
-## Laufend / offen
+## 2026-12-11 — HexaPush v16: Entfernungs-Kopf und farbunabhängige Dosen
 
-- **HexaPush v16: Entfernungs-Kopf und farbunabhängige Dosen (Vorhersage, 2026-12-11, vor dem Lauf):**
-  - Anlass: ProveNet hat live gemessen, dass `v14` ferne Dosen viel zu nah liest (GT 1,0 m → 0,59 m) und Tore über
-    0,9 m bei ~0,97 m sättigen. Grün und Gelb melden oft falsch. Nutzer will eine Dosen-Erkennung ohne Farbe.
-  - Neu: eigener Kopf `Rg` (wie der Schieber-Kopf getrennt im Checkpoint, `code_v0` bleibt). Er sieht das Latent und
-    die räumlichen CNN-Merkmale. Je Objekt: Entfernung als Verteilung über 20 Log-Stufen (0,08–2,0 m) und Höhenwinkel
-    des Fußpunkts → Entfernung über die Kamerageometrie (0,045 / 0,14 m, Neigung −7,5°). Farbunabhängig: 12
-    Peilungs-Fächer zu 6° über ±36°, je Fach „Spieldose da“ und ihre Entfernung.
-  - Daten: neue Sim `s1_v7_*` (HexaPush 6b743bb, schmale gelbe Gummiringe statt breiter Zufallsbänder, sonst wie
-    `s1_v6_*`); Live-Export `real_overhead_v10` (dazu d05–d08). Training auf den v14-Serien plus d01–d06.
-    Zurückgehalten: d07 + d08 (20 Läufe, 3981 Bilder). Messung: `scripts/hexa_range_eval.py`.
-  - Läufe: `v16a` = v7-Sim + Kopf, `v16b` = v5-Sim (Rezept `v14`) + Kopf, `v16c` = v5-Sim ohne Kopf (Kontrolle, ohne
-    Vorhersage). Sonst Rezept `v14` (40 000 Updates, `--ov-n 6 --ov-w 0.3`, Schieber-Kopf).
-  - Gesehen vor der Vorhersage: `v14` auf d07+d08 (Dosen-Median pos 0,8–1,0 m: 0,45, 1,0–1,3 m: 0,58; Tore 1,0–1,3 m:
-    0,98; Grün rec 0,17, Gelb Fehlalarm 0,26); ein Probelauf mit 60 Updates (nur Technik).
-  - Erwartet (d07+d08, `v16b`):
-    1. Dosen 0,8–1,0 m: Median der Stufen-Entfernung `cls` ≥ 0,70 m; 1,0–1,3 m ≥ 0,80 m.
-    2. Tore 1,0–1,3 m: Median `cls` ≥ 1,05 m.
-    3. Dosen: `cls` hat einen kleineren Median-Fehler als `geo`, und `cls` einen kleineren als `pos` von `v14`.
-    4. Farbunabhängige Fächer: Treffer ≥ 0,60 bei Fehlalarm ≤ 0,05; bei 0,6–1,0 m Treffer ≥ 0,50.
-    5. Gummiring-Daten `v16a` gegen `v16b`: Grün-Treffer und Gelb-Fehlalarm unterscheiden sich um < 0,10.
-  - Nachtrag vor `v16d` (2026-12-11 abends): Gesehen habe ich `v16b` und `v16c` auf d07+d08. `v16c` (ohne Kopf) hat
-    die besseren Farben (Grün 0,91 / FA 0,07 gegen 0,64 / 0,16). Neuer Lauf `v16d`: Encoder `v16c` eingefroren
-    (`--init v16c`), nur der Kopf lernt, sonst wie `v16b`. Farben und Positionen sind damit per Bau die von `v16c`.
-    Erwartet: 6. Dosen `cls` 0,8–1,0 m Median ≥ 0,75 und Median-Fehler `cls` ≤ 0,035 m (etwas schlechter als `v16b`
-    mit 0,028, weil die Merkmale nicht mitlernen); 7. Treffer der farbunabhängigen Fächer weiter < 0,60.
+**Frage.** Liest ein eigener Entfernungs-Kopf ferne Dosen und Tore live richtig, ohne die Farben zu verschlechtern? Und
+findet ein farbunabhängiger Kopf die Spieldosen?
+
+**Gemacht.**
+- Neuer Kopf `Rg` in `netresearch/hexa_percept.py`, getrennt im Checkpoint. `code_v0` bleibt, `hexa_percept` im
+  Policy-Server gibt `dist_cls`, `dist_geo`, `any_p`, `any_d` zusätzlich aus.
+- Neu `--init`: einen fertigen Encoder einfrieren und nur den Kopf lernen.
+- Live-Export `real_overhead_v10` mit d05–d08. Sim `s1_v7_*` mit schmalen gelben Gummiringen.
+- Vier Encoder, Rezept `v14`, dazu d01–d06 im Live-Training:
+  - `v16a`: v7-Sim + Kopf;
+  - `v16b`: v5-Sim + Kopf;
+  - `v16c`: v5-Sim ohne Kopf, Kontrolle;
+  - `v16d`: `v16c` eingefroren + Kopf.
+- Test auf d07+d08 (3981 Bilder, ungesehen) mit `scripts/hexa_range_eval.py`.
+
+**Ergebnis.** d07+d08, Dosen = Median-Fehler der Entfernung und Median je GT-Band:
+
+| Encoder | Dosen Fehler pos / cls / geo (m) | Dosen 0,8–1,0 cls | Dosen 1,0–1,3 cls | Tore 1,0–1,3 cls | Grün rec / FA | Gelb rec / FA | Fächer rec / FA |
+|---|---|---|---|---|---|---|---|
+| `v14` | 0,146 / – / – | (pos 0,45) | (pos 0,58) | (pos 0,98) | 0,17 / 0,09 | 0,57 / 0,26 | – |
+| `v16a` | 0,047 / 0,025 / 0,027 | 0,79 | 0,90 | 1,10 | 0,84 / 0,07 | 0,76 / 0,14 | 0,39 / 0,03 |
+| `v16b` | 0,057 / 0,028 / 0,033 | 0,82 | 0,90 | 1,09 | 0,64 / 0,16 | 0,75 / 0,16 | 0,44 / 0,04 |
+| `v16c` | 0,075 / – / – | (pos 0,62) | (pos 0,09) | (pos 1,02) | 0,91 / 0,07 | 0,72 / 0,08 | – |
+| `v16d` | 0,075 / 0,032 / 0,033 | 0,79 | 0,78 | 1,02 | 0,91 / 0,07 | 0,72 / 0,08 | 0,10 / 0,02 |
+
+- Rot und Blau liegen bei allen `v16*` bei 0,89–0,98 / ≤ 0,01; die Tore bei ≥ 0,98 / ≤ 0,013.
+- Die Fächer treffen ferne Dosen (1,0–1,6 m: 0,87 bei `v16a/b`), nahe kaum (0,2–0,6 m: 0,35–0,44).
+- Nachgesehen, ohne Vorhersage: ProveNets d09-Lauf `task1_1797012305` (neue Deckenkalibrierung), Tor B 0,19–0,25 m
+  vor der Rumpfmitte. Alle drei Köpfe lesen beim Heranfahren 0,7–0,9 m. Im Stand liest `v16a` 0,25–0,5,
+  `v16b` 0,4–0,6, `v16d` 0,6–0,8.
+
+**Vergleich mit der Vorhersage.**
+
+> - **HexaPush v16: Entfernungs-Kopf und farbunabhängige Dosen (Vorhersage, 2026-12-11, vor dem Lauf):**
+>   - Anlass: ProveNet hat live gemessen, dass `v14` ferne Dosen viel zu nah liest (GT 1,0 m → 0,59 m) und Tore über
+>     0,9 m bei ~0,97 m sättigen. Grün und Gelb melden oft falsch. Nutzer will eine Dosen-Erkennung ohne Farbe.
+>   - Neu: eigener Kopf `Rg` (wie der Schieber-Kopf getrennt im Checkpoint, `code_v0` bleibt). Er sieht das Latent und
+>     die räumlichen CNN-Merkmale. Je Objekt: Entfernung als Verteilung über 20 Log-Stufen (0,08–2,0 m) und Höhenwinkel
+>     des Fußpunkts → Entfernung über die Kamerageometrie (0,045 / 0,14 m, Neigung −7,5°). Farbunabhängig: 12
+>     Peilungs-Fächer zu 6° über ±36°, je Fach „Spieldose da“ und ihre Entfernung.
+>   - Daten: neue Sim `s1_v7_*` (HexaPush 6b743bb, schmale gelbe Gummiringe statt breiter Zufallsbänder, sonst wie
+>     `s1_v6_*`); Live-Export `real_overhead_v10` (dazu d05–d08). Training auf den v14-Serien plus d01–d06.
+>     Zurückgehalten: d07 + d08 (20 Läufe, 3981 Bilder). Messung: `scripts/hexa_range_eval.py`.
+>   - Läufe: `v16a` = v7-Sim + Kopf, `v16b` = v5-Sim (Rezept `v14`) + Kopf, `v16c` = v5-Sim ohne Kopf (Kontrolle, ohne
+>     Vorhersage). Sonst Rezept `v14` (40 000 Updates, `--ov-n 6 --ov-w 0.3`, Schieber-Kopf).
+>   - Gesehen vor der Vorhersage: `v14` auf d07+d08 (Dosen-Median pos 0,8–1,0 m: 0,45, 1,0–1,3 m: 0,58; Tore 1,0–1,3 m:
+>     0,98; Grün rec 0,17, Gelb Fehlalarm 0,26); ein Probelauf mit 60 Updates (nur Technik).
+>   - Erwartet (d07+d08, `v16b`):
+>     1. Dosen 0,8–1,0 m: Median der Stufen-Entfernung `cls` ≥ 0,70 m; 1,0–1,3 m ≥ 0,80 m.
+>     2. Tore 1,0–1,3 m: Median `cls` ≥ 1,05 m.
+>     3. Dosen: `cls` hat einen kleineren Median-Fehler als `geo`, und `cls` einen kleineren als `pos` von `v14`.
+>     4. Farbunabhängige Fächer: Treffer ≥ 0,60 bei Fehlalarm ≤ 0,05; bei 0,6–1,0 m Treffer ≥ 0,50.
+>     5. Gummiring-Daten `v16a` gegen `v16b`: Grün-Treffer und Gelb-Fehlalarm unterscheiden sich um < 0,10.
+>   - Nachtrag vor `v16d` (2026-12-11 abends): Gesehen habe ich `v16b` und `v16c` auf d07+d08. `v16c` (ohne Kopf) hat
+>     die besseren Farben (Grün 0,91 / FA 0,07 gegen 0,64 / 0,16). Neuer Lauf `v16d`: Encoder `v16c` eingefroren
+>     (`--init v16c`), nur der Kopf lernt, sonst wie `v16b`. Farben und Positionen sind damit per Bau die von `v16c`.
+>     Erwartet: 6. Dosen `cls` 0,8–1,0 m Median ≥ 0,75 und Median-Fehler `cls` ≤ 0,035 m (etwas schlechter als `v16b`
+>     mit 0,028, weil die Merkmale nicht mitlernen); 7. Treffer der farbunabhängigen Fächer weiter < 0,60.
+
+- 1. Ja (0,82 / 0,90). 2. Ja (1,09). 3. Ja (0,028 < 0,033 und < 0,146).
+- 4. Nein: 0,44 bei FA 0,042, bei 0,6–1,0 m nur 0,40.
+- 5. Nein: Grün 0,84 gegen 0,64 (Unterschied 0,20); Gelb-FA 0,14 gegen 0,16.
+- 6. Ja (0,79 und 0,032). 7. Ja (0,10).
+- Zusammen 3 von 5 aus der ersten Vorhersage und 2 von 2 aus dem Nachtrag.
+
+**Schluss.**
+- Die Stauchung der Entfernung ist behoben. Die Stufen-Entfernung halbiert den Fehler des Positionskopfs, und die Tore
+  sättigen nicht mehr.
+- Den größten Teil des Gewinns gegen `v14` bringen schon die Live-Läufe d01–d06 im Training (`v16c`: 0,146 → 0,075).
+- Ob der mitlernende Kopf die Farben stört, bleibt offen. `v16b` war schlechter als `v16c`, `v16a` (auch mit Kopf)
+  nicht. Das passt eher zu Streuung zwischen Trainings (schon bei v15 ±0,2 gesehen) als zu einer Wirkung des Kopfs.
+  Gemessen mit nur einem Seed.
+- Der farbunabhängige Kopf ist in dieser Form zu schwach für nahe Dosen. Auf dem eingefrorenen Encoder (`v16d`)
+  lernt er fast nichts. Das Latent von `v16c` trägt die Information für „Dose irgendwo“ ohne Farbe kaum.
+- Neues Problem: sehr nahe Tore (< 0,35 m) werden beim Heranfahren viel zu weit gelesen. Dazu gibt es im Test
+  nur 53 Bilder.
+- Empfehlung live: `v16a` (beste Entfernung, Farben nahe `v16c`, Gelb-FA 0,14). `v16d`, wenn die Farben wichtiger
+  sind.
+
+**Belege.** NetResearch 94c7009, ca52f6a; HexaPush 6b743bb. Jobs 20261211-124802-gen_v7_babble, -125335-gen_v7_expert,
+-125331/-125333/-125337 (`v16b`/`c`/`a`), -170022 (`v16d`). `results/hexa_range_eval.jsonl`. ProveNet ACC 2026-12-11
+(Messung `v14`, Replay `v16b`, d09).
+
+## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
