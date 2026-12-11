@@ -268,7 +268,7 @@ def load_overhead(name, runs, rep=None):
 
 
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
-          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0):
+          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal.
     O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
@@ -277,13 +277,26 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
     gt_can_in_pusher (weight cip_w) and on the overhead oracle's (cip, trusted where cip_m; weight ov_w x cip_w, live
     frames with the head down (tilt < -5) x cip_down_w).
     rng_w > 0 (v16): the range head Rg (see RangeHead) on sim frames and on the overhead frames (trusted objects only).
+    init (v16d): tag of a trained encoder; it is loaded and FROZEN (with its pusher head), only the range head learns
+    (the colour / position heads stay exactly as in that encoder).
     Returns E, or (E, C) with the pusher head, or (E, C, Rg) with the range head (C may be None)."""
     torch.manual_seed(seed)
     E = Encoder()
     C = nn.Linear(LAT, 4) if cip_w > 0 else None
     Rg = RangeHead() if rng_w > 0 else None
+    if init:
+        ck = torch.load(enc_path(init, 0), map_location="cpu")
+        E.load_state_dict(ck["state_dict"])
+        C = None
+        if "cip_head" in ck:
+            C = nn.Linear(LAT, 4)
+            C.load_state_dict(ck["cip_head"])
+        for q in list(E.parameters()) + (list(C.parameters()) if C is not None else []):
+            q.requires_grad_(False)
+        R, cip_w = None, 0.0                 # frozen: only the range losses matter
     fwd = lambda a, b, c: (lambda h, f, p: (h, E.pos(h).view(-1, N_OBJ, 2), E.vis(h), (f, p)))(*E.feats(a, b, c))
-    params = list(E.parameters()) + (list(C.parameters()) if C is not None else []) + (list(Rg.parameters()) if Rg is not None else [])
+    params = [] if init else list(E.parameters()) + (list(C.parameters()) if C is not None else [])
+    params += list(Rg.parameters()) if Rg is not None else []
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=updates)
     g = np.random.default_rng(seed)
@@ -300,7 +313,7 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
             ones = np.ones((len(i), N_OBJ), bool)
             L = rng_labels(D["pos"][i], D["vis"][i], ones, D["head"][i])
             loss = loss + rng_w * rng_loss(Rg(h, *fp, head), L, V, torch.ones_like(V))
-        if C is not None:
+        if C is not None and cip_w > 0:
             loss = loss + cip_w * nn.functional.binary_cross_entropy_with_logits(C(h), torch.from_numpy(D["cip"][i]).float())
         if R is not None:
             j = g.integers(0, len(R["V"]), real_n)
@@ -330,7 +343,7 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
             if Rg is not None:
                 L = rng_labels(O["pos"][j], O["vis"][j], O["m"][j], O["head"][j])
                 loss = loss + ov_w * rng_w * rng_loss(Rg(oh, *ofp, ohd), L, OV, OM)
-            if C is not None and "cip" in O:
+            if C is not None and cip_w > 0 and "cip" in O:
                 CM = torch.from_numpy(O["cip_m"][j]).float()
                 CM = CM * torch.from_numpy(np.where(O["head"][j, 1] < -5, cip_down_w, 1.0).astype(np.float32))[:, None]
                 cb = nn.functional.binary_cross_entropy_with_logits(C(oh), torch.from_numpy(O["cip"][j]).float(), reduction="none")
@@ -468,12 +481,12 @@ def run(a):
         O = load_overhead(a.overhead, a.ov_runs.split(","), rep)
         print("overhead frames", len(O["m"]), "labelled in view", (O["vis"] & O["m"]).sum(0).tolist(), flush=True)
     E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
-              O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w)
+              O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w, init=a.init)
     E, C, Rg = (E + (None,) if len(E) == 2 else E) if isinstance(E, tuple) else (E, None, None)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     if C is not None:
         row["check_cip"] = check_cip(E, C, D, te)
@@ -541,6 +554,7 @@ def main():
     ap.add_argument("--cip-down-w", type=float, default=1.0, help="pusher head: weight of live frames with the head down")
     ap.add_argument("--rng-w", type=float, default=0.0, help="> 0: train the range head (distance bins, foot "
                     "elevation, colour-free cans by bearing; v16)")
+    ap.add_argument("--init", default=None, help="tag of a trained encoder: load and freeze it, train only the range head")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
     a = ap.parse_args()
     {"run": run, "real": real}[a.cmd](a)

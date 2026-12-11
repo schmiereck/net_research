@@ -10269,6 +10269,11 @@ Kopf unten falsch; dort kommt die tiefere Neigung hinzu. Live mit −14.89° lie
     3. Dosen: `cls` hat einen kleineren Median-Fehler als `geo`, und `cls` einen kleineren als `pos` von `v14`.
     4. Farbunabhängige Fächer: Treffer ≥ 0,60 bei Fehlalarm ≤ 0,05; bei 0,6–1,0 m Treffer ≥ 0,50.
     5. Gummiring-Daten `v16a` gegen `v16b`: Grün-Treffer und Gelb-Fehlalarm unterscheiden sich um < 0,10.
+  - Nachtrag vor `v16d` (2026-12-11 abends): Gesehen habe ich `v16b` und `v16c` auf d07+d08. `v16c` (ohne Kopf) hat
+    die besseren Farben (Grün 0,91 / FA 0,07 gegen 0,64 / 0,16). Neuer Lauf `v16d`: Encoder `v16c` eingefroren
+    (`--init v16c`), nur der Kopf lernt, sonst wie `v16b`. Farben und Positionen sind damit per Bau die von `v16c`.
+    Erwartet: 6. Dosen `cls` 0,8–1,0 m Median ≥ 0,75 und Median-Fehler `cls` ≤ 0,035 m (etwas schlechter als `v16b`
+    mit 0,028, weil die Merkmale nicht mitlernen); 7. Treffer der farbunabhängigen Fächer weiter < 0,60.
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
