@@ -83,6 +83,18 @@ class Reader:
             self.C.load_state_dict(ck["cip_head"])
             self.C.eval()
             self.cip_thr = float(ck.get("cip_thr", 0.5))
+        self.Rg = None                        # range head (encoders from v16 on), also kept apart
+        if "rng_head" in ck:
+            self.Rg = hp.RangeHead()
+            self.Rg.load_state_dict(ck["rng_head"])
+            self.Rg.eval()
+
+    def rng(self, fov, per, head):
+        """Batch [n,...] numpy -> (pos, vis, dict dist_cls [n,6], dist_geo [n,6], any_p [n,NAB], any_d [n,NAB]); the
+        dict is None without the range head."""
+        if self.Rg is None:
+            return None
+        return hp.rng_predict(self.E, self.Rg, fov, per, head.astype(np.float32))
 
     @torch.no_grad()
     def cip(self, obs):

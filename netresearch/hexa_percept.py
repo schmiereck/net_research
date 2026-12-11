@@ -112,13 +112,109 @@ class Encoder(nn.Module):
         self.vis = nn.Linear(LAT, N_OBJ)
 
     def latent(self, fov, per, head):
+        return self.feats(fov, per, head)[0]
+
+    def feats(self, fov, per, head):
+        """-> latent h [n,128] and the flat fovea / periphery CNN features (still spatial: 128x3x3, 96x4x4)."""
         f = self.fov(fov.float() / 255.0)
         p = self.per(per.float() / 255.0)
-        return self.body(torch.cat([f, p, head / 60.0], -1))
+        return self.body(torch.cat([f, p, head / 60.0], -1)), f, p
 
     def forward(self, fov, per, head):
         h = self.latent(fov, per, head)
         return h, self.pos(h).view(-1, N_OBJ, 2), self.vis(h)
+
+
+# Range head (v16, ProveNet / user 2026-12-11): live, the position head squeezes far distances (cans at 1.0 m read as
+# 0.59 m, goals saturate at ~0.97 m) and there is no colour-free can output. A separate head Rg (kept apart in the
+# checkpoint like the pusher head, so code_v0 and old readers stay unchanged) on the latent AND the spatial CNN
+# features says, per object k: (a) the distance robot centre -> object as a distribution over NDB log-spaced bins
+# (soft cross-entropy; read out as the expected log distance), (b) the elevation of the object's foot point relative to
+# the optical axis (deg) -> distance by the camera geometry (sim_s1_v6 / user tape: lens 0.045 m ahead, 0.14 m high,
+# mount pitch -7.5 deg); and colour-free: for NAB bearing bins across the view, whether a game can (any colour) stands
+# there and its distance (same bins). Distances are from the robot centre as in pos / code_v0.
+NDB = 20
+DB_LO, DB_HI = math.log(0.08), math.log(2.0)
+DB_C = np.linspace(DB_LO, DB_HI, NDB).astype(np.float32)      # bin centres (log m)
+DB_SIG = float(DB_C[1] - DB_C[0])
+NAB, AB_HALF = 12, 36.0                                        # bearing bins of 6 deg over -36..36 deg (camera)
+AB_C = np.linspace(-AB_HALF + AB_HALF / NAB, AB_HALF - AB_HALF / NAB, NAB).astype(np.float32)
+GEO_X, GEO_Z, GEO_PITCH = 0.045, 0.14, -7.5
+
+
+class RangeHead(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.f = nn.Sequential(nn.Linear(LAT + 1152 + 1536 + 2, 384), nn.GELU())
+        self.od = nn.Linear(384, N_OBJ * NDB)
+        self.oe = nn.Linear(384, N_OBJ)
+        self.ao = nn.Linear(384, NAB)
+        self.ad = nn.Linear(384, NAB * NDB)
+
+    def forward(self, h, f, p, head):
+        z = self.f(torch.cat([h, f, p, head / 60.0], -1))
+        n = z.shape[0]
+        return {"od": self.od(z).view(n, N_OBJ, NDB), "oe": self.oe(z), "ao": self.ao(z),
+                "ad": self.ad(z).view(n, NAB, NDB)}
+
+
+def cam_rel(pos, pan):
+    """Robot-frame pos [...,2] -> distance from the lens and bearing relative to the camera axis (deg)."""
+    dx, dy = pos[..., 0] - GEO_X, pos[..., 1]
+    return np.hypot(dx, dy), np.degrees(np.arctan2(dy, dx)) - pan
+
+
+def rng_labels(pos, vis, m, head):
+    """Numpy labels for the range head: dist [n,6], foot elevation [n,6], any-can occupancy [n,NAB] (+ valid [n]),
+    any-can distance [n,NAB]."""
+    pan, tilt = head[:, 0:1], head[:, 1:2]
+    r = np.linalg.norm(pos, axis=-1)
+    rc, b = cam_rel(pos, pan)
+    elev = np.degrees(np.arctan2(-GEO_Z, np.maximum(rc, 0.03))) - (tilt + GEO_PITCH)
+    can_in = vis[:, :4] & m[:, :4]
+    k = np.clip(((b[:, :4] + AB_HALF) / (2 * AB_HALF / NAB)).astype(int), 0, NAB - 1)
+    inside = np.abs(b[:, :4]) < AB_HALF
+    occ = np.zeros((len(pos), NAB), bool)
+    ad = np.full((len(pos), NAB), 9.0, np.float32)
+    for c in range(4):
+        sel = can_in[:, c] & inside[:, c]
+        rows = np.flatnonzero(sel)
+        occ[rows, k[rows, c]] = True
+        ad[rows, k[rows, c]] = np.minimum(ad[rows, k[rows, c]], r[rows, c])
+    return {"r": r.astype(np.float32), "e": elev.astype(np.float32), "occ": occ, "occ_ok": m[:, :4].all(-1), "ad": ad}
+
+
+def soft_ce(logits, r):
+    """Soft cross-entropy of distance logits [...,NDB] against true distances r [...] (Gaussian over log bins)."""
+    t = torch.exp(-0.5 * ((torch.from_numpy(DB_C) - torch.log(r.clamp(0.05, 3.0))[..., None]) / DB_SIG) ** 2)
+    t = t / t.sum(-1, keepdim=True)
+    return -(t * torch.log_softmax(logits, -1)).sum(-1)
+
+
+def rng_loss(out, L, V, M):
+    """Range head loss on one batch: labels L (rng_labels), in view V [n,6] and trusted M [n,6] (float tensors)."""
+    w = V * M
+    r, e = torch.from_numpy(L["r"]), torch.from_numpy(L["e"])
+    lo = (soft_ce(out["od"], r) * w).sum() / w.sum().clamp(min=1)
+    lo = lo + (nn.functional.smooth_l1_loss(out["oe"], e, reduction="none", beta=0.5) * w).sum() / w.sum().clamp(min=1) / 2
+    ok = torch.from_numpy(L["occ_ok"]).float()[:, None]
+    occ = torch.from_numpy(L["occ"]).float()
+    lo = lo + (nn.functional.binary_cross_entropy_with_logits(out["ao"], occ, reduction="none") * ok).sum() / (ok.sum() * NAB).clamp(min=1)
+    wo = occ * ok
+    lo = lo + (soft_ce(out["ad"], torch.from_numpy(L["ad"]).clamp(max=3.0)) * wo).sum() / wo.sum().clamp(min=1)
+    return lo
+
+
+def rng_decode(out, head):
+    """Range head outputs -> numpy: dist_cls [n,6], dist_geo [n,6] (lens distance + GEO_X, as from the robot centre
+    along the view), any_p [n,NAB], any_d [n,NAB]."""
+    c = torch.from_numpy(DB_C)
+    dist_cls = torch.exp((torch.softmax(out["od"], -1) * c).sum(-1)).numpy()
+    foot = out["oe"].numpy() + head[:, 1:2] + GEO_PITCH
+    rc = GEO_Z / np.tan(np.radians(np.clip(-foot, 3.5, 80.0)))         # foot >= 3.5 deg below horizontal (<= 2.3 m)
+    any_d = torch.exp((torch.softmax(out["ad"], -1) * c).sum(-1)).numpy()
+    return {"dist_cls": dist_cls, "dist_geo": (rc + GEO_X).astype(np.float32),
+            "any_p": torch.sigmoid(out["ao"]).numpy(), "any_d": any_d}
 
 
 def batch(D, idx):
@@ -172,18 +268,23 @@ def load_overhead(name, runs, rep=None):
 
 
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
-          ov_w=1.0, cip_w=0.0, cip_down_w=1.0):
+          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal.
     O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
     loss, restricted to the objects with a trusted label (mask m), weight ov_w.
     cip_w > 0 (v13): a separate head C on the latent says "can k in the pusher" (4 logits); BCE on the simulation's
     gt_can_in_pusher (weight cip_w) and on the overhead oracle's (cip, trusted where cip_m; weight ov_w x cip_w, live
-    frames with the head down (tilt < -5) x cip_down_w). Returns E, or (E, C) with the head."""
+    frames with the head down (tilt < -5) x cip_down_w).
+    rng_w > 0 (v16): the range head Rg (see RangeHead) on sim frames and on the overhead frames (trusted objects only).
+    Returns E, or (E, C) with the pusher head, or (E, C, Rg) with the range head (C may be None)."""
     torch.manual_seed(seed)
     E = Encoder()
     C = nn.Linear(LAT, 4) if cip_w > 0 else None
-    opt = torch.optim.AdamW(list(E.parameters()) + (list(C.parameters()) if C is not None else []), lr=lr, weight_decay=1e-4)
+    Rg = RangeHead() if rng_w > 0 else None
+    fwd = lambda a, b, c: (lambda h, f, p: (h, E.pos(h).view(-1, N_OBJ, 2), E.vis(h), (f, p)))(*E.feats(a, b, c))
+    params = list(E.parameters()) + (list(C.parameters()) if C is not None else []) + (list(Rg.parameters()) if Rg is not None else [])
+    opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=updates)
     g = np.random.default_rng(seed)
     for k in range(updates):
@@ -191,10 +292,14 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
         fov, per, head = batch(D, i)
         if aug:
             fov, per = augment(fov, per, g)
-        h, pos, vl = E(fov, per, head)
+        h, pos, vl, fp = fwd(fov, per, head)
         P, V = torch.from_numpy(D["pos"][i]), torch.from_numpy(D["vis"][i]).float()
         err = nn.functional.smooth_l1_loss(pos, P.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
         loss = (err * (0.1 + V)).mean() + nn.functional.binary_cross_entropy_with_logits(vl, V)
+        if Rg is not None:
+            ones = np.ones((len(i), N_OBJ), bool)
+            L = rng_labels(D["pos"][i], D["vis"][i], ones, D["head"][i])
+            loss = loss + rng_w * rng_loss(Rg(h, *fp, head), L, V, torch.ones_like(V))
         if C is not None:
             loss = loss + cip_w * nn.functional.binary_cross_entropy_with_logits(C(h), torch.from_numpy(D["cip"][i]).float())
         if R is not None:
@@ -215,12 +320,16 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
             of, op = torch.from_numpy(O["fov"][j]), torch.from_numpy(O["per"][j])
             if aug:
                 of, op = augment(of, op, g)
-            oh, opos, ov = E(of, op, torch.from_numpy(O["head"][j]))
+            ohd = torch.from_numpy(O["head"][j])
+            oh, opos, ov, ofp = fwd(of, op, ohd)
             OP, OV, OM = (torch.from_numpy(O[x][j]) for x in ("pos", "vis", "m"))
             OV, OM = OV.float(), OM.float()
             oe = nn.functional.smooth_l1_loss(opos, OP.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
             ob = nn.functional.binary_cross_entropy_with_logits(ov, OV, reduction="none")
             loss = loss + ov_w * ((oe * (0.1 + OV) * OM).sum() + (ob * OM).sum()) / OM.sum().clamp(min=1)
+            if Rg is not None:
+                L = rng_labels(O["pos"][j], O["vis"][j], O["m"][j], O["head"][j])
+                loss = loss + ov_w * rng_w * rng_loss(Rg(oh, *ofp, ohd), L, OV, OM)
             if C is not None and "cip" in O:
                 CM = torch.from_numpy(O["cip_m"][j]).float()
                 CM = CM * torch.from_numpy(np.where(O["head"][j, 1] < -5, cip_down_w, 1.0).astype(np.float32))[:, None]
@@ -232,6 +341,8 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
         sched.step()
         if (k + 1) % 2000 == 0:
             print("update", k + 1, "loss", round(loss.item(), 4), flush=True)
+    if Rg is not None:
+        return E.eval(), (C.eval() if C is not None else None), Rg.eval()
     return E.eval() if C is None else (E.eval(), C.eval())
 
 
@@ -283,6 +394,59 @@ def check_cip(E, C, D, te):
     return out
 
 
+@torch.no_grad()
+def rng_predict(E, Rg, fov, per, head, bs=1024):
+    """Numpy frames -> pos [n,6,2], vis probabilities [n,6] and the decoded range head outputs (rng_decode)."""
+    P, V, out = [], [], []
+    for j in range(0, len(fov), bs):
+        hd = torch.from_numpy(np.ascontiguousarray(head[j:j + bs]))
+        h, f, p = E.feats(torch.from_numpy(np.ascontiguousarray(fov[j:j + bs])),
+                          torch.from_numpy(np.ascontiguousarray(per[j:j + bs])), hd)
+        P.append(E.pos(h).view(-1, N_OBJ, 2).numpy())
+        V.append(torch.sigmoid(E.vis(h)).numpy())
+        out.append(rng_decode(Rg(h, f, p, hd), hd.numpy()))
+    return np.concatenate(P), np.concatenate(V), {k: np.concatenate([o[k] for o in out]) for k in out[0]}
+
+
+def range_table(P, R, L, V, M):
+    """Distance check: for objects in view and trusted, median / p10 / p90 of each distance read-out per GT bin and the
+    median absolute error; any-can bins: recall and false-alarm rate, distance error on hits."""
+    gt = L["r"]
+    w = V & M
+    out = {}
+    reads = {"pos": np.linalg.norm(P, axis=-1), "cls": R["dist_cls"], "geo": R["dist_geo"]}
+    for name, sl in (("cans", slice(0, 4)), ("goals", slice(4, 6))):
+        g = gt[:, sl][w[:, sl]]
+        o = {"n": int(len(g))}
+        for rd, x in reads.items():
+            x = x[:, sl][w[:, sl]]
+            o[f"mae_{rd}"] = round(float(np.median(np.abs(x - g))), 3) if len(g) else None
+            for lo, hi in ((0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.0), (1.0, 1.3)):
+                mm = (g >= lo) & (g < hi)
+                if mm.sum() >= 5:
+                    o[f"{rd}_{lo}-{hi}"] = [round(float(q), 2) for q in np.percentile(x[mm], [10, 50, 90])] + [int(mm.sum())]
+        out[name] = o
+    ok = L["occ_ok"]
+    occ, pa = L["occ"][ok], R["any_p"][ok] > 0.5
+    hit = occ & pa
+    out["any"] = {"rec": round(float(pa[occ].mean()), 3) if occ.any() else None,
+                  "fa": round(float(pa[~occ].mean()), 4) if (~occ).any() else None, "n_pos": int(occ.sum()),
+                  "mae_d": round(float(np.median(np.abs(R["any_d"][ok][hit] - L["ad"][ok][hit]))), 3) if hit.any() else None}
+    for lo, hi in ((0.2, 0.6), (0.6, 1.0), (1.0, 1.6)):
+        mm = occ & (L["ad"][ok] >= lo) & (L["ad"][ok] < hi)
+        if mm.any():
+            out["any"][f"rec_{lo}-{hi}"] = round(float(pa[mm].mean()), 3)
+    return out
+
+
+def check_rng(E, Rg, D, te):
+    """Sim held-out frames (every 4th): range_table."""
+    te = te[::4]
+    P, _, R = rng_predict(E, Rg, D["fov"][te], D["per"][te], D["head"][te])
+    L = rng_labels(D["pos"][te], D["vis"][te], np.ones((len(te), N_OBJ), bool), D["head"][te])
+    return range_table(P, R, L, D["vis"][te], np.ones((len(te), N_OBJ), bool))
+
+
 def enc_path(tag, seed):
     return share_dir() / f"hexa_percept_{tag}_s{seed}.pt"
 
@@ -304,18 +468,21 @@ def run(a):
         O = load_overhead(a.overhead, a.ov_runs.split(","), rep)
         print("overhead frames", len(O["m"]), "labelled in view", (O["vis"] & O["m"]).sum(0).tolist(), flush=True)
     E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
-              O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w)
-    E, C = E if isinstance(E, tuple) else (E, None)
+              O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w)
+    E, C, Rg = (E + (None,) if len(E) == 2 else E) if isinstance(E, tuple) else (E, None, None)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     if C is not None:
         row["check_cip"] = check_cip(E, C, D, te)
     ck = {"state_dict": E.state_dict(), "check": row["check"], "data": a.data}
     if C is not None:                        # kept apart: readers without the head load state_dict unchanged
         ck["cip_head"], ck["cip_thr"] = C.state_dict(), CIP_THR
+    if Rg is not None:
+        row["check_rng"] = check_rng(E, Rg, D, te)
+        ck["rng_head"] = Rg.state_dict()
     torch.save(ck, p)
     row["encoder"] = str(p)
     print(json.dumps(row), flush=True)
@@ -372,6 +539,8 @@ def main():
     ap.add_argument("--ov-rep", default="", help="series:factor,... repeat these overhead series (standing scans)")
     ap.add_argument("--cip-w", type=float, default=0.0, help="> 0: train the pusher head (can k in the pusher)")
     ap.add_argument("--cip-down-w", type=float, default=1.0, help="pusher head: weight of live frames with the head down")
+    ap.add_argument("--rng-w", type=float, default=0.0, help="> 0: train the range head (distance bins, foot "
+                    "elevation, colour-free cans by bearing; v16)")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
     a = ap.parse_args()
     {"run": run, "real": real}[a.cmd](a)

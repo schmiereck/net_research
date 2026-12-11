@@ -37,7 +37,11 @@ Requests:
         the 12-bit homing code h0 (netresearch/hexa_home.py, goal A = task % 2) per frame, same encoder; home phase only
     {"op": "hexa_percept", arrays as hexa_code}  -> arrays [["pos", "float32", [n, 6, 2]], ["vis", "float32", [n, 6]]]
         the raw percept of the "encoder" (Reader.percept): positions in the robot frame (m; cans red, green, blue,
-        yellow, goals A, B) and visibility probabilities; for a memory layer between encoder and FSM (task unused)
+        yellow, goals A, B) and visibility probabilities; for a memory layer between encoder and FSM (task unused).
+        Encoders with the range head (v16 on) add ["dist_cls", "float32", [n, 6]] (distance robot centre -> object
+        from distance bins), ["dist_geo", "float32", [n, 6]] (from the foot elevation and the camera geometry),
+        ["any_p", "float32", [n, 12]] (a game can of any colour in bearing bin b) and ["any_d", "float32", [n, 12]]
+        (its distance); head "any_bins_deg" = bin centres relative to the camera axis (add pan for the body frame)
     {"op": "hexa_cip", arrays as hexa_code}          -> {"ok": true, "thr": <recommended threshold>}, arrays [["p", "float32", [n, 4]]]
         the pusher head (encoders from v13 on): probability that can k (red, green, blue, yellow) is in the pusher;
         {"ok": false} if the loaded encoder has no such head
@@ -215,8 +219,14 @@ def main():
                         p, v = rd.percept(o)
                         P.append(p)
                         V.append(v)
-                    send(conn, {"ok": True}, {"pos": np.asarray(P, np.float32).reshape(-1, 6, 2),
-                                              "vis": np.asarray(V, np.float32).reshape(-1, 6)})
+                    out = {"pos": np.asarray(P, np.float32).reshape(-1, 6, 2), "vis": np.asarray(V, np.float32).reshape(-1, 6)}
+                    info = {"ok": True}
+                    if rd.Rg is not None:           # range head (v16 on): extra arrays, pos / vis unchanged
+                        from netresearch.hexa_percept import AB_C
+                        _, _, R = rd.rng(arr["fov"], arr["per"], arr["head"])
+                        out.update({k: R[k].astype(np.float32) for k in ("dist_cls", "dist_geo", "any_p", "any_d")})
+                        info["any_bins_deg"] = [float(x) for x in AB_C]
+                    send(conn, info, out)
                 elif op == "hexa_cip":
                     rd = hexa["cip_reader"]
                     if rd.C is None:

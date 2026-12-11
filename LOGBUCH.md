@@ -10249,5 +10249,26 @@ Kopf unten falsch; dort kommt die tiefere Neigung hinzu. Live mit −14.89° lie
 
 ## Laufend / offen
 
+- **HexaPush v16: Entfernungs-Kopf und farbunabhängige Dosen (Vorhersage, 2026-12-11, vor dem Lauf):**
+  - Anlass: ProveNet hat live gemessen, dass `v14` ferne Dosen viel zu nah liest (GT 1,0 m → 0,59 m) und Tore über
+    0,9 m bei ~0,97 m sättigen. Grün und Gelb melden oft falsch. Nutzer will eine Dosen-Erkennung ohne Farbe.
+  - Neu: eigener Kopf `Rg` (wie der Schieber-Kopf getrennt im Checkpoint, `code_v0` bleibt). Er sieht das Latent und
+    die räumlichen CNN-Merkmale. Je Objekt: Entfernung als Verteilung über 20 Log-Stufen (0,08–2,0 m) und Höhenwinkel
+    des Fußpunkts → Entfernung über die Kamerageometrie (0,045 / 0,14 m, Neigung −7,5°). Farbunabhängig: 12
+    Peilungs-Fächer zu 6° über ±36°, je Fach „Spieldose da“ und ihre Entfernung.
+  - Daten: neue Sim `s1_v7_*` (HexaPush 6b743bb, schmale gelbe Gummiringe statt breiter Zufallsbänder, sonst wie
+    `s1_v6_*`); Live-Export `real_overhead_v10` (dazu d05–d08). Training auf den v14-Serien plus d01–d06.
+    Zurückgehalten: d07 + d08 (20 Läufe, 3981 Bilder). Messung: `scripts/hexa_range_eval.py`.
+  - Läufe: `v16a` = v7-Sim + Kopf, `v16b` = v5-Sim (Rezept `v14`) + Kopf, `v16c` = v5-Sim ohne Kopf (Kontrolle, ohne
+    Vorhersage). Sonst Rezept `v14` (40 000 Updates, `--ov-n 6 --ov-w 0.3`, Schieber-Kopf).
+  - Gesehen vor der Vorhersage: `v14` auf d07+d08 (Dosen-Median pos 0,8–1,0 m: 0,45, 1,0–1,3 m: 0,58; Tore 1,0–1,3 m:
+    0,98; Grün rec 0,17, Gelb Fehlalarm 0,26); ein Probelauf mit 60 Updates (nur Technik).
+  - Erwartet (d07+d08, `v16b`):
+    1. Dosen 0,8–1,0 m: Median der Stufen-Entfernung `cls` ≥ 0,70 m; 1,0–1,3 m ≥ 0,80 m.
+    2. Tore 1,0–1,3 m: Median `cls` ≥ 1,05 m.
+    3. Dosen: `cls` hat einen kleineren Median-Fehler als `geo`, und `cls` einen kleineren als `pos` von `v14`.
+    4. Farbunabhängige Fächer: Treffer ≥ 0,60 bei Fehlalarm ≤ 0,05; bei 0,6–1,0 m Treffer ≥ 0,50.
+    5. Gummiring-Daten `v16a` gegen `v16b`: Grün-Treffer und Gelb-Fehlalarm unterscheiden sich um < 0,10.
+
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
