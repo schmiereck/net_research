@@ -10413,6 +10413,44 @@ Insgesamt 3 von 6 Treffern.
 **Belege.** NetResearch 0c0321a (Export, `pm`-Maske, Vorhersage). Jobs `20261212-120142-hexa_percept_v17a`, `-v17b`.
 `results/hexa_range_eval.jsonl` (letzte 9 Zeilen).
 
+## 2026-12-12 — v17a live (d13–d15): Gelb im Tageslicht, ferne Tore unter anderem Licht (ohne Vorhersage)
+
+**Frage.** Warum fängt v17a live bei Gelb falsche Dosen, und warum ist der Heimweg in d15 schlechter als mit v16a in
+d10 (Median 12,9 statt ~3 cm)?
+
+**Gemacht.**
+- ProveNets Läufe offline mit v16a und v17a nachgerechnet, mit der Deckenkamera als Wahrheit:
+  - d14: task6_1797085718, task7_1797087189, task2_1797085529, task3_1797087015;
+  - d10 und d15: alle Heimweg-Bilder.
+- Verglichen mit den Fächern 0,4 / 0,6 / 0,9 m von `code_h0`.
+- d13 und d14 liefen ohne `--pixel-target-color` (Korrektur von ProveNet). Beide falschen Fänge kamen aus
+  Pixel-Stimmen, nicht aus dem Kopf.
+
+**Ergebnis.**
+- Gelb gegen Grün in der Sonne verwechseln beide Netze gleich: Mit Grün im Bild und ohne Gelb liegt p_gelb bei v16a
+  bei 0,50–0,62 und bei v17a bei 0,45–0,74. Gelb erkannt in task3: v16a 2/41, v17a 26/41. Blau wird nicht für Gelb
+  gehalten.
+- task7: Gelb wird richtig gesehen, aber die Querlage ist 5–10 cm zu mittig gelesen. Gelb wandert rechts aus dem Bild,
+  Blau steht mittig. Die Merkhilfe führte Gelb weiter; ProveNet hat das mit der clash-Regel behoben (HexaPush 2e1cf0c).
+- Heimweg, Tor GT 1,1–1,5 m, Median dist_cls (Anteil richtiges Fach):
+
+| | d10 v16a | d10 v17a | d15 v16a | d15 v17a |
+|---|---|---|---|---|
+| Tor 1,1–1,5 m | 1,10 (1,00) | 1,13 (1,00) | 1,05 (0,97) | **0,89 (0,42)** |
+| alle Tor-Fächer | 0,936 | 0,962 | 0,905 | 0,852 |
+
+**Schluss.**
+- Unter dem d15-Licht (Tageslicht ohne direkte Sonne) hat v17a wieder ein Plateau bei ~0,89 m für ferne Tore. Das
+  erklärt den überschießenden Heimweg in Lauf 1. Der Gewinn von v17a auf d10 überträgt sich nicht auf anderes
+  Licht; v16a ist dort robuster.
+- Die Heim-FSM ist nicht schuld.
+- Empfehlung an ProveNet: live zurück auf v16a.
+- Nächster Kandidat ist ein v17c mit d13–d15 als Lichtvielfalt. Er braucht die Zustimmung des Nutzers, weil d13–d15
+  dann kein Test mehr sind.
+
+**Belege.** HexaPush-Episoden `live_fsm_live_task*_17970[5-9]*`, Analyse-Skripte nur im Scratchpad. ACC-Antworten an
+ProveNet vom 2026-12-12.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
