@@ -10451,24 +10451,78 @@ d10 (Median 12,9 statt ~3 cm)?
 **Belege.** HexaPush-Episoden `live_fsm_live_task*_17970[5-9]*`, Analyse-Skripte nur im Scratchpad. ACC-Antworten an
 ProveNet vom 2026-12-12.
 
+## 2026-12-12 — HexaPush v17c/d: Lichtvielfalt aus den Live-Serien d13–d18
+
+**Frage.** Macht Training auf den Live-Serien mit wechselndem Licht (d13–d18) den Encoder robust genug, dass er v16a
+live ablösen kann?
+
+**Gemacht.**
+- Export `real_overhead_v12` (d13–d19) für das Training. Zur Auswertung kommt `real_overhead_v13` dazu, mit d20 und
+  d21 (v16a mit ProveNets Dosen-Wächter, Licht wie d19). d20 und d21 sind zusätzliche Tests ohne Vorhersage.
+- v17c ist v17a plus d13–d18. v17d ist wie v17c mit `--ov-n 10`. Beide 40k Updates, Seed 0.
+- Ausgewertet mit `hexa_range_eval` und mit den Fächern von `code_h0` in den Heimweg-Phasen (Tor im Bild, GT gegen
+  dist_cls).
+
+**Ergebnis** (cls, mae in m, Recall / Fehlalarm):
+
+| | v16a | v17a | v17c | v17d |
+|---|---|---|---|---|
+| d10 Tore mae / Gelb / Grün | 0,043 / 0,27 / 0,86 | 0,020 / 0,74 / 0,94 | 0,018 / 0,92 / 0,90 | 0,022 / 0,76 / 0,92 |
+| d10 Fehlalarm Gelb / Grün | 0,061 / 0,144 | 0,010 / 0,125 | 0,013 / 0,005 | 0,073 / 0,062 |
+| d19 Tore mae / Gelb / Grün | 0,044 / 0,22 / 0,95 | 0,024 / 0,51 / 0,97 | 0,022 / 0,91 / 0,98 | 0,028 / 0,91 / 0,97 |
+| d19 Fehlalarm Gelb / Grün | 0,093 / 0,29 | 0,045 / 0,013 | 0,038 / 0,010 | 0,030 / 0,011 |
+| d19 Tore GT 1,0–1,3 p50 | 1,05 | 1,08 | 1,12 | 1,13 |
+| Heim-Fächer d10 / d19 (alle) | 0,936 / 0,936 | 0,962 / 0,960 | 0,968 / 0,959 | 0,972 / 0,964 |
+| Heim-Fächer fern 1,1–1,5 d10 / d19 | 1,00 / 0,91 | 1,00 / 0,99 | 1,00 / 0,99 | 1,00 / 1,00 |
+| d20+d21 Tore mae / Gelb / Grün | 0,039 / 0,30 / 0,94 | 0,029 / 0,76 / 0,91 | 0,023 / 0,88 / **0,65** | 0,025 / 0,97 / **0,59** |
+| d07+d08 Dosen mae / Gelb | 0,025 / 0,76 | 0,025 / 0,77 | 0,028 / 0,58 | 0,029 / 0,77 |
+
+- Grün-Recall nach Abstand auf d21: v16a ist bei 0,4–0,7 m mit 0,99 richtig und bei über 0,7 m mit 0,81. v17c
+  kommt dort nur auf 0,34 bzw. 0,14 und hält Grün für Gelb (p_gelb > 0,5 in 55 % bzw. 91 % der Bilder). Auf d19
+  und d20 tritt das nicht auf (v17c Grün 0,98–1,00 bei 0,4–0,7 m).
+- Die mittlere Bildfarbe von d21 unterscheidet sich nicht auffällig von d19 und d20.
+
+**Vergleich mit der Vorhersage.**
+> - **Vorhersage v17c/d (2026-12-12, vor dem Lauf):** Rezept v17a, Export `real_overhead_v12`. Neu im Training sind die
+>   Live-Serien d13–d18 (Lichtvielfalt).
+>   - Licht der neuen Serien: d13/d14 Sonne; d15–d17 Lampe teilweise abgeklebt und Aufstellung gespiegelt; d18 Lampe
+>     voll hell. Korrektur zum Eintrag „v17a live (d13–d15)“: d15 lief bei Lampenlicht, nicht bei Tageslicht.
+>   - Ungesehene Tests: d10, d19 (8 Läufe v16a, d10-Aufstellung, Lampe angepasst), `T_app` und d07+d08.
+>   - v17c: wie v17a plus d13–d18.
+>   - v17d: wie v17c mit `--ov-n 10`.
+>   - Vorher gesehen: ProveNets d19-Kurzbilanz (v16a: Gelb 0/2, Kopf-p_gelb dabei 0,05–0,37; Heim Median 7,5 cm) und
+>     meine d15-Heimweg-Analyse. Die Zahlen von v16a auf d19 habe ich nicht gerechnet.
+>   1. d19, Tore GT 1,0–1,3 m (cls): Der Median von v17c liegt bei mindestens 1,0 m und höchstens 0,03 unter v16a.
+>   2. d19: Der Tor-mae_cls von v17c ist höchstens so groß wie der von v16a.
+>   3. d19: Der Gelb-Recall von v17c ist mindestens so hoch wie bei v16a; die Fehlalarme für Gelb und Grün sind
+>      höchstens so hoch wie bei v16a.
+>   4. d10: v17c hält den Gewinn von v17a, also Tor-mae_cls höchstens 0,025 und Gelb-Recall mindestens 0,65.
+>   5. ProveNets Live-Kriterium (auf d10 und d19 bei Tor-Fächern und Gelb/Grün mindestens v16a) erfüllt v17c.
+>   6. v17d gegen v17c: Der Gelb-Recall auf d19 ist höher, und der Dosen-mae_cls auf d07+d08 ist höchstens 0,005
+>      schlechter.
+
+1. Getroffen: v17c 1,12 (v16a 1,05).
+2. Getroffen: 0,022 gegen 0,044.
+3. Getroffen: Gelb 0,91 gegen 0,22, Fehlalarm Gelb 0,038 gegen 0,093, Grün 0,010 gegen 0,29.
+4. Getroffen: Tore 0,018, Gelb 0,92.
+5. Getroffen: Auf d10 und d19 liegen Heim-Fächer, ferne Tore und Gelb/Grün bei v17c mindestens auf dem Niveau von v16a.
+6. Verfehlt: Gelb auf d19 0,906 gegen 0,907.
+
+Insgesamt 5 von 6 Treffern.
+
+**Schluss.**
+- Lichtvielfalt hilft deutlich. Auf zwei ungesehenen Serien hat v17c die Entfernungsfehler von v16a halbiert, erkennt
+  Gelb zu 91 % statt 22–27 % und hat kaum noch Fehlalarme bei Grün.
+- Die vorher festgelegte Live-Bedingung ist erfüllt. Die Zusatz-Serie d21 zeigt aber eine neue Schwäche: v17c hält
+  Grün ab 0,4 m für Gelb. Bei einer Gelb-Aufgabe kann das zu einem falschen Ziel führen.
+- Die Ursache ist offen. Möglich ist eine kleine Lichtänderung innerhalb der Serie, die d19 und d20 nicht hatten.
+- v17d bringt gegenüber v17c nichts Klares.
+- Einschränkung: nur ein Seed.
+
+**Belege.** NetResearch b112224 (Export v12, Vorhersage) und dieser Commit (Export v13 mit d20/d21). Jobs
+`20261212-202237-hexa_percept_v17c`, `-v17d`. `results/hexa_range_eval.jsonl` (letzte 20 Zeilen).
+
 ## Laufend / offen
 
-- **Vorhersage v17c/d (2026-12-12, vor dem Lauf):** Rezept v17a, Export `real_overhead_v12`. Neu im Training sind die
-  Live-Serien d13–d18 (Lichtvielfalt).
-  - Licht der neuen Serien: d13/d14 Sonne; d15–d17 Lampe teilweise abgeklebt und Aufstellung gespiegelt; d18 Lampe
-    voll hell. Korrektur zum Eintrag „v17a live (d13–d15)“: d15 lief bei Lampenlicht, nicht bei Tageslicht.
-  - Ungesehene Tests: d10, d19 (8 Läufe v16a, d10-Aufstellung, Lampe angepasst), `T_app` und d07+d08.
-  - v17c: wie v17a plus d13–d18.
-  - v17d: wie v17c mit `--ov-n 10`.
-  - Vorher gesehen: ProveNets d19-Kurzbilanz (v16a: Gelb 0/2, Kopf-p_gelb dabei 0,05–0,37; Heim Median 7,5 cm) und
-    meine d15-Heimweg-Analyse. Die Zahlen von v16a auf d19 habe ich nicht gerechnet.
-  1. d19, Tore GT 1,0–1,3 m (cls): Der Median von v17c liegt bei mindestens 1,0 m und höchstens 0,03 unter v16a.
-  2. d19: Der Tor-mae_cls von v17c ist höchstens so groß wie der von v16a.
-  3. d19: Der Gelb-Recall von v17c ist mindestens so hoch wie bei v16a; die Fehlalarme für Gelb und Grün sind
-     höchstens so hoch wie bei v16a.
-  4. d10: v17c hält den Gewinn von v17a, also Tor-mae_cls höchstens 0,025 und Gelb-Recall mindestens 0,65.
-  5. ProveNets Live-Kriterium (auf d10 und d19 bei Tor-Fächern und Gelb/Grün mindestens v16a) erfüllt v17c.
-  6. v17d gegen v17c: Der Gelb-Recall auf d19 ist höher, und der Dosen-mae_cls auf d07+d08 ist höchstens 0,005
-     schlechter.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
