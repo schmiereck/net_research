@@ -10522,6 +10522,36 @@ Insgesamt 5 von 6 Treffern.
 **Belege.** NetResearch b112224 (Export v12, Vorhersage) und dieser Commit (Export v13 mit d20/d21). Jobs
 `20261212-202237-hexa_percept_v17c`, `-v17d`. `results/hexa_range_eval.jsonl` (letzte 20 Zeilen).
 
+## 2026-12-12 — v17c auf d21: Grün→Gelb hängt an der Dosen-Position (ohne Vorhersage)
+
+**Frage.** Warum hält v17c auf d21 Grün ab 0,4 m für Gelb, auf d19 und d20 aber nicht?
+
+**Gemacht.**
+- Alle d19–d21-Bilder mit Grün im Bild und über 0,4 m mit v17c nachgerechnet.
+- Gruppiert nach Lauf, nach der Grün-Position laut Deckenkamera (`cans_abs`) und nach der Blickrichtung vom Roboter
+  zur Dose.
+- Laut ProveNet waren Licht und Lampe in d19–d21 gleich. Vor d21 hat der Nutzer nur Blau zurückgestellt.
+
+**Ergebnis.**
+
+| Serie | Grün steht bei | Blickrichtung | v17c Grün-Recall |
+|---|---|---|---|
+| d19 | (+0,54, −0,13) | −2 … −27° (Richtung +x) | 0,98 (n=579) |
+| d20 | (+0,40, −0,27…−0,33) | −17 … −32° | 0,97 (n=346) |
+| d21 | (−0,49…−0,52, −0,15…−0,18) | −163 … −174° (Richtung −x) | **0,30** (n=412) |
+
+In d21 sind alle Läufe schlecht (0,0–0,43). Nur Lauf 1 erreicht 0,83, mit 6 Bildern.
+
+**Schluss.**
+- Vermutlich hat v17c eine Abkürzung gelernt. In d15–d18 stand Gelb fest bei (−0,49, +0,19) und Blau bei
+  (−0,46, −0,16), über Tausende Trainingsbilder. „Dose am Tor-A-Ende vor diesem Hintergrund“ wurde so zu „Gelb“.
+- Steht Grün auf diesem Platz, liest v17c es als Gelb. v16a kannte d15–d18 nicht und hat das Problem nicht.
+- Ein Test nur in der d10-Aufstellung findet diesen Fehler nicht.
+- Bei ProveNet angefragt: Aufstellungen, in denen die Farben über die Plätze getauscht werden (lateinisches Quadrat),
+  als Test für v17c und als Training für ein nächstes Netz. v17c bleibt bis dahin offline.
+
+**Belege.** `real_overhead_v13` (d19–d21), Analyse-Skript nur im Scratchpad, ACC an ProveNet vom 2026-12-12.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
