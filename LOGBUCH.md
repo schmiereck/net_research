@@ -10332,26 +10332,88 @@ findet ein farbunabhängiger Kopf die Spieldosen?
 -125331/-125333/-125337 (`v16b`/`c`/`a`), -170022 (`v16d`). `results/hexa_range_eval.jsonl`. ProveNet ACC 2026-12-11
 (Messung `v14`, Replay `v16b`, d09).
 
+## 2026-12-12 — HexaPush v17: Anfahrtsdaten d11/d12 im Training
+
+**Frage.** Helfen ProveNets gezielte Anfahrtsläufe (Tore nah und fern, Gelb und Grün) dem Encoder beim Lesen der
+Entfernung und beim Erkennen der Farben?
+
+**Gemacht.**
+- `scripts/hexa_overhead_export.py --approach` erzeugt `real_overhead_v11`: v10 plus d09, d10, d11 (Tore, 20 Läufe) und
+  d12 (Gelb/Grün, 13 Läufe).
+- Dosen, die bekannt nicht auf dem Tisch stehen, zählen als sicheres „nicht im Bild“. Die Position dieser Dosen geht nicht
+  in den Verlust ein (neue Maske `pm` in `load_overhead`).
+- Der dt-Filter (150 ms) lässt von d11 1851 und von d12 954 der 1282 Bilder übrig. ProveNet hat den Zeitversatz danach
+  behoben (HexaPush 5cd02ea); das gilt nur für künftige Aufnahmen.
+- v17a ist das Rezept von v16a mit den neuen Daten. v17b ist wie v17a, aber mit `--ov-rep d11:3,d12:3 --ov-n 8`.
+  Beide laufen 40k Updates mit Seed 0.
+- Ausgewertet mit `scripts/hexa_range_eval.py` auf d07+d08, d10 und `T_app`. `T_app` sind sechs zurückgehaltene
+  Anfahrtsläufe; die nahen Tore stammen fast nur aus d11.
+
+**Ergebnis** (cls-Auslese, mae = Median des Absolutfehlers in m, Recall / Fehlalarm der Sichtbarkeit):
+
+| | v16a | v17a | v17b |
+|---|---|---|---|
+| d07+d08 Dosen / Tore mae | 0,025 / 0,021 | 0,025 / 0,023 | 0,034 / 0,021 |
+| d07+d08 Gelb rec / FA | 0,76 / 0,136 | 0,77 / 0,073 | 0,52 / 0,109 |
+| d07+d08 Grün rec / FA | 0,84 / 0,069 | 0,88 / 0,044 | 0,83 / 0,079 |
+| d07+d08 any rec / FA | 0,39 / 0,032 | 0,57 / 0,031 | 0,49 / 0,031 |
+| d10 Dosen / Tore mae | 0,037 / 0,043 | 0,024 / 0,020 | 0,028 / 0,013 |
+| d10 Gelb rec / FA | 0,27 / 0,061 | 0,74 / 0,010 | 0,67 / 0,008 |
+| d10 Grün rec / FA | 0,86 / 0,144 | 0,94 / 0,125 | 0,93 / 0,103 |
+| d10 any rec / FA | 0,48 / 0,028 | 0,47 / 0,026 | 0,49 / 0,026 |
+| `T_app` Tore mae | 0,048 | 0,029 | 0,027 |
+| `T_app` Tore GT 0,2–0,4: p10/p50/p90 | 0,26/0,36/0,42 | 0,25/0,35/0,41 | 0,25/0,34/0,42 |
+| `T_app` Tore GT 1,0–1,3: p50 (n=43) | 0,97 | 1,05 | 1,04 |
+
+Auf der Sim-Testmenge bleibt v17a nahe bei v16a: Dosen-mae_cls 0,026, Tore 0,036.
+
+**Vergleich mit der Vorhersage.**
+> - **Vorhersage v17 (2026-12-12, vor dem Lauf):** Gleiches Rezept wie v16a. Neu dazu kommen in `real_overhead_v11`
+>   d09 sowie ProveNets Anfahrtsläufe d11 (Tore, keine Dosen) und d12 (Gelb/Grün, Rot/Blau vom Tisch). Dosen, die
+>   bekannt nicht auf dem Tisch stehen, gelten als sicheres „nicht im Bild“, ohne Positionsverlust.
+>   - Ausgehalten werden d10 (ungesehen) und d07+d08 wie bisher. Dazu kommt `T_app`: die Anfahrtsläufe d11
+>     A_near_r, B_near_l, A_obl_r, B_far_mid sowie d12 S2_g_diag und S3_y_far.
+>   - Vorher gesehen: Auf dem d09-Lauf `task1_1797012305` lasen alle Netze nahe Tore (GT 0,19–0,25 m) im Anfahren als
+>     0,7–0,9 m. Auf d10 meldete ProveNet live 8/8 und ferne Tore (GT 0,8–1,0) flach bei 0,90–0,95. Die
+>     Zahlen von v16a auf d10 und `T_app` habe ich noch nicht gerechnet.
+>   - v17a: wie v16a, ov-runs + d09 + d11/d12 ohne `T_app`.
+>   - v17b: wie v17a, zusätzlich `--ov-rep d11:3,d12:3 --ov-n 8`.
+>   1. `T_app`, Tore GT 0,2–0,4 m (cls): Der Median von v16a liegt über 0,5 m. Der Median von v17a liegt unter 0,40 m,
+>      und der Tor-mae_cls auf `T_app` halbiert sich gegenüber v16a.
+>   2. `T_app`, Tore GT 1,0–1,3 m (cls): Der Median von v16a liegt unter 1,0 m, der von v17a bei mindestens 1,05 m.
+>   3. d07+d08: Der Dosen-mae_cls von v17a ist höchstens 0,030 (v16a 0,025). Der Tor-mae_cls ist höchstens um 0,01
+>      schlechter als bei v16a.
+>   4. d10: Der Gelb-Recall von v17a liegt mindestens 0,05 über v16a, der Grün-Recall höchstens 0,03 darunter.
+>   5. d10, farbfreie Bins: Der any-Recall von v17a liegt mindestens 0,05 über v16a.
+>   6. v17b gegen v17a: Auf `T_app` ist der Tor-mae_cls kleiner, auf d07+d08 ist der Dosen-mae_cls höchstens
+>      0,005 schlechter.
+
+1. Verfehlt. Die Annahme war schon falsch: v16a liest nahe Tore auf `T_app` im Median bei 0,36 m, nicht über 0,5 m.
+   v17a liegt mit 0,35 m zwar unter 0,40 m, aber der Tor-mae sinkt nur um 40 % (0,048 → 0,029), nicht um die Hälfte.
+2. Getroffen, knapp: v16a 0,97, v17a 1,05 (n=43).
+3. Getroffen: Dosen 0,025 (Grenze 0,030), Tore 0,023 (+0,002).
+4. Getroffen, deutlich: Gelb auf d10 0,27 → 0,74, Fehlalarm 0,061 → 0,010; Grün 0,86 → 0,94.
+5. Verfehlt: any-Recall auf d10 0,48 → 0,47. Auf d07+d08 steigt er aber von 0,39 auf 0,57.
+6. Verfehlt: Der Tor-mae ist kleiner (0,027 gegen 0,029), aber die Dosen auf d07+d08 werden um 0,009 schlechter
+   (erlaubt waren 0,005). Gelb fällt dort auf 0,52.
+
+Insgesamt 3 von 6 Treffern.
+
+**Schluss.**
+- v17a ist der neue Live-Kandidat. Auf dem ungesehenen d10 halbiert er die Entfernungsfehler (Tore 0,043 → 0,020 m),
+  Gelb wird zum ersten Mal auch auf neuen Läufen zuverlässig erkannt, und auf d07+d08 verliert er nichts.
+- Dreifaches Gewicht auf die Anfahrten (v17b) lohnt nicht: Es kostet Gelb und die Dosen-Entfernung auf den alten
+  Serien.
+- Das Live-Problem „nahe Tore als 0,7–0,9 m gelesen“ (d09) zeigt sich offline nicht, solange das Tor laut Geometrie
+  im Bild ist. Vermutlich stammt es aus Bildern, in denen das nahe Tor nur teilweise oder gar nicht im Bild ist; diese
+  Bilder bekommen im Training keinen Entfernungsverlust. Der nächste Schritt ist, live darauf zu achten, ob v17a das
+  zeigt.
+- Einschränkung: nur ein Seed.
+
+**Belege.** NetResearch 0c0321a (Export, `pm`-Maske, Vorhersage). Jobs `20261212-120142-hexa_percept_v17a`, `-v17b`.
+`results/hexa_range_eval.jsonl` (letzte 9 Zeilen).
+
 ## Laufend / offen
 
-- **Vorhersage v17 (2026-12-12, vor dem Lauf):** Gleiches Rezept wie v16a. Neu dazu kommen in `real_overhead_v11`
-  d09 sowie ProveNets Anfahrtsläufe d11 (Tore, keine Dosen) und d12 (Gelb/Grün, Rot/Blau vom Tisch). Dosen, die
-  bekannt nicht auf dem Tisch stehen, gelten als sicheres „nicht im Bild“, ohne Positionsverlust.
-  - Ausgehalten werden d10 (ungesehen) und d07+d08 wie bisher. Dazu kommt `T_app`: die Anfahrtsläufe d11
-    A_near_r, B_near_l, A_obl_r, B_far_mid sowie d12 S2_g_diag und S3_y_far.
-  - Vorher gesehen: Auf dem d09-Lauf `task1_1797012305` lasen alle Netze nahe Tore (GT 0,19–0,25 m) im Anfahren als
-    0,7–0,9 m. Auf d10 meldete ProveNet live 8/8 und ferne Tore (GT 0,8–1,0) flach bei 0,90–0,95. Die
-    Zahlen von v16a auf d10 und `T_app` habe ich noch nicht gerechnet.
-  - v17a: wie v16a, ov-runs + d09 + d11/d12 ohne `T_app`.
-  - v17b: wie v17a, zusätzlich `--ov-rep d11:3,d12:3 --ov-n 8`.
-  1. `T_app`, Tore GT 0,2–0,4 m (cls): Der Median von v16a liegt über 0,5 m. Der Median von v17a liegt unter 0,40 m,
-     und der Tor-mae_cls auf `T_app` halbiert sich gegenüber v16a.
-  2. `T_app`, Tore GT 1,0–1,3 m (cls): Der Median von v16a liegt unter 1,0 m, der von v17a bei mindestens 1,05 m.
-  3. d07+d08: Der Dosen-mae_cls von v17a ist höchstens 0,030 (v16a 0,025). Der Tor-mae_cls ist höchstens um 0,01
-     schlechter als bei v16a.
-  4. d10: Der Gelb-Recall von v17a liegt mindestens 0,05 über v16a, der Grün-Recall höchstens 0,03 darunter.
-  5. d10, farbfreie Bins: Der any-Recall von v17a liegt mindestens 0,05 über v16a.
-  6. v17b gegen v17a: Auf `T_app` ist der Tor-mae_cls kleiner, auf d07+d08 ist der Dosen-mae_cls höchstens
-     0,005 schlechter.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
