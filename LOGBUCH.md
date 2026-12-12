@@ -10453,5 +10453,22 @@ ProveNet vom 2026-12-12.
 
 ## Laufend / offen
 
+- **Vorhersage v17c/d (2026-12-12, vor dem Lauf):** Rezept v17a, Export `real_overhead_v12`. Neu im Training sind die
+  Live-Serien d13–d18 (Lichtvielfalt).
+  - Licht der neuen Serien: d13/d14 Sonne; d15–d17 Lampe teilweise abgeklebt und Aufstellung gespiegelt; d18 Lampe
+    voll hell. Korrektur zum Eintrag „v17a live (d13–d15)“: d15 lief bei Lampenlicht, nicht bei Tageslicht.
+  - Ungesehene Tests: d10, d19 (8 Läufe v16a, d10-Aufstellung, Lampe angepasst), `T_app` und d07+d08.
+  - v17c: wie v17a plus d13–d18.
+  - v17d: wie v17c mit `--ov-n 10`.
+  - Vorher gesehen: ProveNets d19-Kurzbilanz (v16a: Gelb 0/2, Kopf-p_gelb dabei 0,05–0,37; Heim Median 7,5 cm) und
+    meine d15-Heimweg-Analyse. Die Zahlen von v16a auf d19 habe ich nicht gerechnet.
+  1. d19, Tore GT 1,0–1,3 m (cls): Der Median von v17c liegt bei mindestens 1,0 m und höchstens 0,03 unter v16a.
+  2. d19: Der Tor-mae_cls von v17c ist höchstens so groß wie der von v16a.
+  3. d19: Der Gelb-Recall von v17c ist mindestens so hoch wie bei v16a; die Fehlalarme für Gelb und Grün sind
+     höchstens so hoch wie bei v16a.
+  4. d10: v17c hält den Gewinn von v17a, also Tor-mae_cls höchstens 0,025 und Gelb-Recall mindestens 0,65.
+  5. ProveNets Live-Kriterium (auf d10 und d19 bei Tor-Fächern und Gelb/Grün mindestens v16a) erfüllt v17c.
+  6. v17d gegen v17c: Der Gelb-Recall auf d19 ist höher, und der Dosen-mae_cls auf d07+d08 ist höchstens 0,005
+     schlechter.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

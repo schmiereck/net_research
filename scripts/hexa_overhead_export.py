@@ -88,7 +88,14 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
          # d09 (2026-12-11 evening) / d10 (2026-12-12 morning): v16 encoders live, new overhead calibration (camera
          # ~5 cm higher, k1 -0.445); d10 = test series, never trained on
          "d09": "1797010130 1797010317 1797010450 1797011751 1797011974 1797012171 1797012305 1797012570",
-         "d10": "1797056713 1797056897 1797057078 1797057268 1797057468 1797057675 1797057890 1797058078"}
+         "d10": "1797056713 1797056897 1797057078 1797057268 1797057468 1797057675 1797057890 1797058078",
+         # 2026-12-12 live (ProveNet): d13 / d14 v17a with sun on the table, without --pixel-target-color; d15 v17a, lamp
+         # partly taped (since d12-S2), set-up mirrored (green / yellow on +y); d16 / d17 v16a, same light; d18 v16a, lamp
+         # fully bright (washed-out table); d19 v16a, d10 set-up, lamp adjusted = test series, never trained on
+         "d13": "1797081252", "d14": "1797085529 1797085718 1797085912 1797086841 1797087015 1797087189",
+         "d15": "1797094773 1797094972 1797095108 1797095345 1797095523 1797095668 1797095838 1797096103",
+         "d16": "1797097243", "d17": "1797097790 1797097994", "d18": "1797099778 1797099974 1797100115",
+         "d19": "1797101636 1797101821 1797102020 1797102194 1797102382 1797102538 1797102746 1797102926"}
 # ProveNet's approach runs (robot/live_approach.py, 2026-12-12): start pose by the overhead camera, walk at a goal (d11)
 # or a can (d12) and back, head 0 / -9.93 alternating every 3 cycles. Cans known to be OFF the table are labelled
 # "not in view" (trusted negative, no position loss): d11 no cans at all, d12 red and blue removed.
