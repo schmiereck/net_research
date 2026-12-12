@@ -84,7 +84,16 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
          "d07": "1796977170 1796977357 1796977498 1796977637 1796979471 1796979644 1796979800 1796979935 1796980680 "
                 "1796980873",
          "d08": "1796986055 1796986287 1796986501 1796986696 1796986897 1796987298 1796987519 1796987720 1796987917 "
-                "1796988048"}
+                "1796988048",
+         # d09 (2026-12-11 evening) / d10 (2026-12-12 morning): v16 encoders live, new overhead calibration (camera
+         # ~5 cm higher, k1 -0.445); d10 = test series, never trained on
+         "d09": "1797010130 1797010317 1797010450 1797011751 1797011974 1797012171 1797012305 1797012570",
+         "d10": "1797056713 1797056897 1797057078 1797057268 1797057468 1797057675 1797057890 1797058078"}
+# ProveNet's approach runs (robot/live_approach.py, 2026-12-12): start pose by the overhead camera, walk at a goal (d11)
+# or a can (d12) and back, head 0 / -9.93 alternating every 3 cycles. Cans known to be OFF the table are labelled
+# "not in view" (trusted negative, no position loss): d11 no cans at all, d12 red and blue removed.
+APPROACH = Path(r"C:\Users\thomas\Projekte\HexaPush\data\episodes\live_approach")
+ABSENT = {"d11": (0, 1, 2, 3), "d12": (0, 2)}
 SERIES_OF = {st: se for se, sts in LATER.items() for st in sts.split()}
 STABLE_FROM = 50                       # oracle fix 581ec8a: all four cans trusted from this run on
 TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
@@ -97,7 +106,7 @@ DRY_BAD = {"scan_cp:cp_y01": (0, 1, 2, 3), "scan_gy:gy02": (3,), "scan_cp:cp_h06
 
 
 def series_of(run):
-    if run.startswith("scan"):
+    if ":" in run:
         return run.split(":")[0]
     if run in SERIES_OF:
         return SERIES_OF[run]
@@ -115,7 +124,7 @@ def export_run(run, stamp, dt_max, f=None):
         tilt[tilt < -5] = TILT_FIX[run]
     cans = d["gt_cans_xy"].copy()
     cm = d["gt_cans_valid"].copy()
-    if not run.startswith("scan") and run not in SERIES_OF and int(run) < STABLE_FROM:
+    if ":" not in run and run not in SERIES_OF and int(run) < STABLE_FROM:
         cm[:, 1:] = False
     for k in DRY_BAD.get(run, ()):
         cm[:, k] = False
@@ -140,12 +149,15 @@ def export_run(run, stamp, dt_max, f=None):
             edge[t, k] = k >= 4 and side_edge(pos[t, k], float(d["head_pan_deg"][t]))
         inside = np.linalg.norm(np.nan_to_num(pos[t, :4], nan=9.0), axis=-1) < 0.09
         m[t, :4], m[t, 4:] = cm[t] & np.isfinite(pos[t, :4]).all(-1) & ~inside, True
+    pm = m.copy()                           # position label trusted (m: visibility label trusted)
+    for k in ABSENT.get(series_of(run), ()):
+        pos[:, k], vis[:, k], m[:, k], pm[:, k] = 0.0, False, ok, False
     pos = np.nan_to_num(pos)                # invalid cans are NaN in the oracle data; masked, but NaN x 0 = NaN
     keep = ok
     task = int(re.search(r"_task(\d+)_", f).group(1)) if "_task" in f else -1
     return {"fov": d["fovea_rgb"][keep], "per": d["periph_rgb"][keep],
             "head": np.stack([d["head_pan_deg"], tilt], -1).astype(np.float32)[keep],
-            "pos": pos[keep], "vis": vis[keep], "m": m[keep], "run": np.full(keep.sum(), run),
+            "pos": pos[keep], "vis": vis[keep], "m": m[keep], "pm": pm[keep], "run": np.full(keep.sum(), run),
             "frame": np.flatnonzero(keep), "task": np.full(keep.sum(), task),
             "series": np.full(keep.sum(), series_of(run)), "edge": edge[keep],
             # can k in the pusher (overhead oracle, geometric funnel flag) and whether that label is trusted
@@ -170,6 +182,14 @@ def scan_runs():
     return out
 
 
+def approach_runs():
+    out = {}
+    for f in sorted(glob.glob(str(APPROACH / "live_approach_d*.npz"))):
+        d = np.load(f)
+        out[f"{d['series']}:{d['run_id']}"] = f
+    return out
+
+
 def dry_runs():
     out = {}
     for f in sorted(glob.glob(str(SCAN / "live_scan_dry_*_lamp_on_*.npz"))):
@@ -186,6 +206,7 @@ def main():
     ap.add_argument("--v2", action="store_true", help="runs 43-60 plus the goal scans, with series labels")
     ap.add_argument("--later", action="store_true", help="with --v2: also the later series s5-s10")
     ap.add_argument("--dry", action="store_true", help="with --v2: also the standing scans gy / cp (2026-12-10)")
+    ap.add_argument("--approach", action="store_true", help="with --v2: also ProveNet's approach runs d11+ (2026-12-12)")
     a = ap.parse_args()
     runs = dict(x.split("=") for x in a.runs) if a.runs else RUNS_V2 if a.v2 else RUNS
     parts = [export_run(r, s, a.dt_max) for r, s in runs.items()]
@@ -195,6 +216,8 @@ def main():
         parts += [export_run(st, st, a.dt_max) for st in SERIES_OF]
     if a.dry:
         parts += [export_run(r, None, a.dt_max, f) for r, f in dry_runs().items()]
+    if a.approach:
+        parts += [export_run(r, None, a.dt_max, f) for r, f in approach_runs().items()]
     D = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     np.savez_compressed(a.out, **D)
     for p in parts:

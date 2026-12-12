@@ -10334,5 +10334,24 @@ findet ein farbunabhängiger Kopf die Spieldosen?
 
 ## Laufend / offen
 
+- **Vorhersage v17 (2026-12-12, vor dem Lauf):** Gleiches Rezept wie v16a. Neu dazu kommen in `real_overhead_v11`
+  d09 sowie ProveNets Anfahrtsläufe d11 (Tore, keine Dosen) und d12 (Gelb/Grün, Rot/Blau vom Tisch). Dosen, die
+  bekannt nicht auf dem Tisch stehen, gelten als sicheres „nicht im Bild“, ohne Positionsverlust.
+  - Ausgehalten werden d10 (ungesehen) und d07+d08 wie bisher. Dazu kommt `T_app`: die Anfahrtsläufe d11
+    A_near_r, B_near_l, A_obl_r, B_far_mid sowie d12 S2_g_diag und S3_y_far.
+  - Vorher gesehen: Auf dem d09-Lauf `task1_1797012305` lasen alle Netze nahe Tore (GT 0,19–0,25 m) im Anfahren als
+    0,7–0,9 m. Auf d10 meldete ProveNet live 8/8 und ferne Tore (GT 0,8–1,0) flach bei 0,90–0,95. Die
+    Zahlen von v16a auf d10 und `T_app` habe ich noch nicht gerechnet.
+  - v17a: wie v16a, ov-runs + d09 + d11/d12 ohne `T_app`.
+  - v17b: wie v17a, zusätzlich `--ov-rep d11:3,d12:3 --ov-n 8`.
+  1. `T_app`, Tore GT 0,2–0,4 m (cls): Der Median von v16a liegt über 0,5 m. Der Median von v17a liegt unter 0,40 m,
+     und der Tor-mae_cls auf `T_app` halbiert sich gegenüber v16a.
+  2. `T_app`, Tore GT 1,0–1,3 m (cls): Der Median von v16a liegt unter 1,0 m, der von v17a bei mindestens 1,05 m.
+  3. d07+d08: Der Dosen-mae_cls von v17a ist höchstens 0,030 (v16a 0,025). Der Tor-mae_cls ist höchstens um 0,01
+     schlechter als bei v16a.
+  4. d10: Der Gelb-Recall von v17a liegt mindestens 0,05 über v16a, der Grün-Recall höchstens 0,03 darunter.
+  5. d10, farbfreie Bins: Der any-Recall von v17a liegt mindestens 0,05 über v16a.
+  6. v17b gegen v17a: Auf `T_app` ist der Tor-mae_cls kleiner, auf d07+d08 ist der Dosen-mae_cls höchstens
+     0,005 schlechter.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

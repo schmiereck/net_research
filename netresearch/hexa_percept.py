@@ -262,6 +262,8 @@ def load_overhead(name, runs, rep=None):
     if "edge" in d.files:                    # goal at the side edge of the view: visibility label uncertain, no loss
         O["m"] &= ~d["edge"][k]
     O["pos"] = np.nan_to_num(O["pos"])      # masked anyway, but NaN x 0 = NaN would poison the loss
+    # position label trusted: m without the cans known to be off the table (export v11+: visibility "no", no position)
+    O["pm"] = O["m"] & d["pm"][k] if "pm" in d.files else O["m"].copy()
     if "cip" in d.files:                     # can k in the pusher (overhead oracle), trusted where cip_m
         O["cip"], O["cip_m"] = d["cip"][k], d["cip_m"][k]
     return O
@@ -339,7 +341,8 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
             OV, OM = OV.float(), OM.float()
             oe = nn.functional.smooth_l1_loss(opos, OP.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
             ob = nn.functional.binary_cross_entropy_with_logits(ov, OV, reduction="none")
-            loss = loss + ov_w * ((oe * (0.1 + OV) * OM).sum() + (ob * OM).sum()) / OM.sum().clamp(min=1)
+            PM = torch.from_numpy(O["pm"][j]).float()
+            loss = loss + ov_w * ((oe * (0.1 + OV) * PM).sum() + (ob * OM).sum()) / OM.sum().clamp(min=1)
             if Rg is not None:
                 L = rng_labels(O["pos"][j], O["vis"][j], O["m"][j], O["head"][j])
                 loss = loss + ov_w * rng_w * rng_loss(Rg(oh, *ofp, ohd), L, OV, OM)
