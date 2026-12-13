@@ -10611,5 +10611,13 @@ während der Fehlfang `task6_1797191009` (Dose ~30 cm voraus) abgelehnt wird.
   Stimme = Pixel-Bit und p ≥ 0,1 oder p ≥ 0,5, 3 von 8): (7) v16acy hat auf den GT-Schieber-Frames der Gelb-Läufe
   f04–f09 p ≥ 0,1 in höchstens 40 %; der neue Kopf in mindestens 60 %. (8) Der neue Kopf fängt im Nachspielen
   mindestens 2 Gelb-Läufe mehr als v16acy und 1797191009 bleibt abgelehnt.
+  Nachtrag vor v17g (2026-12-13, 22:20): ProveNet hat die Lauf-Nummern verwechselt. Laut Deckenkamera fing
+  task2_1797193615 Grün richtig (Grün bei x = +0,41). Der Grün→Gelb-Fall ist task2_1797194980 (f07: Grün
+  (−0,62; −0,17) vor Tor A, Gelb (0,55; −0,08) vor Tor B, Fang gescheitert), der Gelb-Fehlschlag vor Tor A ist
+  task6_1797193735 (f06). v17e läuft schon mit f07 im Training, daher zusätzlich v17g = v17e ohne f07 (zurück:
+  f06, f07, f09). Vorher gesehen: v16a und v17c auf f06+f09 (`scripts/hexa_block_eval.py`), Bild für Bild
+  task2_1797193615 und die Zusammenfassungen aller 36 Läufe (Dosen im Schieber laut GT). Nicht gesehen: irgendein
+  Wert auf f07. Vorhersage (3) gilt damit für task2_1797194980 statt 1797193615, mit v17g statt v17e: v16a meldet
+  dort in ≥ 30 % der Frames mit Gelb im Bild und Grün außerhalb Grün, v17g in ≤ 10 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
