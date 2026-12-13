@@ -10552,6 +10552,48 @@ In d21 sind alle Läufe schlecht (0,0–0,43). Nur Lauf 1 erreicht 0,83, mit 6 B
 
 **Belege.** `real_overhead_v13` (d19–d21), Analyse-Skript nur im Scratchpad, ACC an ProveNet vom 2026-12-12.
 
+## 2026-12-13 — Schieber-Kopf für Gelb nachtrainiert (ohne Vorhersage)
+
+**Frage.** Auftrag des Nutzers über ProveNet: Kann der gelernte Schieber-Kopf (op `hexa_cip`) „Gelb im Schieber“ so
+sicher melden, dass das Gelb-Pixel-Bit an ihn gekoppelt werden kann? Gefordert sind mindestens 18 von 20 echten Fängen,
+während der Fehlfang `task6_1797191009` (Dose ~30 cm voraus) abgelehnt wird.
+
+**Gemacht.**
+- Neues Werkzeug `scripts/hexa_cip_tune.py`. Der Encoder bleibt eingefroren; neu gelernt wird nur der lineare
+  Schieber-Kopf auf dem Latent, mit einem L2-Zug zum alten Kopf.
+- Daten: alle live_fsm-Episoden ab s5 (210 Episoden, ~35k Bilder). Labels sind `gt_can_in_pusher` von der
+  Deckenkamera. Gelb-Positive (324 Bilder) und harte Negative wiegen ×4. Harte Negative sind Bilder mit Pixel-Bit,
+  in denen Gelb vertraut, nicht im Schieber und mehr als 0,22 m entfernt ist (196 Bilder).
+- Prüfung: 5-fache Kreuzvalidierung über die Gelb-Episoden (Task 6/7). Ein Fang-Ereignis ist eine Episode, in der
+  Gelb im Schieber ist und das Pixel-Bit gesetzt ist (21 Ereignisse). Es gilt als gehalten, wenn p an mindestens
+  einem dieser Bilder die Schwelle erreicht.
+
+**Ergebnis** (Ereignisse gehalten von 21 / Bild-Recall / Fehlalarm auf harten Negativen):
+
+| Kopf | 0,1 | 0,2 | 0,3 | 0,5 |
+|---|---|---|---|---|
+| v14 alt (live) | 14 / 0,47 / 0,21 | 13 / 0,43 / 0,13 | 13 / 0,40 / 0,10 | 11 / 0,35 / 0,05 |
+| v16a alt | 18 / 0,83 / 0,06 | 18 / 0,78 / 0,05 | 16 / 0,75 / 0,05 | 15 / 0,70 / 0,04 |
+| v16a neu (CV) | 20 / 0,90 / 0,09 | 20 / 0,88 / 0,06 | 20 / 0,87 / 0,05 | 19 / 0,80 / 0,03 |
+| v17c alt | 19 / 0,86 / 0,04 | 19 / 0,83 / 0,02 | 19 / 0,82 / 0,01 | 19 / 0,72 / 0,00 |
+| v17c neu (CV) | 21 / 0,92 / 0,09 | 21 / 0,90 / 0,05 | 19 / 0,86 / 0,03 | 19 / 0,84 / 0,01 |
+
+- Fehlfang 1797191009: p_gelb ≤ 0,006 bei allen Köpfen; er wird also bei jeder Schwelle abgelehnt.
+- Rot, Grün und Blau bleiben auf den Gelb-Episoden bei v16a und v17c auf dem alten Stand: Recall 0,78–0,98,
+  Fehlalarm ≤ 0,3 %.
+- Gespeichert als `hexa_percept_v16acy` und `hexa_percept_v17ccy`. Das sind Kopien des Encoders mit neuem
+  Schieber-Kopf, nur als `--cip-encoder` gedacht.
+
+**Schluss.**
+- Das Hauptproblem war der alte v14-Kopf. Schon der unveränderte Kopf von v16a hält 18 von 21 Fängen; nachtrainiert
+  sind es 20 von 21 (v16acy, Schwelle 0,2–0,3) bzw. 21 von 21 (v17ccy, Schwelle 0,2).
+- Empfehlung: `--cip-encoder v16acy` mit Schwelle 0,2–0,3. Das ist derselbe Encoder wie live, ohne die
+  Positions-Abkürzung von v17c.
+- Einschränkung: Die Ereignisse sind episodenweise ausgehalten. Die Schwelle ist aber auf denselben 21 Ereignissen
+  gewählt; ProveNets Replay ist die unabhängige Prüfung.
+
+**Belege.** `scripts/hexa_cip_tune.py`, `results/hexa_cip_tune.jsonl`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
