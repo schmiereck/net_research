@@ -54,7 +54,7 @@ def load_frames():
 @torch.no_grad()
 def latents(E, D):
     out = []
-    for i in range(0, len(D["run"]), 512):
+    for i in range(0, len(D["fov"]), 512):
         out.append(E.latent(torch.from_numpy(D["fov"][i:i + 512]), torch.from_numpy(D["per"][i:i + 512]),
                             torch.from_numpy(D["head"][i:i + 512].astype(np.float32))))
     return torch.cat(out)
@@ -97,6 +97,46 @@ def report(p, D, sel, thrs):
     return out
 
 
+def replay_eps(stamps):
+    """Raw yellow-task episodes (all frames) for the open-loop replay of the live capture vote."""
+    out = {}
+    for st in stamps:
+        f = glob.glob(str(EP / f"live_fsm_live_task*_{st}.npz"))[0]
+        d = np.load(f)
+        if "phase" not in d.files or "gt_can_in_pusher" not in d.files:
+            continue
+        out[st] = {"fov": d["fovea_rgb"], "per": d["periph_rgb"],
+                   "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32),
+                   "pix": (d["safety_bits"] >> 2) & 1 == 1, "cap": d["phase"] == "capture",
+                   "gt": d["gt_can_in_pusher"][:, 3].astype(bool) & d["gt_cans_valid"][:, 3],
+                   "r": np.linalg.norm(np.stack([ex.to_robot(c, q)[3] for c, q in zip(d["gt_cans_xy"], d["gt_robot_xy_yaw"])]), axis=-1)}
+    return out
+
+
+def replay(p, e, gate=0.1, thr=0.5, win=8, need=3):
+    """Live rule (robot/live_fsm.py capture_vote): vote = (pixel bit and p >= gate) or p >= thr; captured when >= need
+    of the last win capture-phase steps vote. Open loop: the logged frames, as if the robot had walked on."""
+    hist, first_gt = [], None
+    for t in np.flatnonzero(e["cap"]):
+        if e["gt"][t] and first_gt is None:
+            first_gt = t
+        hist = (hist + [bool((e["pix"][t] and p[t] >= gate) or p[t] >= thr)])[-win:]
+        if sum(hist) >= need:
+            ok = bool(e["gt"][max(t - 1, 0):t + 2].any())
+            return {"t": int(t), "first_gt": None if first_gt is None else int(first_gt),
+                    "kind": "ok" if ok else "false" if e["r"][t] > 0.15 else "early"}
+    return {"t": None, "first_gt": None if first_gt is None else int(first_gt), "kind": "none"}
+
+
+def replay_summary(res):
+    kinds = [r["kind"] for r in res.values()]
+    dl = [r["t"] - r["first_gt"] for r in res.values() if r["kind"] == "ok" and r["first_gt"] is not None]
+    gt_eps = sum(r["first_gt"] is not None for r in res.values())
+    return {"eps": len(res), "with_gt": gt_eps, **{k: kinds.count(k) for k in ("ok", "early", "false", "none")},
+            "delay_med": float(np.median(dl)) if dl else None, "delay_max": int(max(dl)) if dl else None,
+            "bad": res.get(BAD, {}).get("kind")}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bases", nargs="+", default=["v14", "v16a"])
@@ -104,6 +144,9 @@ def main():
     ap.add_argument("--l2", type=float, default=1e-3)
     ap.add_argument("--save", default=None, help="base whose final head is saved as tag <base>cy")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--blocks", action="store_true", help="CV folds = set-up blocks f01-f09 (+ 4 random folds of the rest)")
+    ap.add_argument("--steps", type=int, default=3000)
+    ap.add_argument("--suffix", default="cy", help="tag suffix of the saved head (cy = 2026-12-13 noon, cz = night)")
     a = ap.parse_args()
     torch.set_num_threads(12)
     D = load_frames()
@@ -116,7 +159,15 @@ def main():
     Wn[:, 3] *= np.where(D["cip"][:, 3] | hard, a.yw, 1.0)
     W = torch.from_numpy(Wn)
     yel = np.unique(D["run"][np.isin(D["task"], (6, 7))])
-    folds = np.array_split(np.random.default_rng(0).permutation(yel), 5)
+    if a.blocks:
+        ser = {u: ex.series_of(u.split(":")[1]) for u in np.unique(D["run"])}
+        fb = sorted({v for v in ser.values() if v.startswith("f")})
+        rest = np.random.default_rng(0).permutation([u for u in yel if not ser[u].startswith("f")])
+        folds = [np.array([u for u in np.unique(D["run"]) if ser[u] == b]) for b in fb] + list(np.array_split(rest, 4))
+    else:
+        folds = np.array_split(np.random.default_rng(0).permutation(yel), 5)
+    R = replay_eps([u.split(":")[1] for u in yel])
+    newy = [u for u in yel if ex.series_of(u.split(":")[1]) in ("f04", "f05", "f06", "f07", "f08", "f09")]
     thrs = (0.05, 0.1, 0.2, 0.3, 0.5)
     for base in a.bases:
         ck = torch.load(hp.enc_path(base, 0), map_location="cpu")
@@ -134,9 +185,13 @@ def main():
         p_cv_all = np.zeros((len(H), 4), np.float32)
         for fo in folds:
             te = np.isin(D["run"], fo)
-            C = fit(H[~te], Y[~te], W[~te], C0, a.l2)
+            C = fit(H[~te], Y[~te], W[~te], C0, a.l2, steps=a.steps)
             with torch.no_grad():
                 p_cv_all[te] = torch.sigmoid(C(H[te])).numpy()
+                for u in fo:
+                    st = u.split(":")[1]
+                    if st in R:
+                        R[st]["p_cv"] = torch.sigmoid(C(latents(E, R[st]))).numpy()[:, 3]
         p_cv = p_cv_all[:, 3]
         row["cv"] = report(p_cv[ysel], D, ysel, thrs)
         # other colours on the yellow-task episodes (held out): recall / false alarm at 0.5, old vs new
@@ -146,18 +201,32 @@ def main():
             oth[nm] = {"old": [round(float((p_old[pos, c] > .5).mean()), 3) if pos.any() else None, round(float((p_old[neg, c] > .5).mean()), 4)],
                        "cv": [round(float((p_cv_all[pos, c] > .5).mean()), 3) if pos.any() else None, round(float((p_cv_all[neg, c] > .5).mean()), 4)]}
         row["other_on_yellow_eps"] = oth
+        nsel = np.isin(D["run"], newy) & D["cip"][:, 3] & D["cip_m"][:, 3]
+        row["f04_f09_gt_frames_p>=0.1"] = {"old": round(float((p_old[nsel, 3] >= .1).mean()), 3),
+                                           "cv": round(float((p_cv[nsel] >= .1).mean()), 3), "n": int(nsel.sum())}
+        with torch.no_grad():
+            for e in R.values():
+                e["p_old"] = torch.sigmoid(C0(latents(E, e))).numpy()[:, 3]
+        row["blocks"] = a.blocks
+        row["steps"] = a.steps
+        for gate in (0.1, 0.2):
+            for key in ("p_old", "p_cv"):
+                res = {st: replay(e[key], e, gate) for st, e in R.items() if key in e}
+                row[f"replay_{key[2:]}_gate{gate}"] = replay_summary(res)
+                row[f"replay_{key[2:]}_gate{gate}_new"] = replay_summary({st: r for st, r in res.items() if f"cip:{st}" in newy})
+                row[f"replay_{key[2:]}_gate{gate}_eps"] = {st: [r["kind"], r["t"], r["first_gt"]] for st, r in res.items()}
         print(json.dumps(row), flush=True)
         if a.out:
             with open(a.out, "a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
         if a.save == base:
-            C = fit(H, Y, W, C0, a.l2)
+            C = fit(H, Y, W, C0, a.l2, steps=a.steps)
             ck2 = dict(ck)
             ck2["cip_head"] = C.state_dict()
             ck2["cip_thr"] = float(ck.get("cip_thr", 0.5))
             ck2["cip_tune"] = {"base": base, "yw": a.yw, "l2": a.l2, "frames": int(len(H))}
-            torch.save(ck2, hp.enc_path(f"{base}cy", 0))
-            print("saved", hp.enc_path(f"{base}cy", 0), flush=True)
+            torch.save(ck2, hp.enc_path(f"{base}{a.suffix}", 0))
+            print("saved", hp.enc_path(f"{base}{a.suffix}", 0), flush=True)
 
 
 if __name__ == "__main__":
