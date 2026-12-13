@@ -99,7 +99,16 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
          # d20 / d21 v16a with ProveNet's can guard (d20: fsm_proposed_action logged after the guard), light as d19;
          # test series, never trained on
          "d20": "1797105151 1797105349 1797105548 1797105740 1797105903 1797106099 1797106334 1797106596",
-         "d21": "1797107973 1797108175 1797108371 1797108551 1797108722 1797108918 1797109083 1797109257"}
+         "d21": "1797107973 1797108175 1797108371 1797108551 1797108722 1797108918 1797109083 1797109257",
+         # 2026-12-13 live (ProveNet), v16a: e01 single runs before the blocks; f01-f09 = blocks of 4 runs R/G/B/Y with
+         # the cans placed freely by the user once per block (from f04 also near the long walls and the goals), home
+         # way from f02 on steered by the overhead camera (--home-overhead), pusher head v16acy from 1797192565 on
+         "e01": "1797152901 1797179832 1797185918 1797186139 1797186383 1797186578 1797186775 1797186913 1797187101",
+         "f01": "1797189808 1797189870 1797189916 1797190015", "f02": "1797190337 1797190386 1797190446 1797191009",
+         "f03": "1797191514 1797191562 1797191649 1797191705", "f04": "1797192401 1797192458 1797192522 1797192565",
+         "f05": "1797192810 1797192856 1797192930 1797192991", "f06": "1797193532 1797193615 1797193669 1797193735",
+         "f07": "1797194930 1797194980 1797195104 1797195152", "f08": "1797195414 1797195463 1797195517 1797195578",
+         "f09": "1797195755 1797195815 1797195951 1797195995"}
 # ProveNet's approach runs (robot/live_approach.py, 2026-12-12): start pose by the overhead camera, walk at a goal (d11)
 # or a can (d12) and back, head 0 / -9.93 alternating every 3 cycles. Cans known to be OFF the table are labelled
 # "not in view" (trusted negative, no position loss): d11 no cans at all, d12 red and blue removed.

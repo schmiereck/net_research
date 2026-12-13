@@ -10596,5 +10596,20 @@ während der Fehlfang `task6_1797191009` (Dose ~30 cm voraus) abgelehnt wird.
 
 ## Laufend / offen
 
+- HexaPush v17e/f und Schieber-Kopf auf den 36 Live-Läufen vom 13.12. (Nutzer-Auftrag über ProveNet, Nachtlauf).
+  Export `real_overhead_v14` mit e01 (9 Einzelläufe) und den Blöcken f01–f09 (je R/G/B/Y, Dosen frei gestellt, ab
+  f04 auch an Bande und Tor). v17e = Rezept v17c + d10/d19/d20/d21/e01/f01–f05/f07/f08; zurückgehalten f06 (mit dem
+  Grün→Gelb-Fehler task2_1797193615) und f09 (Bande/Tor). v17f = v17e + f06 + f09, nur für live.
+  Vorher gesehen: nur die Export-Zeilen (Labelanteile je Lauf) und für 1797195995 die Kopf-Werte von v16acy
+  (p Gelb 0,30 / 0,39 / 0,03 / 0,02 in den ersten vier GT-Schieber-Frames, geloggt = offline).
+  **Vorhersage vor dem Lauf (2026-12-13):** auf f06+f09 (1) Ziele: v17e mae ≤ 0,03 m, v16a ≥ 0,04 m. (2) Gelb-Recall
+  v17e ≥ 0,85, v16a ≤ 0,40. (3) Grün-Fehlalarm v17e ≤ v17c; in task2_1797193615 meldet v16a in ≥ 30 % der Frames mit
+  Gelb im Bild und Grün außerhalb Grün, v17e in ≤ 10 %. (4) Dosen nah an Bande/Tor (|y| > 0,25 oder |x| > 0,5) im
+  Bild: Recall v17e ≥ v16a + 0,10. (5) v17e und v17c liegen bei Zielen und Gelb höchstens 0,03 auseinander.
+  (6) Heim-Bins (code_h0) v17e ≥ 0,95.
+  Schieber-Kopf (nur Kopf, Encoder v16a fest, CV nach Blöcken über alle Gelb-Läufe ab s5, Abstimmung wie live:
+  Stimme = Pixel-Bit und p ≥ 0,1 oder p ≥ 0,5, 3 von 8): (7) v16acy hat auf den GT-Schieber-Frames der Gelb-Läufe
+  f04–f09 p ≥ 0,1 in höchstens 40 %; der neue Kopf in mindestens 60 %. (8) Der neue Kopf fängt im Nachspielen
+  mindestens 2 Gelb-Läufe mehr als v16acy und 1797191009 bleibt abgelehnt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
