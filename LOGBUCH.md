@@ -10741,16 +10741,54 @@ mit wechselndem Hintergrund im Training und eine Prüfung auf einem ganz neuen T
 **Belege.** `results/hexa_cip_color.jsonl`; Nachspielen der Pixel-Regel mit einem Scratch-Skript nach der Regel in
 `HexaPush/robot/live_fsm.py` (Zahlen oben).
 
+## 2026-12-14 — HexaPush v17h/i aus dem Lateinischen Quadrat
+
+**Frage.** Hilft das Lateinische Quadrat (jede Farbe einmal an jedem Ort) dem Encoder auf ungesehenen Aufbauten,
+vor allem gegen die Positions-Abkürzung „am Tor-A-Ende steht Gelb“? Und taugt `v17h` (alle Daten) für live?
+
+**Gemacht.** Worker-Jobs `v17i` (Rezept v17f + q01 + q02, zurückgehalten q03 + q04) und `v17h` (v17f + q01–q04),
+Export `real_overhead_v15`. Geprüft mit `scripts/hexa_block_eval.py --encoders v16a v17f v17i v17h --series
+q03,q04` (650 Frames). v17h hat q03/q04 im Training, seine Zeilen sind keine Prüfung. Den gemeinsam trainierten
+Schieber-Kopf von v17i habe ich nicht geprüft.
+
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - HexaPush v17h/i aus dem Lateinischen Quadrat (ProveNet, Nutzer-Freigabe 2026-12-14): Export `real_overhead_v15`
+>   mit q01–q04 (je R/G/B/Y; jede Farbe einmal am Tor-A-Ende, Tor-B-Ende und an beiden Seiten). v17i = Rezept v17f
+>   + q01 + q02, zurückgehalten q03 + q04 (Q3: Gelb am Tor-B-Ende, Grün an der Seite −y; Q4: Gelb am Tor-A-Ende,
+>   Grün an der Seite +y). v17h = v17f + q01–q04, nur für live. Vorher gesehen: Export-Zeilen der 16 Läufe,
+>   ProveNets Meldung (R/G/B 12/12, Gelb 2/4, Q4-Gelb am Tor-A-Ende nie näher als 0,43 m) und in q03 Bilder und
+>   Schieber-Kopf-Werte von task6_1797230995; keine Encoder-Ausgabe auf q01–q04.
+>   **Vorhersage vor dem Lauf (2026-12-14):** auf q03+q04 (1) Gelb-Recall v17i ≥ v16a + 0,10, und v17f
+>   (kein Quadrat gesehen) ≤ 0,60. (2) Grün gemeldet, wo nur Gelb im Bild ist: v17i ≤ v16a. (3) Dosen an Bande/Tor:
+>   Recall v17i ≥ v17f + 0,05. (4) Heim-Bins v17i ≥ 0,90.
+
+**Ergebnis.** q03 + q04, Sichtbarkeit Recall / Fehlalarm:
+
+| Encoder | Gelb | Grün | Blau | Tor A | Tor B | Grün statt Gelb | Bande/Tor rec | Heim-Bins | Tor-Fehler |
+|---|---|---|---|---|---|---|---|---|---|
+| v16a | 0,56 / 0,08 | 0,96 / 0,10 | 0,83 / 0,03 | 0,82 / 0,17 | 0,76 / 0,12 | 0,15 | 0,80 | 0,68 | 0,111 |
+| v17f | 0,57 / 0,03 | 0,97 / 0,18 | 0,76 / 0,01 | 0,87 / 0,01 | 0,88 / 0,07 | 0,32 | 0,78 | 0,88 | 0,087 |
+| v17i | 0,53 / 0,02 | 0,97 / 0,02 | 0,76 / 0,01 | 0,85 / 0,09 | 0,90 / 0,06 | 0,04 | 0,77 | 0,87 | 0,107 |
+| v17h (gesehen) | 0,93 / 0,00 | 0,97 / 0,01 | 0,93 / 0,01 | 1,00 / 0,01 | 0,97 / 0,01 | 0,02 | 0,94 | 0,94 | 0,094 |
+
+„Grün statt Gelb“ = Anteil der Frames mit nur Gelb im Bild, in denen Grün gemeldet wird (175 Frames). Bei v17f
+kommt es fast ganz aus task6_1797230995 (0,72); v17i 0,03 dort. In q04 meldet v17i nie Grün statt Gelb (v16a 0,13–0,41).
+
+**Vergleich mit der Vorhersage.** (1) nein: v17i 0,53 gegen v16a 0,56 (v17f ≤ 0,60 stimmt). (2) ja: 0,04 gegen
+0,15. (3) nein: 0,77 gegen 0,78. (4) nein: 0,87. **1 von 4.**
+
+**Schluss.** Zwei Quadrat-Läufe im Training heben den Gelb-Recall auf neuen Aufbauten nicht; Gelb bleibt bei
+etwa 0,55 für alle ungesehenen Encoder. Sie brechen aber die Positions-Abkürzung: Grün-Fehlalarm 0,10 → 0,02,
+Grün statt Gelb 0,15 → 0,04, Tor-A-Fehlalarm 0,17 → 0,09, Heim-Bins 0,68 → 0,87. v17i ist auf q03/q04 in keinem
+Maß deutlich schlechter als v16a außer Blau (0,76 gegen 0,83) und Gelb (−0,03). Für live daher `v17h` als
+Encoder vertretbar; der Gewinn liegt bei weniger Phantomen, nicht bei mehr Gelb. Gelb braucht mehr echte
+Aufbauten mit Gelb an wechselnden Orten und Hintergründen.
+
+**Belege.** `results/hexa_block_eval.jsonl` (4 Zeilen q03,q04); Jobs `20261214-080845-hexa_percept_v17i`,
+`20261214-080846-hexa_percept_v17h`; Encoder auf dem Share `hexa_percept_v17{h,i}_s0.pt`.
+
 ## Laufend / offen
 
-- HexaPush v17h/i aus dem Lateinischen Quadrat (ProveNet, Nutzer-Freigabe 2026-12-14): Export `real_overhead_v15`
-  mit q01–q04 (je R/G/B/Y; jede Farbe einmal am Tor-A-Ende, Tor-B-Ende und an beiden Seiten). v17i = Rezept v17f
-  + q01 + q02, zurückgehalten q03 + q04 (Q3: Gelb am Tor-B-Ende, Grün an der Seite −y; Q4: Gelb am Tor-A-Ende,
-  Grün an der Seite +y). v17h = v17f + q01–q04, nur für live. Vorher gesehen: Export-Zeilen der 16 Läufe,
-  ProveNets Meldung (R/G/B 12/12, Gelb 2/4, Q4-Gelb am Tor-A-Ende nie näher als 0,43 m) und in q03 Bilder und
-  Schieber-Kopf-Werte von task6_1797230995; keine Encoder-Ausgabe auf q01–q04.
-  **Vorhersage vor dem Lauf (2026-12-14):** auf q03+q04 (1) Gelb-Recall v17i ≥ v16a + 0,10, und v17f
-  (kein Quadrat gesehen) ≤ 0,60. (2) Grün gemeldet, wo nur Gelb im Bild ist: v17i ≤ v16a. (3) Dosen an Bande/Tor:
-  Recall v17i ≥ v17f + 0,05. (4) Heim-Bins v17i ≥ 0,90.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
