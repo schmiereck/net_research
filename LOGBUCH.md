@@ -10788,6 +10788,29 @@ Aufbauten mit Gelb an wechselnden Orten und Hintergründen.
 **Belege.** `results/hexa_block_eval.jsonl` (4 Zeilen q03,q04); Jobs `20261214-080845-hexa_percept_v17i`,
 `20261214-080846-hexa_percept_v17h`; Encoder auf dem Share `hexa_percept_v17{h,i}_s0.pt`.
 
+## 2026-12-14 — HexaPush live h1: Gelb als Grün gefangen (task2_1797243551), ohne Vorhersage
+
+**Frage.** Warum fuhr der Roboter live mit `v17h` + Schieber-Kopf `v16acz` im Grün-Lauf task2_1797243551 zu Gelb
+(+0,31, −0,22) statt zu Grün (−0,57, −0,06) am Tor-A-Ende und fing es als Grün (ProveNet, Serie h1)?
+
+**Gemacht.** Offline nachgespielt mit v17h, v16a, v17f auf den geloggten Bildern; GT aus der Überkopf-Kamera.
+Ohne Vorhersage (Diagnose eines Einzelfalls).
+
+**Ergebnis.** Grün war in der ganzen Fangphase nie im Bild. Schritt 8–14 meldet v17h ein Phantom-Grün (p 0,7–0,96)
+bei etwa 0,6 m geradeaus neben der echten roten Dose (Rot richtig); v16a meldet dort ein Phantom-Gelb. Rot kommt in
+Schritt 25–33 in den Schieber und wird zu Recht nicht gefangen. In Schritt 58–63 steht Gelb 0,25–0,31 m voraus,
+Blick Richtung Tor-A-Ende: alle drei Encoder lesen es als Grün (v17h p bis 0,98, v16a 0,93–0,99, v17f 0,64–0,99),
+Gelb-p meist unter 0,3. Ab Schritt 64 ist Gelb im Schieber; das grüne Pixel-Bit feuert in 64, 70, 71 (3 von 8)
+und löst den Fang aus. Der Schieber-Kopf v16acz sagt in Schritt 55–71 Grün ≤ 0,03 und Gelb bis 0,99.
+
+**Schluss.** Kein v17h-eigener Fehler: v16a hätte Gelb aus der Nähe ebenso für Grün gehalten. Die Prüfung
+„Grün statt Gelb“ auf q03/q04 hat diese Nahsicht vor dem Tor-A-Ende offenbar nicht abgedeckt (nicht
+nachgezählt). Ein Kopf-Gate 0,1 auch für Grün hätte diesen Fehlfang verhindert; ProveNet prüft das im
+Nachspielen auf Verlust echter Grün-Fänge. Gebraucht werden Live-Läufe mit Gelb nah vor dem Tor-A-Ende und Grün
+nah vor dem Tor-B-Ende.
+
+**Belege.** Scratch-Skript im Scratchpad (Werte oben); Lauf `HexaPush/data/episodes/live_fsm/live_fsm_live_task2_1797243551.npz`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
