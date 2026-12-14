@@ -12,6 +12,12 @@ is in the pusher with the pixel bit set: held if p >= thr on at least one of tho
 The final head (all episodes) is written as a copy of the encoder checkpoint, tag <base>cy, with cip_thr.
 
     python scripts/hexa_cip_tune.py --bases v14 v16a --out results/hexa_cip_tune.jsonl [--save v16a]
+
+2026-12-14 (h1-h9, ProveNet): --cols 1 3 tunes green and yellow; --near-neg adds every trusted frame with the can
+0.15-0.40 m ahead and not in the pusher as a hard negative (early captures with the can 16-26 cm ahead, head-only or
+pixel+head); --block-prefix f,q,h makes every series f*/q*/h* its own CV fold; the replay then also runs the live
+rule of h7+ (vote = pixel bit and p >= gate, no head-only vote; pixel in 8 of 8 captures without the head) for each
+tuned colour, on all episodes of that colour and on the h-series alone.
 """
 import argparse
 import glob
@@ -97,8 +103,8 @@ def report(p, D, sel, thrs):
     return out
 
 
-def replay_eps(stamps):
-    """Raw yellow-task episodes (all frames) for the open-loop replay of the live capture vote."""
+def replay_eps(stamps, k=3):
+    """Raw episodes (all frames) of colour k for the open-loop replay of the live capture vote."""
     out = {}
     for st in stamps:
         f = glob.glob(str(EP / f"live_fsm_live_task*_{st}.npz"))[0]
@@ -108,8 +114,8 @@ def replay_eps(stamps):
         out[st] = {"fov": d["fovea_rgb"], "per": d["periph_rgb"],
                    "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32),
                    "pix": (d["safety_bits"] >> 2) & 1 == 1, "cap": d["phase"] == "capture",
-                   "gt": d["gt_can_in_pusher"][:, 3].astype(bool) & d["gt_cans_valid"][:, 3],
-                   "r": np.linalg.norm(np.stack([ex.to_robot(c, q)[3] for c, q in zip(d["gt_cans_xy"], d["gt_robot_xy_yaw"])]), axis=-1)}
+                   "gt": d["gt_can_in_pusher"][:, k].astype(bool) & d["gt_cans_valid"][:, k],
+                   "r": np.linalg.norm(np.stack([ex.to_robot(c, q)[k] for c, q in zip(d["gt_cans_xy"], d["gt_robot_xy_yaw"])]), axis=-1)}
     return out
 
 
@@ -122,6 +128,22 @@ def replay(p, e, gate=0.1, thr=0.5, win=8, need=3):
             first_gt = t
         hist = (hist + [bool((e["pix"][t] and p[t] >= gate) or p[t] >= thr)])[-win:]
         if sum(hist) >= need:
+            ok = bool(e["gt"][max(t - 1, 0):t + 2].any())
+            return {"t": int(t), "first_gt": None if first_gt is None else int(first_gt),
+                    "kind": "ok" if ok else "false" if e["r"][t] > 0.15 else "early"}
+    return {"t": None, "first_gt": None if first_gt is None else int(first_gt), "kind": "none"}
+
+
+def replay_live(p, e, gate=0.1, strong=8, win=8, need=3):
+    """Live rule from h7 on (--capture-head-needs-pixel, --capture-pixel-strong 8): vote = pixel bit and p >= gate;
+    captured when >= need of the last win capture steps vote, or the pixel bit is set in all `strong` last steps."""
+    hist, pix, first_gt = [], [], None
+    for t in np.flatnonzero(e["cap"]):
+        if e["gt"][t] and first_gt is None:
+            first_gt = t
+        hist = (hist + [bool(e["pix"][t] and p[t] >= gate)])[-win:]
+        pix = (pix + [bool(e["pix"][t])])[-strong:]
+        if sum(hist) >= need or (len(pix) == strong and all(pix)):
             ok = bool(e["gt"][max(t - 1, 0):t + 2].any())
             return {"t": int(t), "first_gt": None if first_gt is None else int(first_gt),
                     "kind": "ok" if ok else "false" if e["r"][t] > 0.15 else "early"}
@@ -147,26 +169,42 @@ def main():
     ap.add_argument("--blocks", action="store_true", help="CV folds = set-up blocks f01-f09 (+ 4 random folds of the rest)")
     ap.add_argument("--steps", type=int, default=3000)
     ap.add_argument("--suffix", default="cy", help="tag suffix of the saved head (cy = 2026-12-13 noon, cz = night)")
+    ap.add_argument("--cols", nargs="+", type=int, default=[3], help="colours whose hard negatives get weight --yw (1 green, 3 yellow)")
+    ap.add_argument("--near-neg", action="store_true", help="also every trusted frame with the can 0.15-0.40 m ahead, not in the pusher")
+    ap.add_argument("--block-prefix", default=None, help="comma list of series prefixes, each such series one fold (e.g. f,q,h)")
     a = ap.parse_args()
     torch.set_num_threads(12)
     D = load_frames()
     print("frames", len(D["run"]), "episodes", len(np.unique(D["run"])), "yellow in pusher (trusted)",
           int((D["cip"][:, 3] & D["cip_m"][:, 3]).sum()), flush=True)
     Y = torch.from_numpy(D["cip"].astype(np.float32))
-    r = np.linalg.norm(D["pos"][:, 3], axis=-1)
-    hard = ((D["safety"] >> 2) & 1 == 1) & D["cip_m"][:, 3] & ~D["cip"][:, 3] & (r > 0.22)
     Wn = D["cip_m"].astype(np.float32)
-    Wn[:, 3] *= np.where(D["cip"][:, 3] | hard, a.yw, 1.0)
+    for k in a.cols:
+        r = np.linalg.norm(D["pos"][:, k], axis=-1)
+        hard = ((D["safety"] >> 2) & 1 == 1) & D["cip_m"][:, k] & ~D["cip"][:, k] & (r > 0.22)
+        if a.near_neg:
+            hard |= D["cip_m"][:, k] & ~D["cip"][:, k] & (r > 0.15) & (r < 0.40) & (D["pos"][:, k, 0] > 0)
+        print("colour", k, "positives", int((D["cip"][:, k] & D["cip_m"][:, k]).sum()), "hard negatives", int(hard.sum()), flush=True)
+        Wn[:, k] *= np.where(D["cip"][:, k] | hard, a.yw, 1.0)
     W = torch.from_numpy(Wn)
     yel = np.unique(D["run"][np.isin(D["task"], (6, 7))])
-    if a.blocks:
+    TASKS = {1: (2, 3), 3: (6, 7)}
+    if a.block_prefix:
+        pre = tuple(a.block_prefix.split(","))
+        ser = {u: ex.series_of(u.split(":")[1]) for u in np.unique(D["run"])}
+        fb = sorted({v for v in ser.values() if v.startswith(pre)})
+        tuned = np.unique(D["run"][np.isin(D["task"], sum((TASKS[k] for k in a.cols), ()))])
+        rest = np.random.default_rng(0).permutation([u for u in tuned if not ser[u].startswith(pre)])
+        folds = [np.array([u for u in np.unique(D["run"]) if ser[u] == b]) for b in fb] + list(np.array_split(rest, 4))
+    elif a.blocks:
         ser = {u: ex.series_of(u.split(":")[1]) for u in np.unique(D["run"])}
         fb = sorted({v for v in ser.values() if v.startswith("f")})
         rest = np.random.default_rng(0).permutation([u for u in yel if not ser[u].startswith("f")])
         folds = [np.array([u for u in np.unique(D["run"]) if ser[u] == b]) for b in fb] + list(np.array_split(rest, 4))
     else:
         folds = np.array_split(np.random.default_rng(0).permutation(yel), 5)
-    R = replay_eps([u.split(":")[1] for u in yel])
+    RK = {k: replay_eps([u.split(":")[1] for u in np.unique(D["run"][np.isin(D["task"], TASKS[k])])], k) for k in a.cols}
+    R = RK.get(3) or replay_eps([u.split(":")[1] for u in yel])
     newy = [u for u in yel if ex.series_of(u.split(":")[1]) in ("f04", "f05", "f06", "f07", "f08", "f09")]
     thrs = (0.05, 0.1, 0.2, 0.3, 0.5)
     for base in a.bases:
@@ -190,7 +228,10 @@ def main():
                 p_cv_all[te] = torch.sigmoid(C(H[te])).numpy()
                 for u in fo:
                     st = u.split(":")[1]
-                    if st in R:
+                    for k, Rk in RK.items():
+                        if st in Rk:
+                            Rk[st]["p_cv"] = torch.sigmoid(C(latents(E, Rk[st]))).numpy()[:, k]
+                    if st in R and 3 not in RK:
                         R[st]["p_cv"] = torch.sigmoid(C(latents(E, R[st]))).numpy()[:, 3]
         p_cv = p_cv_all[:, 3]
         row["cv"] = report(p_cv[ysel], D, ysel, thrs)
@@ -207,7 +248,21 @@ def main():
         with torch.no_grad():
             for e in R.values():
                 e["p_old"] = torch.sigmoid(C0(latents(E, e))).numpy()[:, 3]
-        row["blocks"] = a.blocks
+        for k, Rk in RK.items():
+            with torch.no_grad():
+                for e in Rk.values():
+                    e["p_old"] = torch.sigmoid(C0(latents(E, e))).numpy()[:, k]
+            for key in ("p_old", "p_cv"):
+                res = {st: replay_live(e[key], e) for st, e in Rk.items() if key in e}
+                nm = "GY"[k == 3]
+                row[f"live_{nm}_{key[2:]}"] = replay_summary(res)
+                row[f"live_{nm}_{key[2:]}_h"] = replay_summary({st: q for st, q in res.items() if ex.series_of(st).startswith("h")})
+                row[f"live_{nm}_{key[2:]}_eps"] = {st: [q["kind"], q["t"], q["first_gt"]] for st, q in res.items()}
+            pos = D["cip"][:, k] & D["cip_m"][:, k]
+            row[f"gt_{'GY'[k == 3]}_p>=0.1"] = {"old": round(float((p_old[pos, k] >= .1).mean()), 3),
+                                               "cv": round(float((p_cv_all[pos, k] >= .1).mean()), 3), "n": int(pos.sum())}
+        row["blocks"] = a.block_prefix or a.blocks
+        row["cols"], row["near_neg"] = a.cols, a.near_neg
         row["steps"] = a.steps
         for gate in (0.1, 0.2):
             for key in ("p_old", "p_cv"):

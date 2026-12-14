@@ -112,7 +112,14 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
          # 2026-12-14 latin square (ProveNet, user OK): 4 set-ups x R/G/B/Y, each colour once at goal-A end (-0.60,+0.10),
          # goal-B end (+0.60,-0.10), side (+0.25,+0.28), side (-0.25,-0.28); v16a + pusher head v16acz
          "q01": "1797228287 1797228345 1797228418 1797228465", "q02": "1797230255 1797230331 1797230396 1797230445",
-         "q03": "1797230783 1797230866 1797230922 1797230995", "q04": "1797231612 1797231672 1797231785 1797231854"}
+         "q03": "1797230783 1797230866 1797230922 1797230995", "q04": "1797231612 1797231672 1797231785 1797231854",
+         # 2026-12-14 free set-ups h1-h9 (ProveNet, user OK): v17h + pusher head v16acz, gate 0.1 for green + yellow,
+         # pixel-strong 8, from h7 on head vote only with pixel bit; h3/h4/h5/h7/h8 yellow at the goal-A end
+         "h01": "1797243467 1797243551", "h02": "1797243972 1797244042 1797244109 1797244180",
+         "h03": "1797247159 1797247226 1797247298 1797247337", "h04": "1797247565 1797247610 1797247658 1797247718",
+         "h05": "1797247916 1797247970 1797248064 1797248143", "h06": "1797249864 1797249917",
+         "h07": "1797250238 1797250294 1797250363 1797250418", "h08": "1797251894 1797251974 1797252039 1797252110",
+         "h09": "1797252562 1797252618 1797252683 1797252751"}
 # ProveNet's approach runs (robot/live_approach.py, 2026-12-12): start pose by the overhead camera, walk at a goal (d11)
 # or a can (d12) and back, head 0 / -9.93 alternating every 3 cycles. Cans known to be OFF the table are labelled
 # "not in view" (trusted negative, no position loss): d11 no cans at all, d12 red and blue removed.
