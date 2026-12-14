@@ -10686,5 +10686,14 @@ in der Ablage; Jobs 20261213-221408 / 221409 / 221624.
 
 ## Laufend / offen
 
+- HexaPush v17h/i aus dem Lateinischen Quadrat (ProveNet, Nutzer-Freigabe 2026-12-14): Export `real_overhead_v15`
+  mit q01–q04 (je R/G/B/Y; jede Farbe einmal am Tor-A-Ende, Tor-B-Ende und an beiden Seiten). v17i = Rezept v17f
+  + q01 + q02, zurückgehalten q03 + q04 (Q3: Gelb am Tor-B-Ende, Grün an der Seite −y; Q4: Gelb am Tor-A-Ende,
+  Grün an der Seite +y). v17h = v17f + q01–q04, nur für live. Vorher gesehen: Export-Zeilen der 16 Läufe,
+  ProveNets Meldung (R/G/B 12/12, Gelb 2/4, Q4-Gelb am Tor-A-Ende nie näher als 0,43 m) und in q03 Bilder und
+  Schieber-Kopf-Werte von task6_1797230995; keine Encoder-Ausgabe auf q01–q04.
+  **Vorhersage vor dem Lauf (2026-12-14):** auf q03+q04 (1) Gelb-Recall v17i ≥ v16a + 0,10, und v17f
+  (kein Quadrat gesehen) ≤ 0,60. (2) Grün gemeldet, wo nur Gelb im Bild ist: v17i ≤ v16a. (3) Dosen an Bande/Tor:
+  Recall v17i ≥ v17f + 0,05. (4) Heim-Bins v17i ≥ 0,90.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
