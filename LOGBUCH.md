@@ -10695,5 +10695,16 @@ in der Ablage; Jobs 20261213-221408 / 221409 / 221624.
   **Vorhersage vor dem Lauf (2026-12-14):** auf q03+q04 (1) Gelb-Recall v17i ≥ v16a + 0,10, und v17f
   (kein Quadrat gesehen) ≤ 0,60. (2) Grün gemeldet, wo nur Gelb im Bild ist: v17i ≤ v16a. (3) Dosen an Bande/Tor:
   Recall v17i ≥ v17f + 0,05. (4) Heim-Bins v17i ≥ 0,90.
+- Gelb-Schieber-Kopf live schwach (ProveNet, Quadrat Q1–Q3: v16acz stimmt 1/79, 6/81, in Q3 nur 2 von 56
+  GT-Schieber-Schritten mit p ≥ 0,1). Gesehen: in task6_1797230995 geloggt = offline (kein Übertragungsfehler) und
+  die Bilder: Gelb füllt unten die Fovea, Hintergrund Ecke mit Regal. Vermutung: der lineare Kopf auf dem Latent
+  hängt am Hintergrund; die Block-CV über f01–f09 war zu optimistisch, weil die f-Blöcke denselben Tag und Raum
+  teilen. Test: ein Farbmerkmal-Kopf (logistische Regression auf Farbhistogrammen der unteren Fovea-Hälfte, kein
+  Encoder), trainiert auf allen Live-Läufen ab s5 außer q01–q04, geprüft auf q01–q04.
+  **Vorhersage vor dem Lauf (2026-12-14):** (5) v16acz hat auf den GT-Schieber-Frames für Gelb in q01–q04 p ≥ 0,1
+  in höchstens 30 %. (6) Der Farbkopf erreicht dort p ≥ 0,5 in mindestens 70 %, bei einem Fehlalarm auf harten
+  Negativen (Pixel-Bit an, Gelb > 0,22 m) nicht über dem von v16acz bei 0,1. (7) Im Nachspielen (Stimme = Pixel-Bit
+  und Farbkopf ≥ 0,5, 3 von 8) fängt er die drei Q-Gelb-Läufe mit Gelb im Schieber (Q1–Q3) je höchstens 3 Schritte
+  nach dem ersten GT-Schieber-Schritt, und 1797191009 bleibt abgelehnt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
