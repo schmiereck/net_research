@@ -10886,5 +10886,19 @@ cols [1, 3]); Jobs `20261214-143834-hexa_percept_v17k`, `20261214-143835-hexa_pe
 
 ## Laufend / offen
 
+- HexaPush Gelb-Peilung am Tor-A-Ende (ProveNet, Nutzer gibt Nachttraining frei 2026-12-14): Export
+  `real_overhead_v17` mit ab01–ab03, k01–k04 (ProveNets f1–f4), ta01. Vorher gesehen (ohne Vorhersage gemessen,
+  `scripts/hexa_bearing_eval.py`, alle acht neuen Serien, keiner der Encoder hat sie gesehen): v17h peilt Gelb
+  schlechter als R/G/B (Median |Fehler| 9,8° gegen 4,8/5,9/7,0°, Anteil > 15° 0,28 gegen 0,05/0,12/0,19), Blau am
+  Tor-A-Ende hat +13° Versatz; v17j Gelb 7,8°, > 15° 0,23; in ab3 (1797273600, Schritt 63–66) hält v17h Gelb bei
+  −3 bis −11°, während die GT-Peilung −2 → +22° läuft, v17j folgt (−8, 5, 8, 26). Plan: zurückgehalten ab03, k04,
+  ta01 (Gelb ganz am Tor-A-Ende, in ta01 auch R/G/B dort); `v17l` = Rezept v17j + ab01, ab02, k01–k03; `v17m` = wie
+  v17l mit `--ov-n 12` statt 6 (doppelt so viele Live-Bilder je Schritt); danach `v17n`/`v17o` = dieselben mit allen
+  acht Serien, nur für live. Die Trainingsserien sind nach Aufstellung gemischt: Gelb am Tor-A-Ende (ab02, k01, k02)
+  und am Tor-B-Ende (ab01, k03), R/G/B am Tor-A-Ende in k03 und den älteren Serien.
+  **Vorhersage vor dem Lauf (2026-12-14):** auf ab03 + k04 + ta01: (1) Gelb-Peilung v17l: Median |Fehler| höchstens
+  1,5° besser oder schlechter als v17j (die neuen Serien helfen kaum). (2) v17m: Gelb-Recall mindestens 0,05 über
+  v17l. (3) Gelb-Fehlalarm (Gelb gemeldet, nicht im Bild) bei v17l und v17m ≤ 0,03. (4) Gelb 0,4–0,7 m am
+  Tor-A-Ende: Sektor richtig bei v17m ≥ 0,80.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
