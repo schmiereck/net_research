@@ -10811,24 +10811,80 @@ nah vor dem Tor-B-Ende.
 
 **Belege.** Scratch-Skript im Scratchpad (Werte oben); Lauf `HexaPush/data/episodes/live_fsm/live_fsm_live_task2_1797243551.npz`.
 
+## 2026-12-14 — HexaPush h1–h9: Encoder v17j/k und Schieber-Kopf mit Nah-Negativen
+
+**Frage.** Helfen die 30 Live-Läufe h1–h9 (v17h + v16acz) dem Encoder bei Gelb nah am Tor-A-Ende, und verhindern
+harte Nah-Negative (Dose 0,15–0,40 m voraus, nicht im Schieber) Frühfänge des Schieber-Kopfs, ohne Fänge zu kosten?
+
+**Gemacht.** Export `real_overhead_v16` (46552 Bilder). Worker: `v17k` (v17h-Rezept + h01–h06) und `v17j` (+ h01–h09).
+`hexa_block_eval.py --encoders v16a v17h v17k v17j --series h07,h08,h09` (789 Bilder; v17h hat keine h-Serie
+gesehen, v17j alle). Kopf: `hexa_cip_tune.py --bases v16acz v17h --yw 6 --l2 3e-4 --cols 1 3 --block-prefix f,q,h`
+mit und ohne `--near-neg` (284 Episoden, jede Serie f/q/h eine Falte), Nachspielen mit der Live-Regel ab h7
+(Stimme = Pixel-Bit und p ≥ 0,1, Fang bei 3 von 8 oder Pixel 8 von 8). Ohne Vorhersage dazu: die eigenen Köpfe von
+v16acz, v17h und v17k auf h07–h09 (Scratch-Skript). Die nachgerechneten Kopf-Werte stimmen mit den live
+geloggten `learned_cip_p` überein (geprüft an 1797244180 und 1797252751).
+
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - HexaPush Trainingsauftrag h1–h9 (ProveNet, Nutzer 2026-12-14): 30 Live-Läufe mit v17h + v16acz (Gate 0,1 für
+>   Grün und Gelb, Pixel 8 von 8, ab h7 Kopf nur mit Pixel-Bit), Export `real_overhead_v16`. Gelb 3/7; Schwachstellen
+>   Gelb nah am Tor-A-Ende (h3, h7 nie gefangen) und Frühfänge mit der Dose 16–26 cm voraus (h4 Kopf allein, h9 Pixel
+>   + Kopf, h6 Grün Kopf allein). (a) Encoder: `v17k` = Rezept v17h + h01–h06, zurückgehalten h07–h09 (Gelb am
+>   Tor-A-Ende h07/h08, am Tor-B-Ende h09); `v17j` = v17h + h01–h09, nur für live. (b) Schieber-Kopf:
+>   `hexa_cip_tune.py --cols 1 3 --near-neg --block-prefix f,q,h` (jede Serie f/q/h eine Falte; harte Negative auch
+>   jedes Bild mit der Dose 0,15–0,40 m voraus und nicht im Schieber), Basen v16acz und v17h, jeweils mit und ohne
+>   `--near-neg`; Nachspielen mit der Live-Regel ab h7. Vorher gesehen: nur ProveNets Meldungen zu h1–h9 und mein
+>   Nachspielen von task2_1797243551 (Eintrag oben); keine Encoder- oder Kopf-Ausgabe auf h2–h9. Hinweis: h4 247718
+>   (Kopf allein) blockt die Regel ab h7 schon mit dem alten Kopf.
+>   **Vorhersage vor dem Lauf (2026-12-14):** (1) Gelb-Recall auf h07–h09: v17k höchstens 0,05 über v17h (die
+>   h-Läufe helfen dem Encoder kaum, wie f und q). (2) Grün statt Gelb auf h07–h09: v17k ≤ 0,05. (3) Mit
+>   `--near-neg` hat der Gelb-Kopf (Basis v16acz, Block-CV) im Nachspielen mit der Live-Regel auf allen Gelb-Läufen
+>   mindestens 2 falsche + frühe Fänge weniger als v16acz, und h9 252751 wird nicht mehr früh gefangen. (4) Das
+>   kostet höchstens 2 richtige Gelb-Fänge. (5) Basis v17h: Anteil GT-Schieber-Bilder mit Gelb-p ≥ 0,1 (Block-CV)
+>   mindestens 0,10 über Basis v16acz. (6) Grün: h6 249917 wird mit `--near-neg` nicht gefangen, richtige Grün-Fänge
+>   höchstens 2 weniger als mit v16acz.
+
+**Ergebnis.** Encoder auf h07–h09, Recall / Fehlalarm:
+
+| Encoder | Gelb | Grün | Tor A | Grün statt Gelb | Bande/Tor rec | Heim-Bins | Tor-Fehler |
+|---|---|---|---|---|---|---|---|
+| v16a | 0,58 / 0,17 | 0,82 / 0,12 | 0,88 / 0,02 | 0,23 | 0,78 | 0,74 | 0,140 |
+| v17h | 0,68 / 0,07 | 0,84 / 0,07 | 0,96 / 0,00 | 0,08 | 0,83 | 0,87 | 0,115 |
+| v17k | 0,68 / 0,03 | 0,88 / 0,06 | 0,95 / 0,00 | 0,13 | 0,84 | 0,86 | 0,098 |
+| v17j (gesehen) | 0,90 / 0,01 | 0,92 / 0,02 | 1,00 / 0,00 | 0,02 | 0,93 | 0,94 | 0,082 |
+
+Schieber-Kopf, Block-CV, Nachspielen auf 72 Gelb-Episoden (36 mit Gelb im Schieber), Fänge ok / früh / falsch;
+„alt“ = gespeicherter Kopf (hat f und q zum Teil gesehen, h nicht):
+
+| Basis | GT-Bilder Gelb p ≥ 0,1 (CV) | Gelb alt | Gelb CV ohne Nah-Neg. | Gelb CV mit Nah-Neg. | Grün alt / CV mit Nah-Neg. |
+|---|---|---|---|---|---|
+| v16acz | 0,65 / 0,60 mit Nah-Neg. | 16 / 2 / 1 | 17 / 3 / 2 | 12 / 2 / 2 | 41 / 42 ok, 0–1 falsch |
+| v17h | 0,78 / 0,76 mit Nah-Neg. | 16 / 2 / 1 | 16 / 2 / 1 | 15 / 2 / 1 | 41 / 40 ok, 0 falsch |
+
+Auf den h-Serien fangen die Köpfe mit Nah-Negativen kein Gelb mehr (v16acz alt 2, v17h alt 1). Die Episoden enden
+beim Live-Fang, die ok-Zahlen sind daher Untergrenzen. h4 247718 und h6 249917 (Kopf allein) blockt die Live-Regel
+ab h7 schon mit dem alten Kopf. h9 252751: GT zeigt Gelb ab Schritt 15 im Schieber (r 0,18 m, nach dem Fang in
+Schritt 14 und dem Nudge); das Nachspielen zählt den Fang mit v16acz daher als ok, v17h und alle Nah-Neg.-Köpfe
+fangen dort nicht. Eigene Köpfe auf h07–h09 (ohne Vorhersage): Anteil p ≥ 0,1 bei Gelb 0,15–0,40 m voraus und
+nicht im Schieber: v16acz 0,105, v17h 0,039, v17k 0,013 (76 Bilder); Gelb gefangen: v16acz h9 (Grenzfall), v17h h8,
+v17k keinen; Grün 3/3 bei allen.
+
+**Vergleich mit der Vorhersage.** (1) ja: v17k 0,68 = v17h 0,68. (2) nein: 0,13 (v17h 0,08). (3) nein: 4 statt 3
+frühe + falsche; h9 ja nicht gefangen. (4) nein: 4 Fänge weniger. (5) ja: 0,76 gegen 0,60. (6) ja: h6 nicht
+gefangen (auch nicht mit dem alten Kopf), Grün 42 gegen 41. **3 von 6.**
+
+**Schluss.** Die h-Läufe helfen dem Encoder auf zurückgehaltenen Serien nicht messbar (Gelb 0,68 wie v17h); v17h
+selbst ist auf den neuen Aufbauten klar besser als v16a (Gelb 0,58 → 0,68, Grün statt Gelb 0,23 → 0,08). Harte
+Nah-Negative kosten echte Gelb-Fänge, weil „Gelb 15–25 cm voraus“ und „Gelb gerade im Schieber“ im Latent kaum zu
+trennen sind; nicht übernehmen. Der eigene Kopf von v17h meldet Gelb aus der Nähe seltener (0,04 gegen 0,11) und
+generalisiert besser (0,78 gegen 0,65), fängt aber auf den h-Serien nicht mehr. Empfehlung: Encoder v17h oder v17j
+(kein Beleg für einen Unterschied), Kopf v16acz oder v17h als A/B-Serie; Regel ab h7 behalten. Gelb nah am
+Tor-A-Ende bleibt ein Wahrnehmungsproblem (Gelb-Recall 0,68).
+
+**Belege.** `results/hexa_block_eval.jsonl` (4 Zeilen h07,h08,h09), `results/hexa_cip_tune.jsonl` (4 Zeilen
+cols [1, 3]); Jobs `20261214-143834-hexa_percept_v17k`, `20261214-143835-hexa_percept_v17j`.
+
 ## Laufend / offen
 
-- HexaPush Trainingsauftrag h1–h9 (ProveNet, Nutzer 2026-12-14): 30 Live-Läufe mit v17h + v16acz (Gate 0,1 für
-  Grün und Gelb, Pixel 8 von 8, ab h7 Kopf nur mit Pixel-Bit), Export `real_overhead_v16`. Gelb 3/7; Schwachstellen
-  Gelb nah am Tor-A-Ende (h3, h7 nie gefangen) und Frühfänge mit der Dose 16–26 cm voraus (h4 Kopf allein, h9 Pixel
-  + Kopf, h6 Grün Kopf allein). (a) Encoder: `v17k` = Rezept v17h + h01–h06, zurückgehalten h07–h09 (Gelb am
-  Tor-A-Ende h07/h08, am Tor-B-Ende h09); `v17j` = v17h + h01–h09, nur für live. (b) Schieber-Kopf:
-  `hexa_cip_tune.py --cols 1 3 --near-neg --block-prefix f,q,h` (jede Serie f/q/h eine Falte; harte Negative auch
-  jedes Bild mit der Dose 0,15–0,40 m voraus und nicht im Schieber), Basen v16acz und v17h, jeweils mit und ohne
-  `--near-neg`; Nachspielen mit der Live-Regel ab h7. Vorher gesehen: nur ProveNets Meldungen zu h1–h9 und mein
-  Nachspielen von task2_1797243551 (Eintrag oben); keine Encoder- oder Kopf-Ausgabe auf h2–h9. Hinweis: h4 247718
-  (Kopf allein) blockt die Regel ab h7 schon mit dem alten Kopf.
-  **Vorhersage vor dem Lauf (2026-12-14):** (1) Gelb-Recall auf h07–h09: v17k höchstens 0,05 über v17h (die
-  h-Läufe helfen dem Encoder kaum, wie f und q). (2) Grün statt Gelb auf h07–h09: v17k ≤ 0,05. (3) Mit
-  `--near-neg` hat der Gelb-Kopf (Basis v16acz, Block-CV) im Nachspielen mit der Live-Regel auf allen Gelb-Läufen
-  mindestens 2 falsche + frühe Fänge weniger als v16acz, und h9 252751 wird nicht mehr früh gefangen. (4) Das
-  kostet höchstens 2 richtige Gelb-Fänge. (5) Basis v17h: Anteil GT-Schieber-Bilder mit Gelb-p ≥ 0,1 (Block-CV)
-  mindestens 0,10 über Basis v16acz. (6) Grün: h6 249917 wird mit `--near-neg` nicht gefangen, richtige Grün-Fänge
-  höchstens 2 weniger als mit v16acz.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
