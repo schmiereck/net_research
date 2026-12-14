@@ -10594,30 +10594,97 @@ während der Fehlfang `task6_1797191009` (Dose ~30 cm voraus) abgelehnt wird.
 
 **Belege.** `scripts/hexa_cip_tune.py`, `results/hexa_cip_tune.jsonl`.
 
+## 2026-12-14 — HexaPush v17e/f/g und Schieber-Kopf v16acz auf den Live-Läufen vom 13.12.
+
+**Frage.** ProveNet hat (als Nutzer-Auftrag) 36 Live-Läufe vom 13.12. geliefert: Dosen frei gestellt, je Block
+R/G/B/Y, ab f04 auch an Bande und Tor. Hilft das Mittrainieren dem Encoder auf **neuen** Aufbauten? Fängt ein
+nachtrainierter Schieber-Kopf Gelb schneller, ohne den Fehlfang 1797191009?
+
+**Gemacht.** Export `real_overhead_v14` (43318 Frames; e01, f01–f09 neu). Encoder mit dem Rezept von v17c, je ein
+Seed: v17e (ohne f06, f09), v17g (ohne f06, f07, f09), v17f (alles). Auswertung auf den zurückgehaltenen Blöcken
+mit `scripts/hexa_block_eval.py` (neu) und `scripts/hexa_range_eval.py`. Schieber-Kopf: `scripts/hexa_cip_tune.py`
+mit Block-CV (f01–f09 je eine Falte, der Rest in 4 Falten) und Nachspielen der Live-Abstimmung (Stimme = Pixel-Bit
+und p ≥ 0,1 oder p ≥ 0,5, gefangen bei 3 von 8; offene Schleife über die geloggten Bilder).
+
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - HexaPush v17e/f und Schieber-Kopf auf den 36 Live-Läufen vom 13.12. (Nutzer-Auftrag über ProveNet, Nachtlauf).
+>   Export `real_overhead_v14` mit e01 (9 Einzelläufe) und den Blöcken f01–f09 (je R/G/B/Y, Dosen frei gestellt, ab
+>   f04 auch an Bande und Tor). v17e = Rezept v17c + d10/d19/d20/d21/e01/f01–f05/f07/f08; zurückgehalten f06 (mit dem
+>   Grün→Gelb-Fehler task2_1797193615) und f09 (Bande/Tor). v17f = v17e + f06 + f09, nur für live.
+>   Vorher gesehen: nur die Export-Zeilen (Labelanteile je Lauf) und für 1797195995 die Kopf-Werte von v16acy
+>   (p Gelb 0,30 / 0,39 / 0,03 / 0,02 in den ersten vier GT-Schieber-Frames, geloggt = offline).
+>   **Vorhersage vor dem Lauf (2026-12-13):** auf f06+f09 (1) Ziele: v17e mae ≤ 0,03 m, v16a ≥ 0,04 m. (2) Gelb-Recall
+>   v17e ≥ 0,85, v16a ≤ 0,40. (3) Grün-Fehlalarm v17e ≤ v17c; in task2_1797193615 meldet v16a in ≥ 30 % der Frames mit
+>   Gelb im Bild und Grün außerhalb Grün, v17e in ≤ 10 %. (4) Dosen nah an Bande/Tor (|y| > 0,25 oder |x| > 0,5) im
+>   Bild: Recall v17e ≥ v16a + 0,10. (5) v17e und v17c liegen bei Zielen und Gelb höchstens 0,03 auseinander.
+>   (6) Heim-Bins (code_h0) v17e ≥ 0,95.
+>   Schieber-Kopf (nur Kopf, Encoder v16a fest, CV nach Blöcken über alle Gelb-Läufe ab s5, Abstimmung wie live:
+>   Stimme = Pixel-Bit und p ≥ 0,1 oder p ≥ 0,5, 3 von 8): (7) v16acy hat auf den GT-Schieber-Frames der Gelb-Läufe
+>   f04–f09 p ≥ 0,1 in höchstens 40 %; der neue Kopf in mindestens 60 %. (8) Der neue Kopf fängt im Nachspielen
+>   mindestens 2 Gelb-Läufe mehr als v16acy und 1797191009 bleibt abgelehnt.
+>   Nachtrag vor v17g (2026-12-13, 22:20): ProveNet hat die Lauf-Nummern verwechselt. Laut Deckenkamera fing
+>   task2_1797193615 Grün richtig (Grün bei x = +0,41). Der Grün→Gelb-Fall ist task2_1797194980 (f07: Grün
+>   (−0,62; −0,17) vor Tor A, Gelb (0,55; −0,08) vor Tor B, Fang gescheitert), der Gelb-Fehlschlag vor Tor A ist
+>   task6_1797193735 (f06). v17e läuft schon mit f07 im Training, daher zusätzlich v17g = v17e ohne f07 (zurück:
+>   f06, f07, f09). Vorher gesehen: v16a und v17c auf f06+f09 (`scripts/hexa_block_eval.py`), Bild für Bild
+>   task2_1797193615 und die Zusammenfassungen aller 36 Läufe (Dosen im Schieber laut GT). Nicht gesehen: irgendein
+>   Wert auf f07. Vorhersage (3) gilt damit für task2_1797194980 statt 1797193615, mit v17g statt v17e: v16a meldet
+>   dort in ≥ 30 % der Frames mit Gelb im Bild und Grün außerhalb Grün, v17g in ≤ 10 %.
+
+**Ergebnis — Encoder, f06+f09 (592 Frames, keiner der Encoder hat sie gesehen außer v17f):**
+
+| Encoder | Gelb rec / FA | Grün rec / FA | Ziel-mae (pos / cls) | Dosen an Bande/Tor rec | frei rec | Heim-Bins |
+|---|---|---|---|---|---|---|
+| v16a | 0,50 / 0,06 | 0,94 / 0,11 | 0,075 / 0,051 | 0,72 | 0,92 | 0,81 |
+| v17c | 0,60 / 0,09 | 0,94 / 0,04 | 0,052 / 0,037 | 0,78 | 0,92 | 0,86 |
+| v17e | 0,54 / 0,07 | 0,91 / 0,06 | 0,048 / 0,033 | 0,74 | 0,93 | 0,93 |
+| v17g | 0,50 / 0,07 | 0,91 / 0,04 | 0,046 / 0,034 | 0,74 | 0,94 | 0,91 |
+| v17f (gesehen) | 0,81 / 0,01 | 0,97 / 0,02 | – | 0,88 | 0,97 | 0,93 |
+
+f07 (Grün vor Tor A, Gelb vor Tor B; nur v16a, v17c, v17g haben ihn nicht gesehen): Grün-Recall v16a 0,60,
+v17c 0,12, v17g 0,21; Gelb-Fehlalarm 0,09 / 0,33 / 0,26. Grün gemeldet, wo nur Gelb im Bild ist, in
+task2_1797194980: v16a 0,33, v17c 0,15, v17g 0,13 (48 Frames).
+
+Bild für Bild (gesehen vor dem Nachtrag zur Vorhersage, nur v16a / v17c): In task6_1797193735 steht Gelb ab
+Schritt 56 hinter dem Roboter; beide Encoder melden ein Gelb 0,7–0,85 m voraus, bei (0,45; −0,05) neben der
+grünen Dose vor Tor B. Der Gelb-Fehlschlag vor Tor A ist also auch eine Grün→Gelb-Verwechslung auf Distanz,
+spiegelbildlich zu 194980. In Schritt 44–55 stand Gelb 0,15–0,20 m vor dem Roboter bei −30° Peilung; beide
+Encoder sahen es dort nicht.
+
+**Ergebnis — Schieber-Kopf (Encoder v16a fest, Start v16acy, 236 Episoden, Gelb-Läufe 61):**
+
+| Kopf | GT-Schieber-Frames f04–f09 mit p ≥ 0,1 | Nachspielen: Fang ok / zu früh / falsch | f04–f09 ok | 1797191009 |
+|---|---|---|---|---|
+| v16acy (live) | 0,18 | 19 / 1 / 3 | 1 von 4 | abgelehnt |
+| CV yw 4, l2 1e-3 | 0,87 | 20 / 1 / 3 | 3 von 4 | abgelehnt |
+| CV yw 8, l2 1e-4 | 0,94 | 20 / 1 / 7 | 4 von 4 | abgelehnt |
+| **CV yw 6, l2 3e-4 → v16acz** | 0,92 | **22 / 1 / 3** | **4 von 4** | abgelehnt |
+
+Nachspielen mit v16acy trifft den Live-Ablauf: 1797195995 fängt dort bei Schritt 39, live nach Schritt 40. Mit
+v16acz fängt derselbe Lauf bei Schritt 34 (GT im Schieber ab 31). 1797192565 / 192991 fangen bei 93 / 57 statt
+nie / 94. Rot, Grün, Blau bleiben auf den Gelb-Läufen gleich (Recall bei 0,5 R 0,95, G 0,86, B 0,80).
+
+**Vergleich mit der Vorhersage.** (1) nein: v17e Ziel-mae 0,033 (cls) bzw. 0,048 (pos), nicht ≤ 0,03; v16a ≥ 0,04
+stimmt. (2) nein: v17e Gelb 0,54, v16a 0,50. (3) nein: Grün-FA v17e 0,06 > v17c 0,04; in 194980 v16a 0,33 (≥ 0,30
+stimmt), v17g 0,13 (nicht ≤ 0,10). (4) nein: Bande/Tor 0,74 gegen 0,72. (5) nein: Ziele gleich, Gelb 0,05
+auseinander. (6) nein: Heim-Bins 0,93. (7) ja: 0,18 → 0,92. (8) ja: +3 Fänge, 1797191009 abgelehnt.
+**2 von 8.**
+
+**Schluss.** Die neuen Läufe helfen dem Encoder auf neuen Aufbauten kaum: Gelb bleibt bei 0,5, Bande/Tor bei
+0,74. Was v17f dort zeigt, ist Auswendiglernen der gesehenen Aufbauten. Besser werden Ziele (Fehlalarme ~0,01)
+und Heim-Bins (0,81 → 0,91–0,93). Die Positions-Abkürzung aus d21 bleibt: Grün am Tor-A-Ende wird von v17c/g
+kaum gesehen und als Gelb gelesen (f07). v16a ist dort besser, verwechselt aber auf Distanz in beide Richtungen.
+Für den Encoder fehlen nicht mehr Läufe, sondern Aufbauten, in denen jede Farbe an jedem Ort steht
+(Lateinisches Quadrat, wie mit ProveNet besprochen). Der Schieber-Kopf dagegen wird klar besser: v16acz
+behält 4 von 4 neuen Gelb-Fängen ohne zusätzlichen Fehlfang. Einschränkungen: ein Seed, Nachspielen in offener
+Schleife, nur 6 neue Gelb-Läufe.
+
+**Belege.** `results/hexa_block_eval.jsonl`, `results/hexa_range_eval.jsonl`, `results/hexa_cip_tune.jsonl`
+(Zeilen mit `"blocks": true`); Encoder und Kopf `hexa_percept_v17e/f/g_s0.pt`, `hexa_percept_v16acz_s0.pt`
+in der Ablage; Jobs 20261213-221408 / 221409 / 221624.
+
 ## Laufend / offen
 
-- HexaPush v17e/f und Schieber-Kopf auf den 36 Live-Läufen vom 13.12. (Nutzer-Auftrag über ProveNet, Nachtlauf).
-  Export `real_overhead_v14` mit e01 (9 Einzelläufe) und den Blöcken f01–f09 (je R/G/B/Y, Dosen frei gestellt, ab
-  f04 auch an Bande und Tor). v17e = Rezept v17c + d10/d19/d20/d21/e01/f01–f05/f07/f08; zurückgehalten f06 (mit dem
-  Grün→Gelb-Fehler task2_1797193615) und f09 (Bande/Tor). v17f = v17e + f06 + f09, nur für live.
-  Vorher gesehen: nur die Export-Zeilen (Labelanteile je Lauf) und für 1797195995 die Kopf-Werte von v16acy
-  (p Gelb 0,30 / 0,39 / 0,03 / 0,02 in den ersten vier GT-Schieber-Frames, geloggt = offline).
-  **Vorhersage vor dem Lauf (2026-12-13):** auf f06+f09 (1) Ziele: v17e mae ≤ 0,03 m, v16a ≥ 0,04 m. (2) Gelb-Recall
-  v17e ≥ 0,85, v16a ≤ 0,40. (3) Grün-Fehlalarm v17e ≤ v17c; in task2_1797193615 meldet v16a in ≥ 30 % der Frames mit
-  Gelb im Bild und Grün außerhalb Grün, v17e in ≤ 10 %. (4) Dosen nah an Bande/Tor (|y| > 0,25 oder |x| > 0,5) im
-  Bild: Recall v17e ≥ v16a + 0,10. (5) v17e und v17c liegen bei Zielen und Gelb höchstens 0,03 auseinander.
-  (6) Heim-Bins (code_h0) v17e ≥ 0,95.
-  Schieber-Kopf (nur Kopf, Encoder v16a fest, CV nach Blöcken über alle Gelb-Läufe ab s5, Abstimmung wie live:
-  Stimme = Pixel-Bit und p ≥ 0,1 oder p ≥ 0,5, 3 von 8): (7) v16acy hat auf den GT-Schieber-Frames der Gelb-Läufe
-  f04–f09 p ≥ 0,1 in höchstens 40 %; der neue Kopf in mindestens 60 %. (8) Der neue Kopf fängt im Nachspielen
-  mindestens 2 Gelb-Läufe mehr als v16acy und 1797191009 bleibt abgelehnt.
-  Nachtrag vor v17g (2026-12-13, 22:20): ProveNet hat die Lauf-Nummern verwechselt. Laut Deckenkamera fing
-  task2_1797193615 Grün richtig (Grün bei x = +0,41). Der Grün→Gelb-Fall ist task2_1797194980 (f07: Grün
-  (−0,62; −0,17) vor Tor A, Gelb (0,55; −0,08) vor Tor B, Fang gescheitert), der Gelb-Fehlschlag vor Tor A ist
-  task6_1797193735 (f06). v17e läuft schon mit f07 im Training, daher zusätzlich v17g = v17e ohne f07 (zurück:
-  f06, f07, f09). Vorher gesehen: v16a und v17c auf f06+f09 (`scripts/hexa_block_eval.py`), Bild für Bild
-  task2_1797193615 und die Zusammenfassungen aller 36 Läufe (Dosen im Schieber laut GT). Nicht gesehen: irgendein
-  Wert auf f07. Vorhersage (3) gilt damit für task2_1797194980 statt 1797193615, mit v17g statt v17e: v16a meldet
-  dort in ≥ 30 % der Frames mit Gelb im Bild und Grün außerhalb Grün, v17g in ≤ 10 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
