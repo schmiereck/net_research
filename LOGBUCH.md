@@ -10684,6 +10684,63 @@ Schleife, nur 6 neue Gelb-Läufe.
 (Zeilen mit `"blocks": true`); Encoder und Kopf `hexa_percept_v17e/f/g_s0.pt`, `hexa_percept_v16acz_s0.pt`
 in der Ablage; Jobs 20261213-221408 / 221409 / 221624.
 
+## 2026-12-14 — Gelb im Schieber: v16acz im Lateinischen Quadrat, Farbkopf, Pixel-Regel
+
+**Frage.** Warum stimmt der Schieber-Kopf v16acz live im Quadrat (q01–q04) so selten für Gelb, obwohl Block-CV
+und Nachspielen gut aussahen? Hilft ein Kopf, der nur Farbe sieht?
+
+**Gemacht.** `scripts/hexa_cip_color.py` (neu): logistische Regression auf 42 Farbmerkmalen der unteren Fovea
+(Farbton-Anteile in 12 Fächern, Grauanteil, Helligkeit; drei Bildbereiche), Gelb ×4 auf Positiven und harten
+Negativen, trainiert auf allen Live-Läufen ab s5 außer q01–q04, geprüft auf q01–q04 (1131 Frames, 95 mit Gelb im
+Schieber laut GT). Ohne Vorhersage dazu: Nachspielen von ProveNets `--capture-pixel-strong N` (Fang ohne
+Kopf-Gate bei N von 8 Pixel-Treffern) mit v16acz-Gate 0,1, 65 Gelb-Läufe.
+
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - Gelb-Schieber-Kopf live schwach (ProveNet, Quadrat Q1–Q3: v16acz stimmt 1/79, 6/81, in Q3 nur 2 von 56
+>   GT-Schieber-Schritten mit p ≥ 0,1). Gesehen: in task6_1797230995 geloggt = offline (kein Übertragungsfehler) und
+>   die Bilder: Gelb füllt unten die Fovea, Hintergrund Ecke mit Regal. Vermutung: der lineare Kopf auf dem Latent
+>   hängt am Hintergrund; die Block-CV über f01–f09 war zu optimistisch, weil die f-Blöcke denselben Tag und Raum
+>   teilen. Test: ein Farbmerkmal-Kopf (logistische Regression auf Farbhistogrammen der unteren Fovea-Hälfte, kein
+>   Encoder), trainiert auf allen Live-Läufen ab s5 außer q01–q04, geprüft auf q01–q04.
+>   **Vorhersage vor dem Lauf (2026-12-14):** (5) v16acz hat auf den GT-Schieber-Frames für Gelb in q01–q04 p ≥ 0,1
+>   in höchstens 30 %. (6) Der Farbkopf erreicht dort p ≥ 0,5 in mindestens 70 %, bei einem Fehlalarm auf harten
+>   Negativen (Pixel-Bit an, Gelb > 0,22 m) nicht über dem von v16acz bei 0,1. (7) Im Nachspielen (Stimme = Pixel-Bit
+>   und Farbkopf ≥ 0,5, 3 von 8) fängt er die drei Q-Gelb-Läufe mit Gelb im Schieber (Q1–Q3) je höchstens 3 Schritte
+>   nach dem ersten GT-Schieber-Schritt, und 1797191009 bleibt abgelehnt.
+
+**Ergebnis.** Auf q01–q04, Anteil GT-Schieber-Frames über der Schwelle / Fehlalarm auf harten Negativen:
+
+| Kopf | p ≥ 0,1 | p ≥ 0,5 | harte Negative bei 0,1 / 0,5 |
+|---|---|---|---|
+| v16acz | 0,26 | 0,12 | 0,04 / 0,00 |
+| Farbkopf | 0,94 | 0,80 | 0,26 / 0,21 |
+
+Auf seinen eigenen Trainingsläufen erkennt der Farbkopf Gelb nur zu 0,24 (bei 0,5); im Quadrat ist alles gelber
+und heller. Nachspielen mit Farbkopf-Gate 0,5: Q1 und Q2 falsch gefangen (Schritt 21 bzw. 4, Gelb weit weg), Q3
+bei Schritt 39 (GT ab 35).
+
+Pixel-Regel (ohne Vorhersage), Fänge ok / zu früh / falsch auf 65 Gelb-Läufen: aus 23 / 1 / 3; N = 8: 24 / 1 / 4
+(Q3 gefangen bei 45, neu falsch 1796843037); N = 7: 23 / 1 / 5 (Q2 falsch); N ≤ 6: 7 und mehr falsch (Q1, Q2, Q4).
+1797191009 bleibt in allen Fällen abgelehnt.
+
+Q4 Gelb am Tor-A-Ende (task6_1797231854, nicht vorhergesagt, Bild für Bild): v16a sieht Gelb nur in Schritt 19
+(p 0,80 bei 0,6 m), danach trotz GT im Bild meist p < 0,2; ab Schritt 67 meldet es ein Gelb geradeaus (p bis 0,98
+bei ~0,7 m), während Gelb seitlich hinten steht. v17f (hat das Quadrat nie gesehen) sieht Gelb in Schritt 19–45
+durchgehend (p 0,76–1,0) und kein Phantom.
+
+**Vergleich mit der Vorhersage.** (5) ja: 0,26. (6) nein: Recall 0,80 erreicht, aber Fehlalarm 0,21 statt ≤ 0,04.
+(7) nein: falsche Fänge in Q1 und Q2, Q3 erst 4 Schritte nach GT. **1 von 3.**
+
+**Schluss.** Die Block-CV über f01–f09 (92 %) war für den Schieber-Kopf viel zu optimistisch: die f-Blöcke teilen
+Tag, Raum und Licht, das Quadrat nicht. Der lineare Kopf auf dem Latent hängt am Hintergrund; reine Farbe hängt
+am Licht. Beides trennt „Gelb im Schieber“ nicht robust von „Gelb 20–40 cm voraus“. Für live bleibt die
+Kombination Kopf-Gate 0,1 plus Pixel 8 von 8 die beste der geprüften Regeln. Ein besserer Kopf braucht Aufbauten
+mit wechselndem Hintergrund im Training und eine Prüfung auf einem ganz neuen Tag.
+
+**Belege.** `results/hexa_cip_color.jsonl`; Nachspielen der Pixel-Regel mit einem Scratch-Skript nach der Regel in
+`HexaPush/robot/live_fsm.py` (Zahlen oben).
+
 ## Laufend / offen
 
 - HexaPush v17h/i aus dem Lateinischen Quadrat (ProveNet, Nutzer-Freigabe 2026-12-14): Export `real_overhead_v15`
@@ -10695,16 +10752,5 @@ in der Ablage; Jobs 20261213-221408 / 221409 / 221624.
   **Vorhersage vor dem Lauf (2026-12-14):** auf q03+q04 (1) Gelb-Recall v17i ≥ v16a + 0,10, und v17f
   (kein Quadrat gesehen) ≤ 0,60. (2) Grün gemeldet, wo nur Gelb im Bild ist: v17i ≤ v16a. (3) Dosen an Bande/Tor:
   Recall v17i ≥ v17f + 0,05. (4) Heim-Bins v17i ≥ 0,90.
-- Gelb-Schieber-Kopf live schwach (ProveNet, Quadrat Q1–Q3: v16acz stimmt 1/79, 6/81, in Q3 nur 2 von 56
-  GT-Schieber-Schritten mit p ≥ 0,1). Gesehen: in task6_1797230995 geloggt = offline (kein Übertragungsfehler) und
-  die Bilder: Gelb füllt unten die Fovea, Hintergrund Ecke mit Regal. Vermutung: der lineare Kopf auf dem Latent
-  hängt am Hintergrund; die Block-CV über f01–f09 war zu optimistisch, weil die f-Blöcke denselben Tag und Raum
-  teilen. Test: ein Farbmerkmal-Kopf (logistische Regression auf Farbhistogrammen der unteren Fovea-Hälfte, kein
-  Encoder), trainiert auf allen Live-Läufen ab s5 außer q01–q04, geprüft auf q01–q04.
-  **Vorhersage vor dem Lauf (2026-12-14):** (5) v16acz hat auf den GT-Schieber-Frames für Gelb in q01–q04 p ≥ 0,1
-  in höchstens 30 %. (6) Der Farbkopf erreicht dort p ≥ 0,5 in mindestens 70 %, bei einem Fehlalarm auf harten
-  Negativen (Pixel-Bit an, Gelb > 0,22 m) nicht über dem von v16acz bei 0,1. (7) Im Nachspielen (Stimme = Pixel-Bit
-  und Farbkopf ≥ 0,5, 3 von 8) fängt er die drei Q-Gelb-Läufe mit Gelb im Schieber (Q1–Q3) je höchstens 3 Schritte
-  nach dem ersten GT-Schieber-Schritt, und 1797191009 bleibt abgelehnt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
