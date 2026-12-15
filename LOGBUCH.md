@@ -10943,5 +10943,18 @@ falls Gelb dort zu selten gesehen wird; beide nicht ehrlich prüfbar, Entscheidu
 
 ## Laufend / offen
 
+- HexaPush Gelb-Fehlalarm auf dem hellen Holzmöbel hinter Tor A (ProveNet, Nutzer-Auftrag 2026-12-15): A/B n1
+  (v17n) / o1 (v17o) fangen Gelb am Tor-A-Ende nicht, die Kamera meldet Gelb nah, wo nur das Möbel ist; mit
+  abgedecktem Möbel (c1) gefangen. Export `real_overhead_v18` mit j01, n01, o01, c01 (die Möbel-Bilder sind dort
+  vertrauenswürdige Negative „Gelb nicht im Bild“, kein eigener Verlust). `v17p` = Rezept v17n + n01, c01,
+  zurückgehalten j01 und o01; `v17q` = + alle vier, nur für live. Vorher gesehen (ohne Vorhersage,
+  `scratchpad/moeb.py`): Gelb p > 0,5 auf den vertrauenswürdigen Gelb-Negativen des Gelb-Laufs von o01 (109 Bilder)
+  v16a 0,68, v17h 0,33, v17j 0,25, v17k 0,60, v17l 0,37, v17m 0,13, v17n 0,33, v17o 0,48; auf ProveNets 45
+  ausgewählten Möbel-Schritten von o1 v17n 0,44 (die Auswahl stammt vom Live-Netz v17o, daher dort 1,00); auf dem
+  Gelb-Lauf von j01 Gelb unter 0,35 m erkannt (40 Bilder, ungefiltert) v17n 28.
+  **Vorhersage vor dem Lauf (2026-12-15):** (1) v17p Gelb-Fehlalarm auf den 109 Gelb-Negativen von o01 ≤ 0,15
+  (v17n 0,33). (2) Auf den 45 Möbel-Schritten von o1 ≤ 0,20 (v17n 0,44). (3) Gelb unter 0,35 m auf dem
+  j01-Gelb-Lauf mindestens 25 von 40 (v17n 28; die Negative kosten kaum Recall). (4) Recall Rot/Grün/Blau auf j01 +
+  o01 je höchstens 0,03 unter v17n.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
