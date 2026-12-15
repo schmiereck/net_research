@@ -10884,21 +10884,64 @@ Tor-A-Ende bleibt ein Wahrnehmungsproblem (Gelb-Recall 0,68).
 **Belege.** `results/hexa_block_eval.jsonl` (4 Zeilen h07,h08,h09), `results/hexa_cip_tune.jsonl` (4 Zeilen
 cols [1, 3]); Jobs `20261214-143834-hexa_percept_v17k`, `20261214-143835-hexa_percept_v17j`.
 
+## 2026-12-15 — HexaPush Gelb-Peilung am Tor-A-Ende: v17l/v17m auf zurückgehaltenen ab03, k04, ta01
+
+**Frage.** ProveNets Nachmittagsläufe (2026-12-14) zeigten Gelb am Tor-A-Ende als Schwachstelle: in ab3 überschießt
+der Roboter, in ta1 sieht er Gelb nie. Hilft Training mit den neuen Serien der Gelb-Peilung und dem Gelb-Recall dort,
+und hilft ein größerer Live-Anteil je Schritt (`--ov-n 12` statt 6)?
+
+**Gemacht.** Export `real_overhead_v17` (48529 Bilder). `v17l` = Rezept v17j + ab01, ab02, k01–k03; `v17m` = wie
+v17l mit `--ov-n 12`. Zurückgehalten ab03, k04, ta01 (875 Bilder; Gelb nur am Tor-A-Ende, in ta01 auch R/G/B dort).
+Gemessen mit `scripts/hexa_bearing_eval.py` (Peilfehler gegen die Deckenkamera, nur Bilder mit Dose im Bild und
+vom Encoder erkannt, p > 0,5) und `scripts/hexa_block_eval.py` (Recall / Fehlalarm). Vorhersage vor dem Lauf
+(wörtlich aus „Laufend / offen“):
+
+> - HexaPush Gelb-Peilung am Tor-A-Ende (ProveNet, Nutzer gibt Nachttraining frei 2026-12-14): Export
+>   `real_overhead_v17` mit ab01–ab03, k01–k04 (ProveNets f1–f4), ta01. Vorher gesehen (ohne Vorhersage gemessen,
+>   `scripts/hexa_bearing_eval.py`, alle acht neuen Serien, keiner der Encoder hat sie gesehen): v17h peilt Gelb
+>   schlechter als R/G/B (Median |Fehler| 9,8° gegen 4,8/5,9/7,0°, Anteil > 15° 0,28 gegen 0,05/0,12/0,19), Blau am
+>   Tor-A-Ende hat +13° Versatz; v17j Gelb 7,8°, > 15° 0,23; in ab3 (1797273600, Schritt 63–66) hält v17h Gelb bei
+>   −3 bis −11°, während die GT-Peilung −2 → +22° läuft, v17j folgt (−8, 5, 8, 26). Plan: zurückgehalten ab03, k04,
+>   ta01 (Gelb ganz am Tor-A-Ende, in ta01 auch R/G/B dort); `v17l` = Rezept v17j + ab01, ab02, k01–k03; `v17m` = wie
+>   v17l mit `--ov-n 12` statt 6 (doppelt so viele Live-Bilder je Schritt); danach `v17n`/`v17o` = dieselben mit allen
+>   acht Serien, nur für live. Die Trainingsserien sind nach Aufstellung gemischt: Gelb am Tor-A-Ende (ab02, k01, k02)
+>   und am Tor-B-Ende (ab01, k03), R/G/B am Tor-A-Ende in k03 und den älteren Serien.
+>   **Vorhersage vor dem Lauf (2026-12-14):** auf ab03 + k04 + ta01: (1) Gelb-Peilung v17l: Median |Fehler| höchstens
+>   1,5° besser oder schlechter als v17j (die neuen Serien helfen kaum). (2) v17m: Gelb-Recall mindestens 0,05 über
+>   v17l. (3) Gelb-Fehlalarm (Gelb gemeldet, nicht im Bild) bei v17l und v17m ≤ 0,03. (4) Gelb 0,4–0,7 m am
+>   Tor-A-Ende: Sektor richtig bei v17m ≥ 0,80.
+
+**Ergebnis.** Gelb auf ab03 + k04 + ta01:
+
+| Encoder | Recall | Fehlalarm | Median \|Fehler\| | Anteil > 15° | Sektor richtig | 0,4–0,7 m Tor A: \|Fehler\| / Sektor |
+|---|---|---|---|---|---|---|
+| v17h | 0,68 | 0,021 | 11,0° | 0,39 | 0,74 | 9,2° / 0,66 |
+| v17j | 0,60 | 0,021 | 9,4° | 0,22 | 0,71 | 9,1° / 0,72 |
+| v17l | 0,55 | 0,023 | 8,1° | 0,16 | 0,78 | 8,1° / 0,88 |
+| v17m | 0,66 | 0,029 | 8,7° | 0,24 | 0,71 | 7,0° / 0,71 |
+
+Die anderen Farben, Median |Fehler| (Anteil > 15°): Rot v17h 4,8° (0,04), v17l 4,7° (0,05), v17m 4,9° (0,07); Grün
+7,0° (0,16), 3,4° (0,08), 4,9° (0,13); Blau 7,6° (0,25), 8,2° (0,23), 9,3° (0,35). Blau 0,4–0,7 m am Tor-A-Ende
+(68 Bilder) bleibt bei allen zu weit links (+11 bis +16°), v17m dort am schlechtesten (Sektor 0,44 gegen v17h 0,55,
+v17l 0,65). Grün statt Gelb: v17h 0,01, v17j 0,00, v17l 0,04, v17m 0,02 (117 Bilder). Tor-Fehler 0,111 / 0,101 /
+0,091 / 0,097 m. In ab3 (1797273600, ohne Vorhersage) Schritt 63–66, GT −2, 6, 14, 22°: v17h −7, −9, −3, −11;
+v17j −8, 5, 8, 26 (in 66 nur p 0,17); v17l −19, 13, 17, 21; v17m −4, −1, 12, 8.
+
+**Vergleich mit der Vorhersage.** (1) ja: v17l 8,1° gegen v17j 9,4° (1,3° besser, knapp innerhalb). (2) ja: 0,66
+gegen 0,55. (3) ja: 0,023 und 0,029. (4) nein: v17m 0,71 (v17l 0,88). **3 von 4.**
+
+**Schluss.** Die neuen Serien verbessern die Gelb-Peilung auf ungesehenen Aufbauten etwas (v17l: Anteil > 15° 0,39
+→ 0,16 gegenüber v17h, Sektor in 0,4–0,7 m am Tor A 0,66 → 0,88; ab3 wird richtig verfolgt), kosten aber
+Gelb-Recall (0,68 → 0,55). Mehr Live-Bilder je Schritt (v17m) holen den Recall zurück (0,66), die Peilung liegt
+dazwischen, Blau am Tor A wird schlechter. Kein Kandidat ist überall besser; alles ein Seed, die Gelb-Zellen haben
+nur 40–90 Bilder aus drei Serien. Blau am Tor-A-Ende hat einen festen Versatz, den keiner der Encoder behebt
+(Hintergrund am Tor A?). Für live: `v17n` (Rezept v17l mit allen acht Serien) für die Peilung, `v17o` (Rezept v17m)
+falls Gelb dort zu selten gesehen wird; beide nicht ehrlich prüfbar, Entscheidung als A/B-Serie live.
+
+**Belege.** `results/hexa_bearing_eval.jsonl` und `results/hexa_block_eval.jsonl` (je 4 Zeilen ab03,k04,ta01); Jobs
+`20261214-225057-hexa_percept_v17l`, `20261214-225058-hexa_percept_v17m`.
+
 ## Laufend / offen
 
-- HexaPush Gelb-Peilung am Tor-A-Ende (ProveNet, Nutzer gibt Nachttraining frei 2026-12-14): Export
-  `real_overhead_v17` mit ab01–ab03, k01–k04 (ProveNets f1–f4), ta01. Vorher gesehen (ohne Vorhersage gemessen,
-  `scripts/hexa_bearing_eval.py`, alle acht neuen Serien, keiner der Encoder hat sie gesehen): v17h peilt Gelb
-  schlechter als R/G/B (Median |Fehler| 9,8° gegen 4,8/5,9/7,0°, Anteil > 15° 0,28 gegen 0,05/0,12/0,19), Blau am
-  Tor-A-Ende hat +13° Versatz; v17j Gelb 7,8°, > 15° 0,23; in ab3 (1797273600, Schritt 63–66) hält v17h Gelb bei
-  −3 bis −11°, während die GT-Peilung −2 → +22° läuft, v17j folgt (−8, 5, 8, 26). Plan: zurückgehalten ab03, k04,
-  ta01 (Gelb ganz am Tor-A-Ende, in ta01 auch R/G/B dort); `v17l` = Rezept v17j + ab01, ab02, k01–k03; `v17m` = wie
-  v17l mit `--ov-n 12` statt 6 (doppelt so viele Live-Bilder je Schritt); danach `v17n`/`v17o` = dieselben mit allen
-  acht Serien, nur für live. Die Trainingsserien sind nach Aufstellung gemischt: Gelb am Tor-A-Ende (ab02, k01, k02)
-  und am Tor-B-Ende (ab01, k03), R/G/B am Tor-A-Ende in k03 und den älteren Serien.
-  **Vorhersage vor dem Lauf (2026-12-14):** auf ab03 + k04 + ta01: (1) Gelb-Peilung v17l: Median |Fehler| höchstens
-  1,5° besser oder schlechter als v17j (die neuen Serien helfen kaum). (2) v17m: Gelb-Recall mindestens 0,05 über
-  v17l. (3) Gelb-Fehlalarm (Gelb gemeldet, nicht im Bild) bei v17l und v17m ≤ 0,03. (4) Gelb 0,4–0,7 m am
-  Tor-A-Ende: Sektor richtig bei v17m ≥ 0,80.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
