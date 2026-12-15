@@ -10993,22 +10993,61 @@ live); ob andere helle Holzflächen ebenso Gelb auslösen, ist nicht geprüft. F
 **Belege.** `results/hexa_block_eval.jsonl` (2 Zeilen j01,o01); `scripts/hexa_cabinet_fa.py`; Job
 `20261215-153307-hexa_percept_v17p`.
 
+## 2026-12-15 — HexaPush Gelb nah an der +y-Bande: Entfernungs-Kopf liest richtig, v17r
+
+**Frage.** Fehlfang vq2 task6_1797353435 (v17q): Gelb 7 cm vor der +y-Bande, der Code meldet dist 0 ab GT 0,24 m,
+der Roboter hält, die Pixel-Regel fängt, die Dose ist nie im Schieber. ProveNet (Nutzer-Auftrag) bat, den
+Entfernungs-Kopf so nachzutrainieren, dass dist 0 erst unter etwa 0,18 m GT kommt. Liest der Kopf an der Bande zu
+nah, und ändern die neuen Serien daran etwas?
+
+**Gemacht.** Neues Skript `scripts/hexa_range_wall_eval.py` (Entfernung aus dem Kopf, dist_cls, gegen die
+Deckenkamera; je Farbe × Bande/frei × GT-Bin; Übereinstimmung des Code-v0-Bins). Export `real_overhead_v19` mit
+vq01 (ProveNets q1) und vq02. `v17r` = Rezept v17q + vq01, zurückgehalten vq02; `v17s` = + beide, für live. Auf das
+Ziel „dist 0 unter 0,18 m“ wurde nicht trainiert (es verlangt falsche Entfernungs-Labels). Vorhersage vor dem Lauf
+(wörtlich aus „Laufend / offen“):
+
+> - HexaPush Gelb nah an der +y-Bande „zu früh nah“ (ProveNet, Nutzer-Auftrag 2026-12-15): Fehlfang vq2
+>   task6_1797353435 (v17q), Gelb 7 cm vor der +y-Bande; Code-Entfernung dist 0 ab GT 0,24 m, Roboter hält, Pixel-Regel
+>   (8 von 8, maxdist 1) fängt, Dose nie im Schieber. Export `real_overhead_v19` mit vq01 (ProveNets q1) und vq02.
+>   Vorher gesehen (ohne Vorhersage): Schritt für Schritt auf diesem Lauf liest der Entfernungs-Kopf (dist_cls) Gelb
+>   auf 1–2 cm genau (GT 0,24 → v17q 0,23–0,24, v17h 0,22–0,24); dist 0 heißt im Code v0 r − 0,085 < 0,15, also
+>   r < 0,235 m – der Code meldet „nah“ genau dort, wo die Dose ist. `scripts/hexa_range_wall_eval.py` auf vq01 + vq02
+>   (von keinem Netz gesehen): Median |Fehler| je Farbe 0,8–2,8 cm, an der Bande wie frei; Gelb v17q leicht zu nah
+>   (Median −1,6 cm, 0,3–0,7 m −3,5 bis −3,8 cm), Bin zu nah 0,11 (v17h 0,12). Das gewünschte Ziel „dist 0 erst unter
+>   0,18 m GT“ ist mit richtigen Labels nicht erreichbar (es verlangt eine andere Bin-Grenze im Code oder in der FSM),
+>   ich trainiere den Kopf nicht auf falsche Entfernungen. Trotzdem neue Netze mit den Daten: `v17r` = Rezept v17q +
+>   vq01, zurückgehalten vq02; `v17s` = + beide, für live.
+>   **Vorhersage vor dem Lauf (2026-12-15):** auf vq02: (1) Gelb dist_cls Median |Fehler| unter 0,45 m bei v17r
+>   höchstens 1 cm besser oder schlechter als v17q. (2) Im Gelb-Lauf task6_1797353435 erreicht v17r Code-dist 0 (aus
+>   dist_cls) zuerst bei GT r ≥ 0,22 m (wie v17q, also nicht erst bei 0,18 m). (3) Gelb-Fehlalarm auf vq02 ≤ 0,03
+>   für v17r. (4) Recall Rot/Grün/Blau auf vq02 je höchstens 0,03 unter v17q.
+
+**Ergebnis.** Auf vq02 (v17q hat es nie gesehen, v17r auch nicht), Entfernung dist_cls, Median |Fehler| / Median
+mit Vorzeichen / Anteil eine Stufe zu nah:
+
+| Encoder | Gelb < 0,45 m | Gelb alle (< 0,7 m) | Rot | Grün | Blau |
+|---|---|---|---|---|---|
+| v17q | 3,0 cm | 3,8 / −3,5 cm / 0,18 | 1,8 / −1,6 cm / 0,10 | 1,7 / −0,7 cm / 0,07 | 1,3 / −0,3 cm / 0,03 |
+| v17r | 2,8 cm | 2,9 / −2,6 cm / 0,20 | 2,8 / −1,3 cm / 0,06 | 2,0 / +0,7 cm / 0,03 | 1,4 / +0,3 cm / 0,03 |
+
+Im Gelb-Lauf GT 0,24 m in Schritt 26–29: v17q 0,23–0,24, v17r 0,22–0,24; dist 0 (r − 0,085 < 0,15) zuerst in
+Schritt 27 bei GT 0,24 m bei beiden. Recall / Fehlalarm auf vq02: Gelb 0,91 / 0,011 → 0,98 / 0,011, Rot 0,96, Grün
+0,87, Blau 0,82 bei beiden.
+
+**Vergleich mit der Vorhersage.** (1) ja: 2,8 gegen 3,0 cm. (2) ja: GT 0,24 m. (3) ja: 0,011. (4) ja: gleich.
+**4 von 4.**
+
+**Schluss.** Der Fehlfang ist kein Wahrnehmungsfehler: der Kopf liest die Dose an der Bande auf 1–2 cm, und dist 0
+heißt im Code v0 „Dose höchstens 15 cm vor der Rumpfkante“, also r < 0,235 m. Gelb wird leicht zu nah gelesen
+(2–4 cm), das reicht an Bin-Grenzen für eine Stufe zu nah in 18–20 % der Bilder; die neuen Serien ändern das kaum.
+Soll der Roboter näher heranfahren, muss die FSM die Entfernung selbst nutzen (etwa Halt und Pixel-Fang erst bei
+dist_cls < 0,18–0,20 m) – ProveNets Seite, Code v0 bleibt eingefroren. Für live `v17s` (Gelb-Recall auf vq02 0,98).
+
+**Belege.** `results/hexa_range_wall_eval.jsonl` (v17h/v17q auf vq01,vq02; v17q/v17r auf vq02),
+`results/hexa_block_eval.jsonl` (2 Zeilen vq02); Jobs `20261215-180415-hexa_percept_v17r`,
+`20261215-180416-hexa_percept_v17s`.
+
 ## Laufend / offen
 
-- HexaPush Gelb nah an der +y-Bande „zu früh nah“ (ProveNet, Nutzer-Auftrag 2026-12-15): Fehlfang vq2
-  task6_1797353435 (v17q), Gelb 7 cm vor der +y-Bande; Code-Entfernung dist 0 ab GT 0,24 m, Roboter hält, Pixel-Regel
-  (8 von 8, maxdist 1) fängt, Dose nie im Schieber. Export `real_overhead_v19` mit vq01 (ProveNets q1) und vq02.
-  Vorher gesehen (ohne Vorhersage): Schritt für Schritt auf diesem Lauf liest der Entfernungs-Kopf (dist_cls) Gelb
-  auf 1–2 cm genau (GT 0,24 → v17q 0,23–0,24, v17h 0,22–0,24); dist 0 heißt im Code v0 r − 0,085 < 0,15, also
-  r < 0,235 m – der Code meldet „nah“ genau dort, wo die Dose ist. `scripts/hexa_range_wall_eval.py` auf vq01 + vq02
-  (von keinem Netz gesehen): Median |Fehler| je Farbe 0,8–2,8 cm, an der Bande wie frei; Gelb v17q leicht zu nah
-  (Median −1,6 cm, 0,3–0,7 m −3,5 bis −3,8 cm), Bin zu nah 0,11 (v17h 0,12). Das gewünschte Ziel „dist 0 erst unter
-  0,18 m GT“ ist mit richtigen Labels nicht erreichbar (es verlangt eine andere Bin-Grenze im Code oder in der FSM),
-  ich trainiere den Kopf nicht auf falsche Entfernungen. Trotzdem neue Netze mit den Daten: `v17r` = Rezept v17q +
-  vq01, zurückgehalten vq02; `v17s` = + beide, für live.
-  **Vorhersage vor dem Lauf (2026-12-15):** auf vq02: (1) Gelb dist_cls Median |Fehler| unter 0,45 m bei v17r
-  höchstens 1 cm besser oder schlechter als v17q. (2) Im Gelb-Lauf task6_1797353435 erreicht v17r Code-dist 0 (aus
-  dist_cls) zuerst bei GT r ≥ 0,22 m (wie v17q, also nicht erst bei 0,18 m). (3) Gelb-Fehlalarm auf vq02 ≤ 0,03
-  für v17r. (4) Recall Rot/Grün/Blau auf vq02 je höchstens 0,03 unter v17q.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
