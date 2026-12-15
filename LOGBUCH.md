@@ -10941,20 +10941,59 @@ falls Gelb dort zu selten gesehen wird; beide nicht ehrlich prüfbar, Entscheidu
 **Belege.** `results/hexa_bearing_eval.jsonl` und `results/hexa_block_eval.jsonl` (je 4 Zeilen ab03,k04,ta01); Jobs
 `20261214-225057-hexa_percept_v17l`, `20261214-225058-hexa_percept_v17m`.
 
+## 2026-12-15 — HexaPush Gelb-Fehlalarm auf dem Nachbartisch hinter Tor A: v17p
+
+**Frage.** In der A/B-Serie n1 (v17n) / o1 (v17o) fängt der Roboter Gelb am Tor-A-Ende nicht: die Kamera meldet
+Gelb nah voraus, wo nur helles gelbes Holz hinter Tor A ist (zuerst als Möbel gemeldet; laut Nutzer ein etwas
+erhöhter Nachbartisch neben dem Spieltisch). Mit abgedeckter Ecke (c1) gefangen. Verschwindet der Fehlalarm, wenn
+diese Bilder als normale Negative („Gelb nicht im Bild“, von der Deckenkamera beschriftet) ins Training gehen, ohne
+dass Gelb aus der Nähe verloren geht?
+
+**Gemacht.** Export `real_overhead_v18` (49633 Bilder) mit j01, n01, o01, c01. `v17p` = Rezept v17n + n01, c01;
+zurückgehalten j01 (Gelb nah, gleiche Aufstellung) und o01 (Fehlalarm). ProveNets ausgewählte Schritte geprüft:
+Gelb laut GT nicht im Bild in n1 20 von 21, o1 45 von 45, alle vertrauenswürdig. Messung `scripts/hexa_cabinet_fa.py`
+(Fehlalarm), Scratch-Skript `bear1.py` (Gelb nah, ungefiltert), `scripts/hexa_block_eval.py` (j01, o01).
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - HexaPush Gelb-Fehlalarm auf dem hellen Holzmöbel hinter Tor A (ProveNet, Nutzer-Auftrag 2026-12-15): A/B n1
+>   (v17n) / o1 (v17o) fangen Gelb am Tor-A-Ende nicht, die Kamera meldet Gelb nah, wo nur das Möbel ist; mit
+>   abgedecktem Möbel (c1) gefangen. Export `real_overhead_v18` mit j01, n01, o01, c01 (die Möbel-Bilder sind dort
+>   vertrauenswürdige Negative „Gelb nicht im Bild“, kein eigener Verlust). `v17p` = Rezept v17n + n01, c01,
+>   zurückgehalten j01 und o01; `v17q` = + alle vier, nur für live. Vorher gesehen (ohne Vorhersage,
+>   `scratchpad/moeb.py`): Gelb p > 0,5 auf den vertrauenswürdigen Gelb-Negativen des Gelb-Laufs von o01 (109 Bilder)
+>   v16a 0,68, v17h 0,33, v17j 0,25, v17k 0,60, v17l 0,37, v17m 0,13, v17n 0,33, v17o 0,48; auf ProveNets 45
+>   ausgewählten Möbel-Schritten von o1 v17n 0,44 (die Auswahl stammt vom Live-Netz v17o, daher dort 1,00); auf dem
+>   Gelb-Lauf von j01 Gelb unter 0,35 m erkannt (40 Bilder, ungefiltert) v17n 28.
+>   **Vorhersage vor dem Lauf (2026-12-15):** (1) v17p Gelb-Fehlalarm auf den 109 Gelb-Negativen von o01 ≤ 0,15
+>   (v17n 0,33). (2) Auf den 45 Möbel-Schritten von o1 ≤ 0,20 (v17n 0,44). (3) Gelb unter 0,35 m auf dem
+>   j01-Gelb-Lauf mindestens 25 von 40 (v17n 28; die Negative kosten kaum Recall). (4) Recall Rot/Grün/Blau auf j01 +
+>   o01 je höchstens 0,03 unter v17n.
+
+**Ergebnis.** Gelb p > 0,5 auf Bildern ohne Gelb und Gelb-Recall auf dem Gelb-Lauf von j01, v17n → v17p:
+
+| Messung | v17n | v17p |
+|---|---|---|
+| o01 Gelb-Lauf, 109 Gelb-Negative (zurückgehalten) | 0,33 | 0,01 |
+| o1, ProveNets 45 Tisch-Schritte (zurückgehalten) | 0,44 | 0,02 |
+| n01 Gelb-Lauf, 110 Gelb-Negative (gesehen) | 0,19 | 0,00 |
+| j01 Gelb < 0,35 m erkannt (40 Bilder) | 28 | 28 |
+| j01 Gelb 0,35–0,7 m erkannt (17 Bilder) | 6 | 13 |
+
+Auf j01 + o01 (Block-Auswertung) Recall / Fehlalarm: Gelb 0,68 / 0,094 → 0,79 / 0,027; Rot 0,93 → 0,95, Grün 0,91
+→ 0,91, Blau 0,80 → 0,79; Tor A 0,99 → 0,96, Tor-Fehler 0,087 → 0,080 m, Heim-Bins 0,86 → 0,92.
+
+**Vergleich mit der Vorhersage.** (1) ja: 0,01. (2) ja: 0,02. (3) ja: 28 von 40. (4) ja: Rot +0,01, Grün 0,00,
+Blau −0,01. **4 von 4.**
+
+**Schluss.** Der Fehlalarm war ein Hintergrund, den das Training nie als „kein Gelb“ gesehen hatte; ein Lauf mit
+diesem Hintergrund genügt, um ihn auf einem anderen Lauf derselben Aufstellung abzustellen, und Gelb wird dort eher
+besser erkannt. Einschränkung: o01 ist dieselbe Aufstellung und derselbe Tisch wie n01 (anderer Lauf, anderes Netz
+live); ob andere helle Holzflächen ebenso Gelb auslösen, ist nicht geprüft. Für live `v17q` (alle vier Serien).
+
+**Belege.** `results/hexa_block_eval.jsonl` (2 Zeilen j01,o01); `scripts/hexa_cabinet_fa.py`; Job
+`20261215-153307-hexa_percept_v17p`.
+
 ## Laufend / offen
 
-- HexaPush Gelb-Fehlalarm auf dem hellen Holzmöbel hinter Tor A (ProveNet, Nutzer-Auftrag 2026-12-15): A/B n1
-  (v17n) / o1 (v17o) fangen Gelb am Tor-A-Ende nicht, die Kamera meldet Gelb nah, wo nur das Möbel ist; mit
-  abgedecktem Möbel (c1) gefangen. Export `real_overhead_v18` mit j01, n01, o01, c01 (die Möbel-Bilder sind dort
-  vertrauenswürdige Negative „Gelb nicht im Bild“, kein eigener Verlust). `v17p` = Rezept v17n + n01, c01,
-  zurückgehalten j01 und o01; `v17q` = + alle vier, nur für live. Vorher gesehen (ohne Vorhersage,
-  `scratchpad/moeb.py`): Gelb p > 0,5 auf den vertrauenswürdigen Gelb-Negativen des Gelb-Laufs von o01 (109 Bilder)
-  v16a 0,68, v17h 0,33, v17j 0,25, v17k 0,60, v17l 0,37, v17m 0,13, v17n 0,33, v17o 0,48; auf ProveNets 45
-  ausgewählten Möbel-Schritten von o1 v17n 0,44 (die Auswahl stammt vom Live-Netz v17o, daher dort 1,00); auf dem
-  Gelb-Lauf von j01 Gelb unter 0,35 m erkannt (40 Bilder, ungefiltert) v17n 28.
-  **Vorhersage vor dem Lauf (2026-12-15):** (1) v17p Gelb-Fehlalarm auf den 109 Gelb-Negativen von o01 ≤ 0,15
-  (v17n 0,33). (2) Auf den 45 Möbel-Schritten von o1 ≤ 0,20 (v17n 0,44). (3) Gelb unter 0,35 m auf dem
-  j01-Gelb-Lauf mindestens 25 von 40 (v17n 28; die Negative kosten kaum Recall). (4) Recall Rot/Grün/Blau auf j01 +
-  o01 je höchstens 0,03 unter v17n.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
