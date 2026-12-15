@@ -11047,20 +11047,62 @@ dist_cls < 0,18–0,20 m) – ProveNets Seite, Code v0 bleibt eingefroren. Für 
 `results/hexa_block_eval.jsonl` (2 Zeilen vq02); Jobs `20261215-180415-hexa_percept_v17r`,
 `20261215-180416-hexa_percept_v17s`.
 
+## 2026-12-15 — HexaPush Schieber-Kopf: Gelb ganz im Schieber, Test auf vs03 + vs04
+
+**Frage.** Mit v17s + Creep stimmt der Live-Schieber-Kopf (cip von v17h) bei Gelb ganz im Schieber kaum; vs3 und
+vs4 fangen Gelb 9–12 Schritte zu spät per Pixel-strong, die Dose wird weitergeschoben. Hilft ein auf allen
+Live-Episoden nachtrainierter Kopf, ohne früher falsch zu fangen?
+
+**Gemacht.** Neues Skript `scripts/hexa_cip_holdout.py` (Encoder eingefroren, linearer Kopf, Grün und Gelb mit
+Gewicht 4 auf Positiven und harten Negativen wie `hexa_cip_tune.py`); Training alle Live-Episoden mit
+Deckenkamera (45263 Bilder) außer vs03 + vs04 (511 Bilder, 8 Episoden); Basen v17h und v17s; Köpfe für live auf
+allen Episoden: `v17hcs`, `v17scs`. Nachspielen der Live-Regel offen (Episode endet beim Live-Fang). Nach dem ersten
+Lauf habe ich die Pixel-strong-Grenze maxdist 1 (live seit 2026-12-14) ins Nachspielen eingebaut, weil ohne sie alle
+Köpfe vs4 in Schritt 7 falsch fangen; die Zahlen unten sind aus dem zweiten Lauf (Köpfe identisch, Seed 0).
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> - HexaPush Schieber-Kopf nachtrainieren, Gelb ganz im Schieber (ProveNet, Nutzer-Auftrag 2026-12-15 nachts): mit
+>   v17s + Creep stimmt der Live-Kopf (cip von v17h) bei Gelb ganz im Schieber kaum (vs3 task6_1797367876 Schritt
+>   68–80: 0 von 118 Stimmen; vs4 task6_1797368656 Schritt 17–26: 1 Stimme), Fang 9–12 Schritte zu spät per
+>   Pixel-strong, die Dose wird weitergeschoben. Neue Serien vq03–vq05, vs01–vs04 im Export. Neues Skript
+>   `scripts/hexa_cip_holdout.py`: Kopf (Encoder eingefroren, linear, Grün und Gelb mit Gewicht 4 auf Positiven und
+>   harten Negativen wie hexa_cip_tune) auf allen Live-Episoden außer vs03 + vs04 (die beiden späten Gelb-Fänge,
+>   jede Serie eigene Aufstellung); Test auf vs03 + vs04; Basen v17h (jetziger Live-Kopf) und v17s; die Köpfe für live
+>   (`v17hcs`, `v17scs`) danach auf allen Episoden. Vorher gesehen: nur ProveNets Meldungen.
+>   **Vorhersage vor dem Lauf (2026-12-15):** auf vs03 + vs04, Basis v17h: (1) Gelb ganz im Schieber (GT) p ≥ 0,1:
+>   neuer Kopf ≥ 0,50, alter ≤ 0,15. (2) Nachspielen der Live-Regel: beide Gelb-Episoden mit neuem Kopf höchstens 3
+>   Schritte nach dem ersten GT-Schieber-Schritt gefangen. (3) Gelb-Fehlalarm p ≥ 0,1 bei der Dose 0,15–0,40 m voraus,
+>   nicht im Schieber: neuer Kopf ≤ 0,10. (4) Rot/Grün/Blau Recall p ≥ 0,5 im Schieber: neu höchstens 0,05 unter alt.
+>   (5) Basis v17s: Gelb im Schieber p ≥ 0,1 mindestens so hoch wie Basis v17h.
+
+**Ergebnis.** vs03 + vs04, Gelb im Schieber (19 GT-Bilder) und Gelb nicht im Schieber 0,15–0,40 m voraus (43) bzw.
+0,20–0,27 m (17), Anteil p ≥ 0,1; Nachspielen Gelb-Fang (erster GT-Schritt live: vs3 68, vs4 17; Live-Fang 80 / 26):
+
+| Kopf | Gelb im Schieber p ≥ 0,1 / ≥ 0,5 | Fehlalarm 0,15–0,40 m | 0,20–0,27 m | vs3 | vs4 |
+|---|---|---|---|---|---|
+| v17h alt (live) | 0,37 / 0,21 | 0,09 | 0,24 | kein Fang bis 80 | kein Fang bis 26 |
+| v17h neu | 0,58 / 0,42 | 0,21 | 0,47 | 70 | kein Fang bis 26 |
+| v17s alt (eigener Kopf, vs nie gesehen) | 0,63 / 0,42 | 0,05 | 0,12 | 75 | 21 |
+| v17s neu | 0,68 / 0,63 | 0,14 | 0,24 | 69 | 21 |
+
+Rot / Blau unverändert (im Schieber p ≥ 0,5 0,91 / 0,85–0,92); Grün im Schieber p ≥ 0,5 0,80–0,87 → 0,93, aber
+Grün-Fehlalarm 0,20–0,27 m 0,13–0,33 → 0,33–0,47 (15 Bilder). Grün-Fänge im Nachspielen bei allen 1–3 Schritte nach
+GT.
+
+**Vergleich mit der Vorhersage.** (1) nein: neu 0,58 ≥ 0,50, aber alt 0,37 statt ≤ 0,15. (2) nein: vs3 nach 2
+Schritten, vs4 kein Fang. (3) nein: 0,21. (4) ja. (5) ja: 0,68 gegen 0,58. **2 von 5.**
+
+**Schluss.** Der Engpass war vor allem der alte Kopf von v17h: der eigene Kopf von v17s (mit dem Encoder trainiert,
+vs nie gesehen) erkennt Gelb im Schieber fast doppelt so oft (0,63 gegen 0,37) bei halb so vielen Nah-Fehlalarmen
+und fängt vs4 vier Schritte nach GT statt gar nicht. Nachtrainieren erhöht den Recall weiter, aber auch die
+Fehlalarme gerade im Stopp-Bereich 0,20–0,27 m, wo der vq2-Fehlfang lag. Empfehlung live: `--cip-encoder v17s`
+(ohne Nachtraining); `v17scs` nur als B, falls Gelb weiter zu spät gefangen wird. Wenig Daten (19 Gelb-Bilder im
+Schieber, 2 Episoden).
+
+**Belege.** `results/hexa_cip_holdout.jsonl` (2 Zeilen); `scripts/hexa_cip_holdout.py`; Köpfe
+`hexa_percept_v17hcs_s0.pt`, `hexa_percept_v17scs_s0.pt` auf dem Share.
+
 ## Laufend / offen
 
-- HexaPush Schieber-Kopf nachtrainieren, Gelb ganz im Schieber (ProveNet, Nutzer-Auftrag 2026-12-15 nachts): mit
-  v17s + Creep stimmt der Live-Kopf (cip von v17h) bei Gelb ganz im Schieber kaum (vs3 task6_1797367876 Schritt
-  68–80: 0 von 118 Stimmen; vs4 task6_1797368656 Schritt 17–26: 1 Stimme), Fang 9–12 Schritte zu spät per
-  Pixel-strong, die Dose wird weitergeschoben. Neue Serien vq03–vq05, vs01–vs04 im Export. Neues Skript
-  `scripts/hexa_cip_holdout.py`: Kopf (Encoder eingefroren, linear, Grün und Gelb mit Gewicht 4 auf Positiven und
-  harten Negativen wie hexa_cip_tune) auf allen Live-Episoden außer vs03 + vs04 (die beiden späten Gelb-Fänge,
-  jede Serie eigene Aufstellung); Test auf vs03 + vs04; Basen v17h (jetziger Live-Kopf) und v17s; die Köpfe für live
-  (`v17hcs`, `v17scs`) danach auf allen Episoden. Vorher gesehen: nur ProveNets Meldungen.
-  **Vorhersage vor dem Lauf (2026-12-15):** auf vs03 + vs04, Basis v17h: (1) Gelb ganz im Schieber (GT) p ≥ 0,1:
-  neuer Kopf ≥ 0,50, alter ≤ 0,15. (2) Nachspielen der Live-Regel: beide Gelb-Episoden mit neuem Kopf höchstens 3
-  Schritte nach dem ersten GT-Schieber-Schritt gefangen. (3) Gelb-Fehlalarm p ≥ 0,1 bei der Dose 0,15–0,40 m voraus,
-  nicht im Schieber: neuer Kopf ≤ 0,10. (4) Rot/Grün/Blau Recall p ≥ 0,5 im Schieber: neu höchstens 0,05 unter alt.
-  (5) Basis v17s: Gelb im Schieber p ≥ 0,1 mindestens so hoch wie Basis v17h.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

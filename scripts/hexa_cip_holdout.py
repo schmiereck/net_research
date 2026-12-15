@@ -8,7 +8,8 @@ positives and on hard negatives = pixel bit set, not in the pusher, can > 0.22 m
   - per base encoder: the old head (checkpoint cip_head) vs the retrained one, on the held-out frames:
       recall per colour on "can in the pusher" (GT, trusted) at p >= 0.1 (live gate) and p >= 0.5,
       false alarms on trusted not-in-pusher frames: all, can 0.15-0.40 m ahead, can 0.20-0.27 m (vq2-like stop range);
-  - open-loop replay of the live rule (gate 0.1, pixel-strong 8 of 8, 3 of 8 votes) on the held-out episodes of
+  - open-loop replay of the live rule (gate 0.1, pixel-strong 8 of 8, 3 of 8 votes; also with the
+    pixel-strong maxdist-1 limit of 2026-12-14) on the held-out episodes of
     green / yellow: capture step vs first GT-in-pusher step (the logged episode ends at the live capture);
   - --save: head trained on ALL episodes (holdout included), written as <base><suffix>.
 
@@ -30,6 +31,23 @@ from hexa_cip_tune import fit, latents, load_frames, replay_eps, replay_live  # 
 from netresearch import hexa_percept as hp  # noqa: E402
 
 TASKS = {0: (0, 1), 1: (2, 3), 2: (4, 5), 3: (6, 7)}
+
+
+def replay_md(p, e, gate=0.1, strong=8, win=8, need=3, maxdist=1):
+    """replay_live plus the live pixel-strong limit from 2026-12-14 (--capture-pixel-strong-maxdist 1, HexaPush 4b9588a):
+    pixel-strong only if the live code_v0 dist of the target was <= maxdist (and seen) in all `strong` last steps."""
+    hist, pix, first_gt = [], [], None
+    for t in np.flatnonzero(e["cap"]):
+        if e["gt"][t] and first_gt is None:
+            first_gt = t
+        hist = (hist + [bool(e["pix"][t] and p[t] >= gate)])[-win:]
+        c = int(e["code"][t])
+        pix = (pix + [bool(e["pix"][t] and (c & 1) and ((c >> 4) & 3) <= maxdist)])[-strong:]
+        if sum(hist) >= need or (len(pix) == strong and all(pix)):
+            ok = bool(e["gt"][max(t - 1, 0):t + 2].any())
+            return {"t": int(t), "first_gt": None if first_gt is None else int(first_gt),
+                    "kind": "ok" if ok else "false" if e["r"][t] > 0.15 else "early"}
+    return {"t": None, "first_gt": None if first_gt is None else int(first_gt), "kind": "none"}
 
 
 def r3(x):
@@ -81,6 +99,10 @@ def main():
     W = torch.from_numpy(Wn)
     eps = {k: replay_eps([u.split(":")[1] for u in np.unique(D["run"][te & np.isin(D["task"], TASKS[k])])], k)
            for k in (1, 3)}
+    for Ek in eps.values():
+        for st, e in Ek.items():
+            d = np.load(next(ex.EP.glob(f"live_fsm_live_task*_{st}.npz")))
+            e["code"] = d["code_v0_raw"]
     for base in a.bases:
         ck = torch.load(hp.enc_path(base, 0), map_location="cpu")
         E = hp.Encoder()
@@ -98,8 +120,9 @@ def main():
                 for k, Ek in eps.items():
                     res = {}
                     for st, e in Ek.items():
-                        q = replay_live(torch.sigmoid(head(latents(E, e))).numpy()[:, k], e)
-                        res[st] = [q["kind"], q["t"], q["first_gt"]]
+                        pk = torch.sigmoid(head(latents(E, e))).numpy()[:, k]
+                        q, q2 = replay_live(pk, e), replay_md(pk, e)
+                        res[st] = [q["kind"], q["t"], q["first_gt"], "maxdist1:", q2["kind"], q2["t"]]
                     row[nm][f"replay_{'RGBY'[k]}"] = res
         print(json.dumps(row), flush=True)
         if a.out:
