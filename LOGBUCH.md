@@ -10995,5 +10995,20 @@ live); ob andere helle Holzflächen ebenso Gelb auslösen, ist nicht geprüft. F
 
 ## Laufend / offen
 
+- HexaPush Gelb nah an der +y-Bande „zu früh nah“ (ProveNet, Nutzer-Auftrag 2026-12-15): Fehlfang vq2
+  task6_1797353435 (v17q), Gelb 7 cm vor der +y-Bande; Code-Entfernung dist 0 ab GT 0,24 m, Roboter hält, Pixel-Regel
+  (8 von 8, maxdist 1) fängt, Dose nie im Schieber. Export `real_overhead_v19` mit vq01 (ProveNets q1) und vq02.
+  Vorher gesehen (ohne Vorhersage): Schritt für Schritt auf diesem Lauf liest der Entfernungs-Kopf (dist_cls) Gelb
+  auf 1–2 cm genau (GT 0,24 → v17q 0,23–0,24, v17h 0,22–0,24); dist 0 heißt im Code v0 r − 0,085 < 0,15, also
+  r < 0,235 m – der Code meldet „nah“ genau dort, wo die Dose ist. `scripts/hexa_range_wall_eval.py` auf vq01 + vq02
+  (von keinem Netz gesehen): Median |Fehler| je Farbe 0,8–2,8 cm, an der Bande wie frei; Gelb v17q leicht zu nah
+  (Median −1,6 cm, 0,3–0,7 m −3,5 bis −3,8 cm), Bin zu nah 0,11 (v17h 0,12). Das gewünschte Ziel „dist 0 erst unter
+  0,18 m GT“ ist mit richtigen Labels nicht erreichbar (es verlangt eine andere Bin-Grenze im Code oder in der FSM),
+  ich trainiere den Kopf nicht auf falsche Entfernungen. Trotzdem neue Netze mit den Daten: `v17r` = Rezept v17q +
+  vq01, zurückgehalten vq02; `v17s` = + beide, für live.
+  **Vorhersage vor dem Lauf (2026-12-15):** auf vq02: (1) Gelb dist_cls Median |Fehler| unter 0,45 m bei v17r
+  höchstens 1 cm besser oder schlechter als v17q. (2) Im Gelb-Lauf task6_1797353435 erreicht v17r Code-dist 0 (aus
+  dist_cls) zuerst bei GT r ≥ 0,22 m (wie v17q, also nicht erst bei 0,18 m). (3) Gelb-Fehlalarm auf vq02 ≤ 0,03
+  für v17r. (4) Recall Rot/Grün/Blau auf vq02 je höchstens 0,03 unter v17q.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

@@ -129,7 +129,9 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
          # 2026-12-15 (ProveNet): yellow at the goal-A end with a light wooden cabinet behind goal A (yellow false alarm);
          # j01 v17j, n01 v17n, o01 v17o (same layout), c01 v17n with the cabinet covered
          "j01": "1797331984 1797332043 1797332119 1797332192", "n01": "1797341818 1797341890 1797341961 1797342072",
-         "o01": "1797342799 1797342868 1797342939 1797343013", "c01": "1797344240"}
+         "o01": "1797342799 1797342868 1797342939 1797343013", "c01": "1797344240",
+         # 2026-12-15 evening (ProveNet): v17q live; vq01 = ProveNet's q1 (q01 exists), vq02 yellow 7 cm before the +y wall
+         "vq01": "1797352840 1797352896 1797352959 1797353028", "vq02": "1797353235 1797353309 1797353363 1797353435"}
 # ProveNet's approach runs (robot/live_approach.py, 2026-12-12): start pose by the overhead camera, walk at a goal (d11)
 # or a can (d12) and back, head 0 / -9.93 alternating every 3 cycles. Cans known to be OFF the table are labelled
 # "not in view" (trusted negative, no position loss): d11 no cans at all, d12 red and blue removed.
