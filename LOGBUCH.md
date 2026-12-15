@@ -11049,5 +11049,18 @@ dist_cls < 0,18–0,20 m) – ProveNets Seite, Code v0 bleibt eingefroren. Für 
 
 ## Laufend / offen
 
+- HexaPush Schieber-Kopf nachtrainieren, Gelb ganz im Schieber (ProveNet, Nutzer-Auftrag 2026-12-15 nachts): mit
+  v17s + Creep stimmt der Live-Kopf (cip von v17h) bei Gelb ganz im Schieber kaum (vs3 task6_1797367876 Schritt
+  68–80: 0 von 118 Stimmen; vs4 task6_1797368656 Schritt 17–26: 1 Stimme), Fang 9–12 Schritte zu spät per
+  Pixel-strong, die Dose wird weitergeschoben. Neue Serien vq03–vq05, vs01–vs04 im Export. Neues Skript
+  `scripts/hexa_cip_holdout.py`: Kopf (Encoder eingefroren, linear, Grün und Gelb mit Gewicht 4 auf Positiven und
+  harten Negativen wie hexa_cip_tune) auf allen Live-Episoden außer vs03 + vs04 (die beiden späten Gelb-Fänge,
+  jede Serie eigene Aufstellung); Test auf vs03 + vs04; Basen v17h (jetziger Live-Kopf) und v17s; die Köpfe für live
+  (`v17hcs`, `v17scs`) danach auf allen Episoden. Vorher gesehen: nur ProveNets Meldungen.
+  **Vorhersage vor dem Lauf (2026-12-15):** auf vs03 + vs04, Basis v17h: (1) Gelb ganz im Schieber (GT) p ≥ 0,1:
+  neuer Kopf ≥ 0,50, alter ≤ 0,15. (2) Nachspielen der Live-Regel: beide Gelb-Episoden mit neuem Kopf höchstens 3
+  Schritte nach dem ersten GT-Schieber-Schritt gefangen. (3) Gelb-Fehlalarm p ≥ 0,1 bei der Dose 0,15–0,40 m voraus,
+  nicht im Schieber: neuer Kopf ≤ 0,10. (4) Rot/Grün/Blau Recall p ≥ 0,5 im Schieber: neu höchstens 0,05 unter alt.
+  (5) Basis v17s: Gelb im Schieber p ≥ 0,1 mindestens so hoch wie Basis v17h.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
