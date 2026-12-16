@@ -11190,8 +11190,44 @@ den eigenen Kopf (`--cip-encoder v17t`) als B gegen `--cip-encoder v17s` prüfen
 
 **Belege.** `results/hexa_cip_holdout.jsonl` (Zeilen 3–6); `scripts/hexa_cip_holdout.py`.
 
+## 2026-12-17 — HexaPush: Ecken-Gelb Runde 2, v17v/v17w auf vh12–vh14 + vt01–vt04
+
+**Frage.** v17t (live vt1–vt4 16/16) liest die helle Tischecke seltener als Gelb, ließ sich in vt2 (task6_1797449579,
+Schritte 17–31) aber noch von der Ecke anziehen. Bringen mehr Ecken-Läufe im Training (vh08–vh11, darunter die beiden
+Ecken-Serien vh08/vh09) weitere Verbesserung, und sinkt der „Zug“ der Gelb-Peilung zur Ecke?
+
+**Gemacht.** Export `real_overhead_v21` (Orakel-Artefakt vt04 task2 Gelb ab Frame 16 maskiert). `v17v` = v17t-Rezept
++ vh08–vh11, Seeds 0/1; `v17w` mit allen Serien (ungetestet, alles im Training). Test auf den 7 zurückgehaltenen
+Serien vh12–vh14, vt01–vt04 (keines der Netze hat sie gesehen) mit `scripts/hexa_corner_fa.py`.
+
+> - HexaPush, Ecken-Gelb Runde 2, Vorhersage vor v17v (2026-12-16 Nacht): `real_overhead_v21` (56646 Bilder; neu vh10–vh14, vt01–vt04; vt04 task2_1797451140 Gelb ab Frame 16 als Orakel-Artefakt maskiert, `GT_BAD_FROM`). `v17v` = v17t-Rezept + vh08–vh11, zurückgehalten vh12–vh14 und vt01–vt04 (7 Serien, eigene Aufstellungen), Seeds 0 und 1; `v17w` mit allen. Neues Maß in `hexa_corner_fa.py`: „Zug“ = Gelb und Ecke im Bild (≥ 10° auseinander), Anteil der Bilder mit Gelb p > 0,5, deren vorhergesagte Gelb-Peilung näher an der Ecke liegt als an der Dose. Vorher gesehen (ohne Vorhersage) auf vh12–vh14 + vt02: Ecken-Fehlalarm v17s 0,27/0,24 (s0/s1), v17t 0,21/0,11 (n=83); Zug v17s 0,64/0,76, v17t 0,52/0,50 (n=42); vt2-Ecken-Lauf task6_1797449579 Zug 10–13 von 18 bei allen; auf vt01–vt04 Ecke nur 11 Bilder. Vorhersage für v17v (Mittel beider Seeds) auf den 7 Serien gegen v17t (Mittel s0/s1): (1) Ecken-Fehlalarm ≤ 0,12; (2) Zug ≤ 0,40; (3) vt2-Ecken-Lauf Zug ≤ 6 von 18; (4) Gelb-Recall höchstens 0,03 unter v17t; (5) R/G/B-Recall je höchstens 0,05 unter v17t.
+
+**Ergebnis.** Gelb p > 0,5; Ecke = vertraute Gelb-Negative mit Ecke im Bild (n=92); Zug = Gelb und Ecke im Bild
+(n=69):
+
+| Netz | Ecke | Zug | vt2-Ecken-Lauf Zug (18) | alle Gelb-Neg. (1039) | Gelb-Recall (343) | R / G / B |
+|---|---|---|---|---|---|---|
+| v17t s0 | 0,25 | 0,55 | 10 | 0,032 | 0,88 | 0,95 / 0,86 / 0,95 |
+| v17t s1 | 0,14 | 0,59 | 10 | 0,025 | 0,83 | 0,95 / 0,90 / 0,95 |
+| v17v s0 | 0,16 | 0,75 | 16 | 0,026 | 0,83 | 0,95 / 0,91 / 0,96 |
+| v17v s1 | 0,19 | 0,75 | 12 | 0,026 | 0,83 | 0,95 / 0,89 / 0,96 |
+
+Zum Vergleich (Vorab-Diagnose, vh12–vh14 + vt02): v17s Zug 0,64 / 0,76.
+
+**Vergleich mit der Vorhersage.** (1) nein: Ecke v17v 0,17 im Mittel (v17t 0,20), nicht ≤ 0,12. (2) nein: Zug 0,75
+statt ≤ 0,40, schlechter als v17t. (3) nein: 16 / 12 von 18. (4) ja: 0,83 gegen 0,86. (5) ja. **2 von 5.**
+
+**Schluss.** Mehr Ecken-Läufe senken den Ecken-Fehlalarm nicht weiter messbar (die Seed-Streuung von v17t, 0,14–0,25,
+ist größer als der Unterschied), und der Zug der Gelb-Peilung zur Ecke wird eher stärker (0,75, etwa wie v17s).
+Die erste Runde Ecken-Negative (v17t) hat geholfen, die zweite nicht; das verbliebene Problem ist die Lage (Peilung),
+nicht die Sichtbarkeit, und lässt sich mit weiteren Negativ-Bildern nicht lösen. Live bleibt `v17t`; v17v/v17w
+nicht empfohlen. Möglicher nächster Schritt: Peilungs-Fehler von Gelb bei Ecke im Bild als eigenes Ziel (Positions-
+Verlust auf diesen Bildern stärker gewichten), nur mit eigener Vorhersage.
+
+**Belege.** `results/hexa_corner_fa.jsonl` (Zeile 6); `scripts/hexa_corner_fa.py`; Encoder `hexa_percept_v17v_s0/s1.pt`,
+`v17w_s0.pt` auf dem Share.
+
 ## Laufend / offen
 
-- HexaPush, Ecken-Gelb Runde 2, Vorhersage vor v17v (2026-12-16 Nacht): `real_overhead_v21` (56646 Bilder; neu vh10–vh14, vt01–vt04; vt04 task2_1797451140 Gelb ab Frame 16 als Orakel-Artefakt maskiert, `GT_BAD_FROM`). `v17v` = v17t-Rezept + vh08–vh11, zurückgehalten vh12–vh14 und vt01–vt04 (7 Serien, eigene Aufstellungen), Seeds 0 und 1; `v17w` mit allen. Neues Maß in `hexa_corner_fa.py`: „Zug“ = Gelb und Ecke im Bild (≥ 10° auseinander), Anteil der Bilder mit Gelb p > 0,5, deren vorhergesagte Gelb-Peilung näher an der Ecke liegt als an der Dose. Vorher gesehen (ohne Vorhersage) auf vh12–vh14 + vt02: Ecken-Fehlalarm v17s 0,27/0,24 (s0/s1), v17t 0,21/0,11 (n=83); Zug v17s 0,64/0,76, v17t 0,52/0,50 (n=42); vt2-Ecken-Lauf task6_1797449579 Zug 10–13 von 18 bei allen; auf vt01–vt04 Ecke nur 11 Bilder. Vorhersage für v17v (Mittel beider Seeds) auf den 7 Serien gegen v17t (Mittel s0/s1): (1) Ecken-Fehlalarm ≤ 0,12; (2) Zug ≤ 0,40; (3) vt2-Ecken-Lauf Zug ≤ 6 von 18; (4) Gelb-Recall höchstens 0,03 unter v17t; (5) R/G/B-Recall je höchstens 0,05 unter v17t.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
