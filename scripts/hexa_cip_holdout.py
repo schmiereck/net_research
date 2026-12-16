@@ -50,6 +50,24 @@ def replay_md(p, e, gate=0.1, strong=8, win=8, need=3, maxdist=1):
     return {"t": None, "first_gt": None if first_gt is None else int(first_gt), "kind": "none"}
 
 
+def replay_hv(p, e, thr=0.5, need_hv=2, win=8):
+    """replay_md plus --capture-head-votes (HexaPush 091388c, live from vh1 2026-12-16): also captured when the head
+    alone (p >= thr, no pixel bit) is >= thr in >= need_hv of the last win capture steps."""
+    q = replay_md(p, e)
+    hh, first_gt = [], None
+    for t in np.flatnonzero(e["cap"]):
+        if e["gt"][t] and first_gt is None:
+            first_gt = t
+        if q["t"] is not None and t >= q["t"]:
+            return q
+        hh = (hh + [bool(p[t] >= thr)])[-win:]
+        if sum(hh) >= need_hv:
+            ok = bool(e["gt"][max(t - 1, 0):t + 2].any())
+            return {"t": int(t), "first_gt": None if first_gt is None else int(first_gt),
+                    "kind": "ok" if ok else "false" if e["r"][t] > 0.15 else "early"}
+    return q
+
+
 def r3(x):
     return round(float(x), 3)
 
@@ -63,12 +81,16 @@ def table(p, D, te):
         ahead = D["pos"][:, k, 0] > 0
         near = neg & ahead & (r > 0.15) & (r < 0.40)
         stop = neg & ahead & (r >= 0.20) & (r < 0.27)
+        side = neg & (r < 0.25) & (np.abs(np.degrees(np.arctan2(D["pos"][:, k, 1], D["pos"][:, k, 0]))) > 30)
         out[c] = {"n_pos": int(pos.sum()),
                   "rec0.1": r3((p[pos, k] >= .1).mean()) if pos.any() else None,
                   "rec0.5": r3((p[pos, k] >= .5).mean()) if pos.any() else None,
                   "fa0.1": r3((p[neg, k] >= .1).mean()), "fa0.5": r3((p[neg, k] >= .5).mean()),
                   "near_fa0.1": [r3((p[near, k] >= .1).mean()) if near.any() else None, int(near.sum())],
-                  "stop_fa0.1": [r3((p[stop, k] >= .1).mean()) if stop.any() else None, int(stop.sum())]}
+                  "stop_fa0.1": [r3((p[stop, k] >= .1).mean()) if stop.any() else None, int(stop.sum())],
+                  # head-votes rule (p >= 0.5 alone): stop range and can near but beside the pusher (|bearing| > 30 deg)
+                  "stop_fa0.5": [r3((p[stop, k] >= .5).mean()) if stop.any() else None, int(stop.sum())],
+                  "side_fa0.5": [r3((p[side, k] >= .5).mean()) if side.any() else None, int(side.sum())]}
     return out
 
 
@@ -83,6 +105,8 @@ def main():
     ap.add_argument("--save", action="store_true")
     ap.add_argument("--suffix", default="cs")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--seed", type=int, default=0, help="seed of the head fit")
+    ap.add_argument("--replay", nargs="+", type=int, default=[1, 3], help="colours to replay")
     a = ap.parse_args()
     torch.set_num_threads(12)
     D = load_frames()
@@ -98,7 +122,7 @@ def main():
         Wn[:, k] *= np.where(D["cip"][:, k] | hard, a.yw, 1.0)
     W = torch.from_numpy(Wn)
     eps = {k: replay_eps([u.split(":")[1] for u in np.unique(D["run"][te & np.isin(D["task"], TASKS[k])])], k)
-           for k in (1, 3)}
+           for k in a.replay}
     for Ek in eps.values():
         for st, e in Ek.items():
             d = np.load(next(ex.EP.glob(f"live_fsm_live_task*_{st}.npz")))
@@ -112,8 +136,9 @@ def main():
         C0.load_state_dict(ck["cip_head"])
         H = latents(E, D)
         tr = torch.from_numpy(~te)
-        C = fit(H[tr], Y[tr], W[tr], C0, a.l2, steps=a.steps)
-        row = {"base": base, "holdout": a.holdout, "yw": a.yw, "l2": a.l2, "steps": a.steps, "cols": a.cols}
+        C = fit(H[tr], Y[tr], W[tr], C0, a.l2, steps=a.steps, seed=a.seed)
+        row = {"base": base, "holdout": a.holdout, "yw": a.yw, "l2": a.l2, "steps": a.steps, "cols": a.cols,
+               "seed": a.seed}
         with torch.no_grad():
             for nm, head in (("old", C0), ("new", C)):
                 row[nm] = table(torch.sigmoid(head(H)).numpy(), D, te)
@@ -121,15 +146,16 @@ def main():
                     res = {}
                     for st, e in Ek.items():
                         pk = torch.sigmoid(head(latents(E, e))).numpy()[:, k]
-                        q, q2 = replay_live(pk, e), replay_md(pk, e)
-                        res[st] = [q["kind"], q["t"], q["first_gt"], "maxdist1:", q2["kind"], q2["t"]]
+                        q, q2, q3 = replay_live(pk, e), replay_md(pk, e), replay_hv(pk, e)
+                        res[st] = [q["kind"], q["t"], q["first_gt"], "maxdist1:", q2["kind"], q2["t"],
+                                   "hv2:", q3["kind"], q3["t"]]
                     row[nm][f"replay_{'RGBY'[k]}"] = res
         print(json.dumps(row), flush=True)
         if a.out:
             with open(a.out, "a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
         if a.save:
-            Cf = fit(H, Y, W, C0, a.l2, steps=a.steps)
+            Cf = fit(H, Y, W, C0, a.l2, steps=a.steps, seed=a.seed)
             ck2 = dict(ck)
             ck2["cip_head"] = Cf.state_dict()
             ck2["cip_thr"] = float(ck.get("cip_thr", 0.5))

@@ -193,7 +193,7 @@ def export_run(run, stamp, dt_max, f=None):
         cm[:, 1:] = False
     for k in DRY_BAD.get(run, ()):
         cm[:, k] = False
-    for k, f0 in GT_BAD_FROM.get(run, {}).items():
+    for k, f0 in GT_BAD_FROM.get(run.split(":")[-1], {}).items():
         cm[f0:, k] = False
     for k, xy in TAPE.get(run, {}).items():
         near = np.linalg.norm(pose[:, :2] - np.array(xy), axis=-1) < 0.25
