@@ -11151,9 +11151,47 @@ geprüft). Hinweis ProveNet vh10 Gelb: cip-Fehlfang mit Dose seitlich (-42°) am
 **Belege.** `results/hexa_corner_fa.jsonl` (5 Zeilen); `scripts/hexa_corner_fa.py`; Export-Serien in
 `scripts/hexa_overhead_export.py`; Encoder `hexa_percept_v17t_s0/s1.pt`, `v17u_s0.pt`, `v17s_s1.pt` auf dem Share.
 
+## 2026-12-16 — HexaPush: Schieber-Kopf und Kopf-Stimmen-Regel, zurückgehalten vh07 + vh10
+
+**Frage.** Seit vh1 fängt live auch der Kopf allein (`--capture-head-votes 2`: 2 von 8 Schritten p ≥ 0,5 ohne
+Pixel-Bit). Zwei Fehlfänge: vh7 Blau einen Schritt zu früh (Dose 0,21 m), vh10 Gelb mit der Dose 0,15 m seitlich bei
+−42°. Hilft ein auf allen Live-Episoden nachtrainierter Kopf, oder der eigene Kopf von v17t?
+
+**Gemacht.** `scripts/hexa_cip_holdout.py` (erweitert): Nachspielen auch mit der Kopf-Stimmen-Regel (hv2), Fehlalarm
+p ≥ 0,5 im Stopp-Bereich (0,20–0,27 m voraus) und seitlich (r < 0,25 m, |Peilung| > 30°), Fit-Seed. Kopf auf allen
+Live-Episoden außer vh07 + vh10 (50169 Bilder, 488 zurückgehalten, 8 Episoden), Basen v17s und v17t, Fit-Seeds 0/1.
+Der v17t-Encoder (und sein eigener Kopf) hat vh07 im Training gesehen, vh10 nicht.
+
+> - HexaPush, Schieber-Kopf mit Kopf-Stimmen-Regel, Vorhersage vor dem Lauf (2026-12-16 Nacht): live seit vh1 `--capture-head-votes 2` (Fang bei 2 von 8 Schritten Kopf p ≥ 0,5 ohne Pixel-Bit); Fehlfänge vh7 Blau (task4_1797422666, p 0,63/0,64 bei GT 0,22/0,21 m, einen Schritt zu früh) und vh10 Gelb (task6_1797434974, p 0,57/0,80 bei 0,15 m, Dose −42° seitlich). `hexa_cip_holdout.py` erweitert: Nachspielen mit der Kopf-Stimmen-Regel (hv2), Fehlalarm p ≥ 0,5 im Stopp-Bereich und seitlich (r < 0,25 m, |Peilung| > 30°), Fit-Seed. Köpfe auf allen Live-Episoden außer vh07 + vh10, Basen v17s und v17t (v17t-Encoder hat vh07 gesehen, vh10 nicht), Fit-Seeds 0 und 1. Vorher gesehen: nur ProveNets Meldungen. Vorhersage: (1) alter v17s-Kopf: hv2-Nachspielen gibt den vh10-Gelb-Fehlfang wieder. (2) Neuer v17t-Kopf (beide Seeds): Gelb seitlich p ≥ 0,5 höchstens so oft wie der alte v17s-Kopf. (3) Neuer v17t-Kopf: vh10-Gelb im hv2-Nachspielen kein Fehlfang (beide Seeds). (4) Gelb im Schieber p ≥ 0,5 neu v17t mindestens wie alt v17s. (5) vh7-Blau im hv2-Nachspielen mit neuem v17t-Kopf nicht zu früh.
+
+**Ergebnis.** Zurückgehaltene Bilder (nur je 8–9 Bilder „im Schieber“ pro Farbe); Nachspielen hv2 (Fang-Schritt; das
+Protokoll endet am Live-Fang, „kein“ = nicht vor dem Live-Fang):
+
+| Kopf | Gelb im Schieber p ≥ 0,5 (9) | Gelb seitlich p ≥ 0,5 (47) | vh10 Gelb (seitlich) | vh07 Gelb (GT ab 108) | vh07 Blau (live 32, GT ab 33) | vh10 Rot (GT ab 32) |
+|---|---|---|---|---|---|---|
+| v17s alt (live) | 0,78 | 0,085 | Fehlfang 22 | 117 | 32 | 34 |
+| v17s neu s0 / s1 | 0,89 / 0,89 | 0,085 | Fehlfang 22 | 117 | kein / 32 | 34 |
+| v17t alt (eigener) | 0,78 | 0,043 | kein | kein | 32 | kein |
+| v17t neu s0 / s1 | 0,78 / 0,78 | 0,085 | Fehlfang 21 | 108 / kein | 32 | kein |
+
+R/G/B-Recall im Schieber und Fehlalarme im Stopp-Bereich bei allen ähnlich (Grün-Stopp 0,06–0,24 bei 17 Bildern,
+neu eher höher). Grün-Fänge alle 0–1 Schritt nach GT.
+
+**Vergleich mit der Vorhersage.** (1) ja: Fehlfang Schritt 22 wie live. (2) ja, knapp: 0,085 = 0,085. (3) nein:
+beide Seeds fangen vh10-Gelb seitlich bei Schritt 21. (4) ja: 0,78 = 0,78. (5) nein: Schritt 32 wie live.
+**3 von 5.**
+
+**Schluss.** Nachtrainieren behebt weder den Seiten-Fehlfang noch den frühen Blau-Fang; die Kopf-Ausgabe für eine nahe
+Dose seitlich am Schieber ist bei allen Köpfen ähnlich. Der eigene Kopf von v17t ist seitlich halb so oft über 0,5
+(0,043) und fängt vh10-Gelb nicht falsch, fängt aber in zwei Episoden auch nicht vor dem Live-Fang (vh07 Gelb, vh10
+Rot), ist also vorsichtiger. Sehr wenig Daten (8 Episoden). Empfehlung: kein nachtrainierter Kopf; mit Encoder v17t
+den eigenen Kopf (`--cip-encoder v17t`) als B gegen `--cip-encoder v17s` prüfen. Der Seiten-Fall ist geometrisch
+(Dose bei −42°): eine Peilungs-Bedingung für die Kopf-Stimmen wäre Sache der FSM (ProveNet), nicht des Kopfes.
+
+**Belege.** `results/hexa_cip_holdout.jsonl` (Zeilen 3–6); `scripts/hexa_cip_holdout.py`.
+
 ## Laufend / offen
 
 - HexaPush, Ecken-Gelb Runde 2, Vorhersage vor v17v (2026-12-16 Nacht): `real_overhead_v21` (56646 Bilder; neu vh10–vh14, vt01–vt04; vt04 task2_1797451140 Gelb ab Frame 16 als Orakel-Artefakt maskiert, `GT_BAD_FROM`). `v17v` = v17t-Rezept + vh08–vh11, zurückgehalten vh12–vh14 und vt01–vt04 (7 Serien, eigene Aufstellungen), Seeds 0 und 1; `v17w` mit allen. Neues Maß in `hexa_corner_fa.py`: „Zug“ = Gelb und Ecke im Bild (≥ 10° auseinander), Anteil der Bilder mit Gelb p > 0,5, deren vorhergesagte Gelb-Peilung näher an der Ecke liegt als an der Dose. Vorher gesehen (ohne Vorhersage) auf vh12–vh14 + vt02: Ecken-Fehlalarm v17s 0,27/0,24 (s0/s1), v17t 0,21/0,11 (n=83); Zug v17s 0,64/0,76, v17t 0,52/0,50 (n=42); vt2-Ecken-Lauf task6_1797449579 Zug 10–13 von 18 bei allen; auf vt01–vt04 Ecke nur 11 Bilder. Vorhersage für v17v (Mittel beider Seeds) auf den 7 Serien gegen v17t (Mittel s0/s1): (1) Ecken-Fehlalarm ≤ 0,12; (2) Zug ≤ 0,40; (3) vt2-Ecken-Lauf Zug ≤ 6 von 18; (4) Gelb-Recall höchstens 0,03 unter v17t; (5) R/G/B-Recall je höchstens 0,05 unter v17t.
-- HexaPush, Schieber-Kopf mit Kopf-Stimmen-Regel, Vorhersage vor dem Lauf (2026-12-16 Nacht): live seit vh1 `--capture-head-votes 2` (Fang bei 2 von 8 Schritten Kopf p ≥ 0,5 ohne Pixel-Bit); Fehlfänge vh7 Blau (task4_1797422666, p 0,63/0,64 bei GT 0,22/0,21 m, einen Schritt zu früh) und vh10 Gelb (task6_1797434974, p 0,57/0,80 bei 0,15 m, Dose −42° seitlich). `hexa_cip_holdout.py` erweitert: Nachspielen mit der Kopf-Stimmen-Regel (hv2), Fehlalarm p ≥ 0,5 im Stopp-Bereich und seitlich (r < 0,25 m, |Peilung| > 30°), Fit-Seed. Köpfe auf allen Live-Episoden außer vh07 + vh10, Basen v17s und v17t (v17t-Encoder hat vh07 gesehen, vh10 nicht), Fit-Seeds 0 und 1. Vorher gesehen: nur ProveNets Meldungen. Vorhersage: (1) alter v17s-Kopf: hv2-Nachspielen gibt den vh10-Gelb-Fehlfang wieder. (2) Neuer v17t-Kopf (beide Seeds): Gelb seitlich p ≥ 0,5 höchstens so oft wie der alte v17s-Kopf. (3) Neuer v17t-Kopf: vh10-Gelb im hv2-Nachspielen kein Fehlfang (beide Seeds). (4) Gelb im Schieber p ≥ 0,5 neu v17t mindestens wie alt v17s. (5) vh7-Blau im hv2-Nachspielen mit neuem v17t-Kopf nicht zu früh.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
