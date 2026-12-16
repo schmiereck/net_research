@@ -11104,5 +11104,6 @@ Schieber, 2 Episoden).
 
 ## Laufend / offen
 
+- HexaPush, Gelb-Fehlalarm an der Tischecke (-0,7/+0,3), Vorhersage vor v17t (2026-12-16): v17t = v17s-Rezept auf real_overhead_v20 (54659 Bilder, neu vq03-vq05, vs01-vs04, vc01, vc02, vh01-vh07), vh08+vh09 zurückgehalten; v17u mit allen. Vorher gesehen (Diagnose ohne Vorhersage, `scripts/hexa_corner_fa.py`): v17s meldet Gelb p>0,5 auf vh08+vh09 in 0,25 der vertrauten Gelb-Negative mit Ecke im Sichtfeld (n=193; v17h 0,19), auf allen Negativen 0,13; auf 13 anderen Serien Ecke 0,16 (n=361). Gelb-Recall auf vh08+vh09 0,58 (nur 26 Bilder). Vorhersage für v17t auf vh08+vh09: (1) Ecken-Fehlalarm < 0,15; (2) vh09-Gelb (1797431895) höchstens 12 von 99 Ecken-Negativen (v17s 24); (3) Gelb-Fehlalarm auf allen Negativen < 0,10; (4) Gelb-Recall ≥ 0,50; (5) R/G/B-Recall je höchstens 0,05 unter v17s.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
