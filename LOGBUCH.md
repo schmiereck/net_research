@@ -11102,8 +11102,56 @@ Schieber, 2 Episoden).
 **Belege.** `results/hexa_cip_holdout.jsonl` (2 Zeilen); `scripts/hexa_cip_holdout.py`; Köpfe
 `hexa_percept_v17hcs_s0.pt`, `hexa_percept_v17scs_s0.pt` auf dem Share.
 
+## 2026-12-16 — HexaPush: Gelb-Fehlalarm an der hellen Tischecke (-0,7/+0,3), v17t/v17u
+
+**Frage.** In vh08/vh09 (live v17s + cip v17s) scheiterte Gelb, weil der Encoder Gelb meldete, sobald der Roboter
+Richtung -x/+y auf die helle Tischecke blickte (vh09 task6_1797431895: 32 Schritte mit falschem Gelb, Korrektur des
+Nutzers: keine Rot/Gelb-Verwechslung). Auftrag (Nutzer über ProveNet): GT-Gelb aus der Deckenkamera, falsche Gelb-Bilder
+als harte Negative ins Training, Aufstellung-balanciert, ehrlich auf zurückgehaltenen Serien, Modell soll Hintergrund /
+Position nicht lernen.
+
+**Gemacht.** Der Overhead-Export leitet die Sichtbarkeit schon aus `gt_cans_xy` / `gt_robot_xy_yaw` und der
+Sichtfeld-Geometrie ab; Gelb außerhalb des Bildes ist ein vertrautes Negativ. Neue Serien vc01, vc02, vh01–vh09
+(2026-12-16) eingetragen → `real_overhead_v20` (54659 Bilder). `v17t` = v17s-Rezept (gleiche Serien-Balance,
+keine Sonderregel) + vq03–vq05, vs01–vs04, vc01, vc02, vh01–vh07, vh08+vh09 zurückgehalten; `v17u` mit allen.
+Neues Skript `scripts/hexa_corner_fa.py`: Anteil Gelb p > 0,5 auf vertrauten Gelb-Negativen mit dem Eckpunkt
+(-0,70/+0,25) im horizontalen Sichtfeld, auf allen Gelb-Negativen, Recall R/G/B/Y auf vertrauten sichtbaren Bildern.
+Nach dem Lauf, ohne Vorhersage: vh10/vh11 (nach dem Export, von keinem Netz gesehen) als zweiter Test und
+Seed-Kontrollen `v17t` / `v17s` mit `--seed 1`, weil v17t auf vh10/vh11 schlechter aussah.
+
+> - HexaPush, Gelb-Fehlalarm an der Tischecke (-0,7/+0,3), Vorhersage vor v17t (2026-12-16): v17t = v17s-Rezept auf real_overhead_v20 (54659 Bilder, neu vq03-vq05, vs01-vs04, vc01, vc02, vh01-vh07), vh08+vh09 zurückgehalten; v17u mit allen. Vorher gesehen (Diagnose ohne Vorhersage, `scripts/hexa_corner_fa.py`): v17s meldet Gelb p>0,5 auf vh08+vh09 in 0,25 der vertrauten Gelb-Negative mit Ecke im Sichtfeld (n=193; v17h 0,19), auf allen Negativen 0,13; auf 13 anderen Serien Ecke 0,16 (n=361). Gelb-Recall auf vh08+vh09 0,58 (nur 26 Bilder). Vorhersage für v17t auf vh08+vh09: (1) Ecken-Fehlalarm < 0,15; (2) vh09-Gelb (1797431895) höchstens 12 von 99 Ecken-Negativen (v17s 24); (3) Gelb-Fehlalarm auf allen Negativen < 0,10; (4) Gelb-Recall ≥ 0,50; (5) R/G/B-Recall je höchstens 0,05 unter v17s.
+
+**Ergebnis.** Gelb p > 0,5; Ecke = vertraute Gelb-Negative mit Ecke im Bild; s0/s1 = Seed 0/1:
+
+| Netz | vh08+vh09 Ecke (n=193) | vh09-Gelb Ecke (n=99) | alle Gelb-Neg. (409) | Gelb-Recall (26) | vh10+vh11 Ecke (n=62) | alle Gelb-Neg. (323) | Gelb-Recall (98) |
+|---|---|---|---|---|---|---|---|
+| v17h | 0,19 | 21 | 0,11 | 0,58 | – | – | – |
+| v17s s0 | 0,25 | 24 | 0,13 | 0,58 | 0,15 | 0,05 | 0,84 |
+| v17s s1 | 0,36 | – | 0,17 | 0,73 | 0,19 | 0,07 | 0,84 |
+| v17t s0 | 0,13 | 14 | 0,07 | 0,69 | 0,21 | 0,07 | 0,84 |
+| v17t s1 | 0,14 | – | 0,07 | 0,65 | 0,15 | 0,09 | 0,85 |
+| v17u s0 (vh08/09 im Training) | – | – | – | – | 0,15 | 0,06 | 0,76 |
+
+R/G/B-Recall auf vh08+vh09 v17s 0,91/0,89/0,98, v17t 0,96/0,89/0,99 (s1 0,97/0,92/0,99); auf vh10+vh11 alle Netze
+0,86–0,88 / 0,87–0,90 / 0,96–0,98. Der vh10/vh11-Ausreißer von v17t s0 ist fast ganz ein Lauf (vh10 Blau
+1797434920: 6 von 8 Ecken-Bildern, v17s/v17u 0).
+
+**Vergleich mit der Vorhersage.** (1) ja: 0,13. (2) nein: 14 statt ≤ 12. (3) ja: 0,07. (4) ja: 0,69. (5) ja.
+**4 von 5.**
+
+**Schluss.** Auf den Serien mit dem Ecken-Problem halbieren die neuen Negative den Ecken-Fehlalarm, über zwei Seeds
+stabil (v17s 0,25/0,36 → v17t 0,13/0,14), ebenso den Gelb-Fehlalarm insgesamt (0,13/0,17 → 0,07), ohne Gelb- oder
+R/G/B-Recall zu kosten. Auf vh10/vh11, wo die Ecke selten im Bild ist (62 Bilder) und v17s dort nur 0,15–0,19 meldet,
+ist kein Unterschied messbar; die Seed-Streuung (±0,05) ist so groß wie die Netz-Unterschiede. Die Tischecke bleibt bei
+v17t in ~1 von 7 Ecken-Bildern als Gelb gelesen; das ist besser, aber nicht weg. v17u (mehr Ecken-Daten) ist auf
+vh10/vh11 an der Ecke gleich, Gelb-Recall dort 0,76 statt 0,84 (ein Seed). Empfehlung live: `v17t` als A (ehrlich
+getestet, zwei Seeds), `v17u` als B; Schieber-Kopf weiter `--cip-encoder v17s` oder der eigene von v17t (nicht
+geprüft). Hinweis ProveNet vh10 Gelb: cip-Fehlfang mit Dose seitlich (-42°) am Schieber, noch nicht untersucht.
+
+**Belege.** `results/hexa_corner_fa.jsonl` (5 Zeilen); `scripts/hexa_corner_fa.py`; Export-Serien in
+`scripts/hexa_overhead_export.py`; Encoder `hexa_percept_v17t_s0/s1.pt`, `v17u_s0.pt`, `v17s_s1.pt` auf dem Share.
+
 ## Laufend / offen
 
-- HexaPush, Gelb-Fehlalarm an der Tischecke (-0,7/+0,3), Vorhersage vor v17t (2026-12-16): v17t = v17s-Rezept auf real_overhead_v20 (54659 Bilder, neu vq03-vq05, vs01-vs04, vc01, vc02, vh01-vh07), vh08+vh09 zurückgehalten; v17u mit allen. Vorher gesehen (Diagnose ohne Vorhersage, `scripts/hexa_corner_fa.py`): v17s meldet Gelb p>0,5 auf vh08+vh09 in 0,25 der vertrauten Gelb-Negative mit Ecke im Sichtfeld (n=193; v17h 0,19), auf allen Negativen 0,13; auf 13 anderen Serien Ecke 0,16 (n=361). Gelb-Recall auf vh08+vh09 0,58 (nur 26 Bilder). Vorhersage für v17t auf vh08+vh09: (1) Ecken-Fehlalarm < 0,15; (2) vh09-Gelb (1797431895) höchstens 12 von 99 Ecken-Negativen (v17s 24); (3) Gelb-Fehlalarm auf allen Negativen < 0,10; (4) Gelb-Recall ≥ 0,50; (5) R/G/B-Recall je höchstens 0,05 unter v17s.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

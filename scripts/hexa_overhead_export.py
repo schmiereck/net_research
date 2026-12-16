@@ -144,7 +144,9 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
          "vh03": "1797414701 1797414751 1797414811 1797414870", "vh04": "1797416231 1797416272 1797416336 1797416420",
          "vh05": "1797420623 1797420671 1797420718 1797420779", "vh06": "1797421114 1797421157 1797421216 1797421267",
          "vh07": "1797422557 1797422610 1797422666 1797422731", "vh08": "1797424340 1797424408 1797424468 1797424516",
-         "vh09": "1797431705 1797431777 1797431831 1797431895"}
+         "vh09": "1797431705 1797431777 1797431831 1797431895",
+         # after real_overhead_v20 (test only for v17t/u): vh10 yellow cip false capture beside the pusher; vh11 = next series (name not given)
+         "vh10": "1797434816 1797434883 1797434920 1797434974", "vh11": "1797435930 1797435999 1797436061 1797436122"}
 # ProveNet's approach runs (robot/live_approach.py, 2026-12-12): start pose by the overhead camera, walk at a goal (d11)
 # or a can (d12) and back, head 0 / -9.93 alternating every 3 cycles. Cans known to be OFF the table are labelled
 # "not in view" (trusted negative, no position loss): d11 no cans at all, d12 red and blue removed.

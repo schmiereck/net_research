@@ -28,7 +28,7 @@ def main():
     ap.add_argument("--tags", nargs="+", required=True)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    encs = {t: load_enc(t) for t in a.tags}
+    encs = {t: load_enc(*(t.split("@")[0], int(t.split("@")[1])) if "@" in t else (t,)) for t in a.tags}   # tag@seed
     acc = {t: {k: [0, 0] for k in ["fa_all", "fa_corner"] + [f"rec_{c}" for c in NAMES] + [f"fa_{c}" for c in NAMES]}
            for t in a.tags}
     for se in a.series.split(","):
