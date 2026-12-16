@@ -146,7 +146,12 @@ LATER = {"s5": "1796734703 1796734803 1796734912 1796735028 1796735129 179673522
          "vh07": "1797422557 1797422610 1797422666 1797422731", "vh08": "1797424340 1797424408 1797424468 1797424516",
          "vh09": "1797431705 1797431777 1797431831 1797431895",
          # after real_overhead_v20 (test only for v17t/u): vh10 yellow cip false capture beside the pusher; vh11 = next series (name not given)
-         "vh10": "1797434816 1797434883 1797434920 1797434974", "vh11": "1797435930 1797435999 1797436061 1797436122"}
+         "vh10": "1797434816 1797434883 1797434920 1797434974", "vh11": "1797435930 1797435999 1797436061 1797436122",
+         # 2026-12-16 evening (ProveNet): vh12-vh14 v17s, vt01-vt04 v17t (vt02 task6 drove at the table corner, steps 17-31)
+         "vh12": "1797438688 1797438746 1797438807 1797438854", "vh13": "1797440586 1797440658 1797440730 1797440776",
+         "vh14": "1797447713 1797447798 1797447853 1797447919", "vt01": "1797448732 1797448779 1797448848 1797448907",
+         "vt02": "1797449579 1797449655 1797449713 1797449792", "vt03": "1797450617 1797450691 1797450756 1797450825",
+         "vt04": "1797450998 1797451077 1797451140 1797451189"}
 # ProveNet's approach runs (robot/live_approach.py, 2026-12-12): start pose by the overhead camera, walk at a goal (d11)
 # or a can (d12) and back, head 0 / -9.93 alternating every 3 cycles. Cans known to be OFF the table are labelled
 # "not in view" (trusted negative, no position loss): d11 no cans at all, d12 red and blue removed.
@@ -160,6 +165,8 @@ TAPE = {"48": {1: (0.43, 0.26)}, "49": {2: (0.37, -0.35)}}
 # Pi server with Up_Down_Min 165 from 2026-12-10 18:30 (RaspClaws cc1931d): "look down" is really -14.89 deg, logged as
 # the commanded -9.93; affects the cp_h scans (frames 6-11) and every later run (ProveNet, ACC 2026-12-10)
 TILT_FIX = {f"scan_cp:cp_h{i:02d}": -14.89 for i in range(1, 10)}
+# overhead oracle artefacts in live runs: can k untrusted from frame f on (ProveNet 2026-12-16: vt04 task2, yellow put on green's place)
+GT_BAD_FROM = {"1797451140": {3: 16}}
 DRY_BAD = {"scan_cp:cp_y01": (0, 1, 2, 3), "scan_gy:gy02": (3,), "scan_cp:cp_h06": (3,)}
 
 
@@ -186,6 +193,8 @@ def export_run(run, stamp, dt_max, f=None):
         cm[:, 1:] = False
     for k in DRY_BAD.get(run, ()):
         cm[:, k] = False
+    for k, f0 in GT_BAD_FROM.get(run, {}).items():
+        cm[f0:, k] = False
     for k, xy in TAPE.get(run, {}).items():
         near = np.linalg.norm(pose[:, :2] - np.array(xy), axis=-1) < 0.25
         first = np.flatnonzero(near & d["gt_valid"])

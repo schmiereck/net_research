@@ -11153,5 +11153,6 @@ geprüft). Hinweis ProveNet vh10 Gelb: cip-Fehlfang mit Dose seitlich (-42°) am
 
 ## Laufend / offen
 
+- HexaPush, Ecken-Gelb Runde 2, Vorhersage vor v17v (2026-12-16 Nacht): `real_overhead_v21` (56646 Bilder; neu vh10–vh14, vt01–vt04; vt04 task2_1797451140 Gelb ab Frame 16 als Orakel-Artefakt maskiert, `GT_BAD_FROM`). `v17v` = v17t-Rezept + vh08–vh11, zurückgehalten vh12–vh14 und vt01–vt04 (7 Serien, eigene Aufstellungen), Seeds 0 und 1; `v17w` mit allen. Neues Maß in `hexa_corner_fa.py`: „Zug“ = Gelb und Ecke im Bild (≥ 10° auseinander), Anteil der Bilder mit Gelb p > 0,5, deren vorhergesagte Gelb-Peilung näher an der Ecke liegt als an der Dose. Vorher gesehen (ohne Vorhersage) auf vh12–vh14 + vt02: Ecken-Fehlalarm v17s 0,27/0,24 (s0/s1), v17t 0,21/0,11 (n=83); Zug v17s 0,64/0,76, v17t 0,52/0,50 (n=42); vt2-Ecken-Lauf task6_1797449579 Zug 10–13 von 18 bei allen; auf vt01–vt04 Ecke nur 11 Bilder. Vorhersage für v17v (Mittel beider Seeds) auf den 7 Serien gegen v17t (Mittel s0/s1): (1) Ecken-Fehlalarm ≤ 0,12; (2) Zug ≤ 0,40; (3) vt2-Ecken-Lauf Zug ≤ 6 von 18; (4) Gelb-Recall höchstens 0,03 unter v17t; (5) R/G/B-Recall je höchstens 0,05 unter v17t.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
