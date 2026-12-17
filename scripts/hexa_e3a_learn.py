@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
 import hexa_overhead_export as ex  # noqa: E402
 from hexa_e3a_bench import cache, metrics  # noqa: E402
-from netresearch.hexa_e3a import E3aB1, meas, wrap  # noqa: E402
+from netresearch.hexa_e3a import E3aB1, E3aH1, h1_features, make_net, meas, wrap  # noqa: E402
 
 TEST = "vh12 vh13 vh14 vt01 vt02 vt03 vt04".split()
 VAL = "vh05 vh06 vc02".split()
@@ -82,23 +82,15 @@ def build(st, enc, rot=False, rng=None):
             seen = seen & (rng.random(6) > 0.05)
         if rot:
             r, b, vp, seen = r[SWAP], b[SWAP], vp[SWAP], seen[SWAP]
-        s = seen.astype(np.float32)
-        obj = np.stack([s, s * np.minimum(r, 2.0), s * np.cos(b), s * np.sin(b), vp], -1).reshape(-1)
         a = acts[t - 1] if t > 0 else 13
-        oh = np.zeros(14, np.float32); oh[min(int(a), 13)] = 1
         c = cyc[t - 1] if t > 0 else 0.0
-        X.append(np.r_[obj, oh, c, pan[t] / 60, tilt[t] / 60, math.cos(yaw0), math.sin(yaw0)].astype(np.float32))
         SEEN.append(seen[:4].copy())
         # E3aB1 on exactly these (noisy, possibly rotated) observations
         pos = np.stack([r * np.cos(b), r * np.sin(b)], -1)
         stt = f.step({"pos": pos, "vis_prob": np.where(seen, 0.9, 0.1), "dist_cls": r, "prev_action_id": int(a),
                       "prev_amount_cycles": float(c), "head_pan_deg": 0.0})
-        x = stt["pose_xy_yaw"]
-        known = ~np.isnan(stt["cans_world_xy"][:, 0])
-        cw = np.nan_to_num(stt["cans_world_xy"])
-        sd = np.sqrt(np.stack([stt["cov_cans_world"][:, 0, 0], stt["cov_cans_world"][:, 1, 1]], -1)) * known[:, None]
-        B.append(np.r_[x[:2], math.cos(x[2]), math.sin(x[2]), np.sqrt(np.diag(stt["cov_pose"])),
-                       cw.reshape(-1), known, np.minimum(sd, 1.0).reshape(-1)].astype(np.float32))
+        g1, bf = h1_features(r, b, vp, seen, a, c, pan[t], tilt[t], yaw0, stt)
+        X.append(g1); B.append(bf)
     SEEN = np.array(SEEN)
     known = np.maximum.accumulate(SEEN, 0)
     age = np.full((T, 4), -1)
@@ -120,18 +112,8 @@ def build(st, enc, rot=False, rng=None):
             "okp": okp, "cm": cm & known & okp[:, None], "known": known, "age": age, "st": st, "rot": rot}
 
 
-class Net(nn.Module):
-    def __init__(self, nin, hid=160):
-        super().__init__()
-        self.inp = nn.Sequential(nn.Linear(nin, hid), nn.ReLU())
-        self.gru = nn.GRU(hid, hid, batch_first=True)
-        self.out = nn.Linear(hid, 4 + 3 + 8 + 8)
-
-    def forward(self, x):
-        h, _ = self.gru(self.inp(x))
-        y = self.out(h)
-        return {"xy": y[..., 0:2], "cs": y[..., 2:4], "lvp": y[..., 4:7].clamp(-12, 2),
-                "cans": y[..., 7:15].unflatten(-1, (4, 2)), "lvc": y[..., 15:23].unflatten(-1, (4, 2)).clamp(-12, 2)}
+def Net(nin):
+    return make_net(nin)
 
 
 def feats(d, kind):
@@ -208,9 +190,37 @@ def recs(net, d, kind):
     return rec
 
 
+def gt_view(st, rot):
+    """Episode file as a dict, gt rotated by 180 deg when rot (for metrics)."""
+    e = dict(np.load(next(ex.EP.glob(f"live_fsm_*_{st}.npz"))))
+    if rot:
+        g = e["gt_robot_xy_yaw"].copy(); g[:, :2] *= -1; g[:, 2] = wrap(g[:, 2] + np.pi)
+        e["gt_robot_xy_yaw"], e["gt_cans_xy"] = g, -e["gt_cans_xy"]
+    return e
+
+
 def evaluate(net, ds, kind):
-    eps = [(d["st"], np.load(next(ex.EP.glob(f"live_fsm_*_{d['st']}.npz"))), None, recs(net, d, kind)) for d in ds]
+    eps = [(d["st"], gt_view(d["st"], d["rot"]), None, recs(net, d, kind)) for d in ds]
     return metrics(eps, BAD)
+
+
+def run_class(make, st, enc, rot):
+    """Drive an E3a class (E3aB1 / E3aH1) with raw encoder outputs; rot: world turned 180 deg (goals swapped)."""
+    e = np.load(next(ex.EP.glob(f"live_fsm_*_{st}.npz")))
+    o = cache(enc, st)
+    T = len(e["action_id"])
+    f = make(math.pi if rot else 0.0)
+    rec = []
+    for t in range(T):
+        ix = SWAP if rot else list(range(6))
+        inp = {"pos": o["pos"][t][ix], "vis_prob": o["vis"][t][ix], "dist_cls": o["dist"][t][ix],
+               "prev_action_id": int(e["action_id"][t - 1]) if t > 0 else 13,
+               "prev_amount_cycles": float(e["amount_cycles"][t - 1]) if t > 0 and "amount_cycles" in e.files else 1.0,
+               "head_pan_deg": float(e["head_pan_deg"][t]), "head_tilt_deg": float(e["head_tilt_deg"][t])}
+        s = f.step(inp)
+        rec.append((s["pose_xy_yaw"].astype(float), s["cov_pose"].astype(float), s["pose_valid"],
+                    s["cans_world_xy"].astype(float), s["cov_cans_world"].astype(float), s["can_age_steps"]))
+    return (st, gt_view(st, rot), None, rec)
 
 
 def b1_metrics(sts, enc):
@@ -235,7 +245,28 @@ def main():
     ap.add_argument("--epochs", type=int, default=120)
     ap.add_argument("--test", action="store_true", help="also evaluate on the held-out 28 episodes (once)")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--save", action="store_true", help="save the weights to the share (e3a_<kind>_<enc>_s<seed>.pt)")
+    ap.add_argument("--hybrid", default="", help="weights file: evaluate E3aB1, E3aH1 (hybrid) and pure H1 on the "
+                    "test episodes, upright and turned 180 deg, then exit")
     a = ap.parse_args()
+    if a.hybrid:
+        import torch
+        from hexa_e3a_bench import cache as _c  # noqa: F401
+        _, _, te_st = episodes()
+        sd = torch.load(a.hybrid, map_location="cpu")
+        net = make_net(sd["inp.0.weight"].shape[1]); net.load_state_dict(sd); net.eval()
+        for rot in (False, True):
+            rows = {"E3aB1": [run_class(lambda y: E3aB1(start="home", yaw0=y), st, a.enc, rot) for st in te_st],
+                    "E3aH1": [run_class(lambda y: E3aH1(a.hybrid, yaw0=y), st, a.enc, rot) for st in te_st]}
+            res = {k: {m: v for m, v in metrics(eps, BAD).items() if m in KEYS} for k, eps in rows.items()}
+            res["H1"] = {m: v for m, v in evaluate(net, [build(st, a.enc, rot) for st in te_st], "H1").items() if m in KEYS}
+            for k, v in res.items():
+                row = {"kind": k, "rot180": rot, "weights": Path(a.hybrid).name, "enc": a.enc, "test": v}
+                print(json.dumps(row), flush=True)
+                if a.out:
+                    with open(a.out, "a", encoding="utf-8") as f:
+                        f.write(json.dumps(row) + "\n")
+        return
     tr_st, va_st, te_st = episodes()
     print(f"episodes train {len(tr_st)} val {len(va_st)} test {len(te_st)}", flush=True)
     t0 = time.time()
@@ -253,6 +284,9 @@ def main():
         tr = [d for d in tr_all if not (kind == "G2" and d["rot"])]
         for seed in a.seeds:
             net, best = train(kind, seed, tr, va, a.epochs, sys.stdout)
+            if a.save:
+                from netresearch import hexa_percept as hp
+                torch.save(net.state_dict(), hp.share_dir() / f"e3a_{kind.lower()}_{a.enc}_s{seed}.pt")
             row = {"kind": kind, "seed": seed, "enc": a.enc, "val_nll": round(best, 4), "n_train": len(tr),
                    "val": {k: v for k, v in evaluate(net, va, kind).items() if k in KEYS}}
             if a.test:

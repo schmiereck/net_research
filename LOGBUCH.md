@@ -11352,5 +11352,6 @@ Seeds H1 Pose p90 6,4 / 6,7, Dose im Bild 11,8 / 10,0; G1 Pose-Median 3,5 / 4,8 
 
 ## Laufend / offen
 
+- HexaPush N2, Hybrid E3aH1 (H1-Pose + explizite Dosen-Karte), Vorhersage vor dem Testlauf (2026-12-17, Auftrag des Nutzers, auf Wunsch der Architektin): Klasse `E3aH1` in `netresearch/hexa_e3a.py` (gleicher Vertrag `step(E3aInput) -> E3aState`): Pose + diagonale Kovarianz aus der H1-GRU, Dosen per 2×2-Kalman wie E3aB1, aber mit H1-Pose und -Kovarianz. H1 neu trainiert (Seeds 0/1, gleiche Einstellungen, Gewichte auf dem Share), Gewichte nach Validierungs-NLL gewählt. Test: 28 Episoden, aufrecht und um 180° gedreht (Tore getauscht, yaw0 = π), dazu E3aB1 und reines H1. Vorher gesehen: nur die Testzahlen des vorigen Eintrags (H1 rein, aufrecht). Vorhersage: (1) E3aH1 Dose im Bild Median ≤ 8,0 cm (H1 rein 10,9, B1 6,9); (2) E3aH1 erinnert p90 ≤ 30 cm (B1 32,7); (3) E3aH1 can_cov90 ≤ 0,60 (explizite Karte bleibt zu sicher wie B1 0,54); (4) E3aB1 gedreht = aufrecht (Pose-Median ±0,1 cm); (5) H1 und E3aH1 gedreht Pose-Median höchstens 1 cm schlechter als aufrecht; (6) E3aH1 Pose p90 ≤ 7,0 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

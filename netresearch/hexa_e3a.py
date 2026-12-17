@@ -185,21 +185,102 @@ class E3aB1:
     def state(self):
         f = self.best()
         valid = f.valid if self.start == "unanchored" else True
-        x, P = f.x, f.P
-        c, s = math.cos(x[2]), math.sin(x[2])
-        Rt = np.array([[c, s], [-s, c]])                                 # world -> body
-        known = ~np.isnan(f.m[:, 0])
-        body = np.full((4, 2), np.nan, np.float32)
-        cb = np.full((4, 2, 2), np.nan, np.float32)
-        for k in np.where(known)[0]:
-            d = f.m[k] - x[:2]
-            body[k] = Rt @ d
-            # body covariance: map covariance rotated; pose uncertainty already folded in at observation time
-            cb[k] = Rt @ f.S[k] @ Rt.T
-        gb = np.stack([Rt @ (g - x[:2]) for g in GOALS]).astype(np.float32)
-        conf = np.where(known, np.exp(-np.maximum(f.age, 0) / 30.0), 0.0)
-        world = f.m.astype(np.float32) if valid else np.full((4, 2), np.nan, np.float32)
-        return {"pose_xy_yaw": x.astype(np.float32), "pose_valid": bool(valid), "cov_pose": P.astype(np.float32),
-                "cans_body_xy": body, "cov_cans_body": cb, "cans_world_xy": world,
-                "cov_cans_world": f.S.astype(np.float32), "can_conf": conf.astype(np.float32),
-                "can_age_steps": f.age.astype(np.int32), "goals_body_xy": gb}
+        return make_state(f.x, f.P, f.m, f.S, f.age, valid)
+
+
+def make_state(x, P, m, S, age, valid):
+    """Pose, map and ages -> SPEC 7.2 E3aState dict."""
+    c, s = math.cos(x[2]), math.sin(x[2])
+    Rt = np.array([[c, s], [-s, c]])                                     # world -> body
+    known = ~np.isnan(m[:, 0])
+    body = np.full((4, 2), np.nan, np.float32)
+    cb = np.full((4, 2, 2), np.nan, np.float32)
+    for k in np.where(known)[0]:
+        body[k] = Rt @ (m[k] - x[:2])
+        cb[k] = Rt @ S[k] @ Rt.T          # map covariance rotated; pose uncertainty already folded in at observation
+    gb = np.stack([Rt @ (g - x[:2]) for g in GOALS]).astype(np.float32)
+    conf = np.where(known, np.exp(-np.maximum(age, 0) / 30.0), 0.0)
+    world = m.astype(np.float32) if valid else np.full((4, 2), np.nan, np.float32)
+    return {"pose_xy_yaw": np.asarray(x, np.float32), "pose_valid": bool(valid), "cov_pose": np.asarray(P, np.float32),
+            "cans_body_xy": body, "cov_cans_body": cb, "cans_world_xy": world,
+            "cov_cans_world": np.asarray(S, np.float32), "can_conf": conf.astype(np.float32),
+            "can_age_steps": np.asarray(age, np.int32), "goals_body_xy": gb}
+
+
+# ---------------------------------------------------------------- learned pose (N2, LOGBUCH 2026-12-17)
+
+def h1_features(r, b, vp, seen, a, c, pan, tilt, yaw0, b1):
+    """Per-step input of the learned E3a (G1 features + E3aB1 state, 49 + 27). r/b/vp/seen [6], b1 = E3aB1 state."""
+    s = seen.astype(np.float32)
+    obj = np.stack([s, s * np.minimum(r, 2.0), s * np.cos(b), s * np.sin(b), vp], -1).reshape(-1)
+    oh = np.zeros(14, np.float32)
+    oh[min(int(a), 13)] = 1
+    g1 = np.r_[obj, oh, c, pan / 60, tilt / 60, math.cos(yaw0), math.sin(yaw0)].astype(np.float32)
+    x = b1["pose_xy_yaw"]
+    known = ~np.isnan(b1["cans_world_xy"][:, 0])
+    cw = np.nan_to_num(b1["cans_world_xy"])
+    sd = np.sqrt(np.stack([b1["cov_cans_world"][:, 0, 0], b1["cov_cans_world"][:, 1, 1]], -1)) * known[:, None]
+    bf = np.r_[x[:2], math.cos(x[2]), math.sin(x[2]), np.sqrt(np.diag(b1["cov_pose"])),
+               cw.reshape(-1), known, np.minimum(sd, 1.0).reshape(-1)].astype(np.float32)
+    return np.nan_to_num(g1), np.nan_to_num(bf)
+
+
+def make_net(nin, hid=160):
+    import torch.nn as nn
+
+    class Net(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.inp = nn.Sequential(nn.Linear(nin, hid), nn.ReLU())
+            self.gru = nn.GRU(hid, hid, batch_first=True)
+            self.out = nn.Linear(hid, 4 + 3 + 8 + 8)
+
+        def forward(self, x, h0=None):
+            h, hn = self.gru(self.inp(x), h0)
+            y = self.out(h)
+            return {"xy": y[..., 0:2], "cs": y[..., 2:4], "lvp": y[..., 4:7].clamp(-12, 2),
+                    "cans": y[..., 7:15].unflatten(-1, (4, 2)),
+                    "lvc": y[..., 15:23].unflatten(-1, (4, 2)).clamp(-12, 2), "h": hn}
+    return Net()
+
+
+class E3aH1:
+    """Hybrid E3a: pose + diagonal covariance from the learned H1 GRU (inputs: v17t outputs, actions, E3aB1 state),
+    can map explicit (per-can 2x2 Kalman as in E3aB1, fed with the H1 pose and its covariance). Home start only.
+    Weights: share e3a_h1_<enc>_s<seed>.pt (scripts/hexa_e3a_learn.py --save)."""
+
+    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5):
+        import torch
+        self.torch = torch
+        sd = torch.load(weights, map_location="cpu")
+        self.net = make_net(sd["inp.0.weight"].shape[1])
+        self.net.load_state_dict(sd)
+        self.net.eval()
+        self.b1 = E3aB1(start="home", yaw0=yaw0, pan_max=pan_max, vis_thr=vis_thr)
+        self.map = _EKF((0.0, 0.0, yaw0), np.eye(3) * 1e-4, MOTION_B1, NOISE_B1)
+        self.h, self.yaw0, self.pan_max, self.vis_thr = None, yaw0, pan_max, vis_thr
+
+    def step(self, inp):
+        a = int(inp.get("prev_action_id", START))
+        c = float(inp.get("prev_amount_cycles", 1.0)) if a != START else 0.0
+        pan = float(inp.get("head_pan_deg", 0.0))
+        tilt = float(inp.get("head_tilt_deg", 0.0))
+        r, b = meas(inp["pos"], inp.get("dist_cls"))
+        vp = np.asarray(inp["vis_prob"], float)
+        seen = (vp > self.vis_thr) & (abs(pan) < self.pan_max)
+        pos = np.stack([r * np.cos(b), r * np.sin(b)], -1)
+        s1 = self.b1.step({"pos": pos, "vis_prob": np.where(seen, 0.9, 0.1), "dist_cls": r, "prev_action_id": a,
+                           "prev_amount_cycles": c, "head_pan_deg": 0.0})
+        g1, bf = h1_features(r, b, vp, seen, a, c, pan, tilt, self.yaw0, s1)
+        with self.torch.no_grad():
+            o = self.net(self.torch.from_numpy(np.r_[g1, bf])[None, None], self.h)
+        self.h = o["h"]
+        xy, cs = o["xy"][0, 0].numpy().astype(float), o["cs"][0, 0].numpy().astype(float)
+        f = self.map
+        f.x = np.r_[xy, math.atan2(cs[1], cs[0])]
+        f.P = np.diag(o["lvp"][0, 0].exp().numpy().astype(float))
+        f.age[f.age >= 0] += 1
+        for k in range(4):
+            if seen[k] and 0.08 < r[k] < 1.6:
+                f.can_update(k, r[k], b[k])
+        return make_state(f.x, f.P, f.m, f.S, f.age, True)
