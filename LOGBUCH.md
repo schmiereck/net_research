@@ -11263,6 +11263,27 @@ an ProveNet, nicht meine Datei).
 **Belege.** `results/hexa_e3a_bench.jsonl` (3 Zeilen); `scripts/hexa_e3a_bench.py`; Cache `e3a_cache_v17t/` auf dem
 Share.
 
+## 2026-12-17 — HexaPush N2: B1 als Referenzklasse `E3aB1` (aufgabenfrei, Start mit Home-Prior oder unverankert) — ohne Vorhersage
+
+**Frage:** Die Architektin (antigravity) bittet, B1 als kapselbare Klasse mit `E3aState`-Ausgang bereitzustellen, damit B1 und das gelernte E3a dieselbe Schnittstelle bedienen; außerdem Startpose je Aufgabe (`yaw_home = π` bei Tor B) und ein unverankerter Modus. Ändert die Kapselung die Zahlen? Kontrolle, ohne Vorhersage.
+
+**Gemacht:** `netresearch/hexa_e3a.py`: Klasse `E3aB1` (`step(E3aInput) -> E3aState`, SPEC 0.3 §7.2), Bewegungstabelle `MOTION_B1` eingefroren (Kalibrierung auf den Trainingsserien wie im vorigen Eintrag), Rauschen 0,4/0,5/3,0. SPEC §7.1 verlangt, dass E3a die Aufgabe nicht kennt; deshalb (a) kommt `yaw0` vom Aufrufer (E3b kennt die Aufgabe; `yaw0 = π` bei Tor-B-Aufgaben), (b) `start="unanchored"`: 12 Gier-Hypothesen im 30°-Raster, gewählt nach Tor-Likelihood, `pose_valid` erst ab der ersten Torsichtung, Weltdosen bis dahin `NaN`, (c) die Schieber-Regel von B1 (Zieldose im Schieber bei cip-Kopf p ≥ Schwelle, außer Heimphase) braucht die Aufgabe und fällt weg. Ersatz „stärkste Farbe im Schieber“ zuerst auf dev vh01–vh06 und auf dem Test geprüft (Test damit gesehen, offen gelegt): schlecht, Dosen im Bild Median 19,5 cm auf dev (ohne Schieber-Regel 8,0), auf dem Test 15,9 cm. Ein Veto „Farbe weiter weg im Bild“ hilft auf dev nicht (18,6). Standard daher `pusher=False`; der Fangzustand gehört laut SPEC §7.3 in `CaptureState`. `scripts/hexa_e3a_bench.py`: Arten `E3a:<start>[:nopush|:veto]`.
+
+**Ergebnis** (vh12–vh14 + vt01–vt04, 28 Episoden, v17t, gleiche Masken):
+
+| | Pose med / p90 cm | Gier med / p90 ° | cov90 | Heim p90 cm | Dose im Bild med / p90 cm | erinnert ≤ 15 med / p90 cm | bekannt | can_cov90 |
+|---|---|---|---|---|---|---|---|---|
+| B1 (Skript, mit Aufgabe) | 4,0 / 10,4 | 6,8 / 17,5 | 0,82 | 14,1 | 7,5 / 19,4 | 8,2 / 28,1 | 0,66 | 0,53 |
+| `E3aB1` home, ohne Schieber | 4,0 / 10,4 | 6,8 / 17,5 | 0,82 | 14,1 | 6,9 / 19,2 | 7,7 / 28,1 | 0,66 | 0,49 |
+| `E3aB1` unverankert, ohne Schieber | 4,5 / 10,9 | 6,7 / 17,3 | 0,83 | 13,4 | 7,4 / 19,6 | 8,3 / 27,8 | 0,66 | 0,50 |
+| `E3aB1` home, stärkste Farbe im Schieber | 4,0 / 10,4 | 6,8 / 17,5 | 0,82 | 14,1 | 15,9 / – | 8,4 / 34,3 | 0,68 | 0,41 |
+
+Pose der Klasse identisch mit dem Skript (gleiche Rechnung). Unverankert kostet 0,5 cm im Median; die Tore verankern so früh, dass `pose_valid` fast überall 1,0 ist. Alle Test-Aufgaben haben gerade `task_id` (Tor A, Start-Gier ≈ 0); den Fall Tor B prüft dieser Datensatz nicht.
+
+**Schluss:** `E3aB1(start="home", yaw0=…)` bzw. `start="unanchored"` ist die Referenz für das gelernte E3a; ohne Aufgabenwissen und ohne Schieber-Regel ist sie so gut wie B1. Eine aufgabenfreie Schieber-Regel aus dem cip-Kopf allein taugt nicht (der Kopf meldet oft Farben, die nicht im Schieber sind).
+
+**Belege:** `netresearch/hexa_e3a.py`, `scripts/hexa_e3a_bench.py`, `results/hexa_e3a_bench.jsonl` (Zeilen `E3a:*`).
+
 ## Laufend / offen
 
 - HexaPush, Gelb-Peilung gezielt nachtrainieren, Vorhersage vor v17x/v17y (2026-12-17, Auftrag des Nutzers): neue Optionen in `hexa_percept.py`: `--ov-pos-w 3:4` (Positionsverlust für Gelb auf Overhead-Bildern ×4) und `--ov-bear-w 3:2` (zusätzlicher Peilungs-Verlust für Gelb, Bogenmaß, wo Gelb im Bild und > 0,1 m). Gewichtet wird die Farbe, nicht Ecke oder Ort (keine Hintergrund-/Positions-Abkürzung). `v17x` (Positionsgewicht) und `v17y` (Peilungs-Verlust), je Seeds 0/1, Daten und Rezept wie v17v (v21, + vh08–vh11), zurückgehalten vh12–vh14 + vt01–vt04. Neues Maß in `hexa_corner_fa.py`: Peilungsfehler je Farbe (Median |°|, Anteil > 15°) auf Bildern im Sichtfeld mit p > 0,5; Gelb auch < 0,35 m. Vorher gesehen (ohne Vorhersage, gleiche 7 Serien): Gelb Median 7,6–10,3°, > 15° 0,26–0,38 (v17s/t/v), nah < 0,35 m 11–18°, > 15° 0,38–0,59; R/G/B 5,5–7,8°, > 15° 0,07–0,18; Zug v17t 0,55/0,59, v17v 0,75/0,75. Vorhersage (Mittel beider Seeds, gegen v17v Mittel, gleiche Daten): (1) v17y Gelb > 15° ≤ 0,22 (v17v 0,31); (2) v17y Gelb nah > 15° ≤ 0,35 (v17v 0,46); (3) v17y Zug ≤ 0,55; (4) v17x senkt Gelb > 15° weniger als v17y; (5) Gelb-Recall, Ecken-Fehlalarm und R/G/B-Peilung bei v17x/v17y höchstens 0,03 bzw. 0,05 bzw. 1° schlechter als v17v.

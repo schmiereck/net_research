@@ -203,6 +203,28 @@ def run_episode(stamp, enc, kind):
     return e, o, rec
 
 
+def run_episode_cls(stamp, enc, start):
+    """Reference class netresearch.hexa_e3a.E3aB1 (task-free; start 'home' or 'unanchored')."""
+    from netresearch.hexa_e3a import E3aB1
+    e = np.load(next(ex.EP.glob(f"live_fsm_*_{stamp}.npz")))
+    o = cache(enc, stamp)
+    T = len(e["action_id"])
+    cip_p = e["learned_cip_p"] if "learned_cip_p" in e.files else None
+    thr = float(e["learned_cip_thr"]) if "learned_cip_thr" in e.files else 0.5
+    start, _, pm = start.partition(":")
+    f = E3aB1(start=start, pusher={"": True, "nopush": False, "veto": "veto"}[pm])
+    rec = []
+    for t in range(T):
+        inp = {"pos": o["pos"][t], "vis_prob": o["vis"][t], "dist_cls": o["dist"][t],
+               "prev_action_id": int(e["action_id"][t - 1]) if t > 0 else 13,
+               "prev_amount_cycles": float(e["amount_cycles"][t - 1]) if t > 0 and "amount_cycles" in e.files else 1.0,
+               "cip_p": None if cip_p is None else cip_p[t], "cip_thr": thr}
+        s = f.step(inp)
+        rec.append((s["pose_xy_yaw"].astype(float), s["cov_pose"].astype(float), s["pose_valid"],
+                    s["cans_world_xy"].astype(float), s["cov_cans_world"].astype(float), s["can_age_steps"]))
+    return e, o, rec
+
+
 def metrics(eps, stamp_bad):
     """SPEC 7.5 metrics over a list of (stamp, e, o, rec)."""
     P, Y, PV, PC, CE, CEr, CR, CC, PH = [], [], [], [], [], [], [], [], []
@@ -269,7 +291,10 @@ def main():
     for kind in a.kinds:
         eps = []
         for st in stamps:
-            e, o, rec = run_episode(st, a.enc, kind)
+            if kind.startswith("E3a:"):
+                e, o, rec = run_episode_cls(st, a.enc, kind.split(":", 1)[1])
+            else:
+                e, o, rec = run_episode(st, a.enc, kind)
             eps.append((st, e, o, rec))
         row = {"kind": kind, "enc": a.enc, "series": a.series, "n_eps": len(eps), "calib": a.calib,
                "noise": B0.NOISE, **metrics(eps, bad)}
