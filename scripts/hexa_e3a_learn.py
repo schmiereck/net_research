@@ -250,8 +250,6 @@ def main():
                     "test episodes, upright and turned 180 deg, then exit")
     a = ap.parse_args()
     if a.hybrid:
-        import torch
-        from hexa_e3a_bench import cache as _c  # noqa: F401
         _, _, te_st = episodes()
         sd = torch.load(a.hybrid, map_location="cpu")
         net = make_net(sd["inp.0.weight"].shape[1]); net.load_state_dict(sd); net.eval()

@@ -11350,8 +11350,36 @@ Seeds H1 Pose p90 6,4 / 6,7, Dose im Bild 11,8 / 10,0; G1 Pose-Median 3,5 / 4,8 
 
 **Belege:** `scripts/hexa_e3a_learn.py`, `results/hexa_e3a_learn.jsonl`, Commit der Vorhersage 6bad407.
 
+## 2026-12-17 — HexaPush N2: Hybrid E3aH1 (gelernte Pose + explizite Dosen-Karte), aufrecht und 180° gedreht
+
+**Frage:** Bekommt man beides, die gelernte Pose von H1 und die genauen Dosen der expliziten Karte, wenn man die Karte mit der H1-Pose füttert? Und hält das gelernte Netz, wenn die Welt um 180° gedreht ist (Start Richtung Tor B)?
+
+**Vorhersage** (aus „Laufend / offen“, vor dem Testlauf):
+
+> - HexaPush N2, Hybrid E3aH1 (H1-Pose + explizite Dosen-Karte), Vorhersage vor dem Testlauf (2026-12-17, Auftrag des Nutzers, auf Wunsch der Architektin): Klasse `E3aH1` in `netresearch/hexa_e3a.py` (gleicher Vertrag `step(E3aInput) -> E3aState`): Pose + diagonale Kovarianz aus der H1-GRU, Dosen per 2×2-Kalman wie E3aB1, aber mit H1-Pose und -Kovarianz. H1 neu trainiert (Seeds 0/1, gleiche Einstellungen, Gewichte auf dem Share), Gewichte nach Validierungs-NLL gewählt. Test: 28 Episoden, aufrecht und um 180° gedreht (Tore getauscht, yaw0 = π), dazu E3aB1 und reines H1. Vorher gesehen: nur die Testzahlen des vorigen Eintrags (H1 rein, aufrecht). Vorhersage: (1) E3aH1 Dose im Bild Median ≤ 8,0 cm (H1 rein 10,9, B1 6,9); (2) E3aH1 erinnert p90 ≤ 30 cm (B1 32,7); (3) E3aH1 can_cov90 ≤ 0,60 (explizite Karte bleibt zu sicher wie B1 0,54); (4) E3aB1 gedreht = aufrecht (Pose-Median ±0,1 cm); (5) H1 und E3aH1 gedreht Pose-Median höchstens 1 cm schlechter als aufrecht; (6) E3aH1 Pose p90 ≤ 7,0 cm.
+
+**Gemacht:** H1 mit Seeds 0/1 neu trainiert (gleiche Zahlen wie im vorigen Eintrag, das Training ist reproduzierbar), Gewichte `e3a_h1_v17t_s0/s1.pt` auf dem Share; gewählt s1 (Validierungs-NLL −10,88 gegen −10,82). `scripts/hexa_e3a_learn.py --hybrid`: die Klassen E3aB1 und E3aH1 werden mit den rohen Encoder-Ausgaben gefahren; gedreht = Tor-Kennungen getauscht, yaw0 = π, Wahrheit um 180° gedreht.
+
+**Ergebnis** (Test 28 Episoden, ein Gewichtssatz):
+
+| | gedreht | Pose med / p90 cm | Gier p90 ° | Heim p90 cm | pose_cov90 | Dose im Bild med / p90 cm | erinnert ≤ 15 med / p90 cm | can_cov90 |
+|---|---|---|---|---|---|---|---|---|
+| E3aB1 | nein | 4,0 / 10,2 | 17,5 | 13,3 | 0,83 | 6,9 / 19,5 | 7,4 / 32,7 | 0,54 |
+| H1 rein | nein | 3,3 / 6,7 | 12,9 | 7,8 | 0,84 | 10,0 / 24,0 | 10,4 / 32,5 | 0,84 |
+| **E3aH1** | nein | 3,3 / 6,7 | 12,9 | 7,8 | 0,84 | **6,3 / 16,7** | **6,0 / 27,7** | 0,55 |
+| E3aB1 | ja | 4,0 / 10,2 | 17,5 | 13,3 | 0,83 | 6,9 / 19,5 | 7,4 / 32,7 | 0,54 |
+| H1 rein | ja | 3,8 / 7,6 | 13,8 | 8,8 | 0,78 | 12,3 / 27,1 | 13,3 / 33,3 | 0,75 |
+| **E3aH1** | ja | 3,8 / 7,6 | 13,8 | 8,8 | 0,78 | 5,7 / 17,6 | 6,9 / 30,4 | 0,54 |
+
+Die Pose der Klasse E3aH1 ist identisch mit dem reinen H1 aus dem Trainingsskript (Kontrolle, dass Klasse und Training dieselben Eingänge bauen).
+
+**Vergleich mit der Vorhersage:** (1) Dose im Bild 6,3 ≤ 8,0: getroffen. (2) erinnert p90 27,7 ≤ 30: getroffen. (3) can_cov90 0,55 ≤ 0,60: getroffen. (4) E3aB1 gedreht identisch: getroffen. (5) gedreht Pose-Median +0,5 cm ≤ 1: getroffen. (6) Pose p90 6,7 ≤ 7,0: getroffen. **6 von 6.**
+
+**Schluss:** E3aH1 ist in allen Lage- und Dosenmaßen besser als E3aB1: Pose p90 6,7 statt 10,2 cm, Heim p90 7,8 statt 13,3 cm, Dose im Bild 6,3 statt 6,9 cm, erinnerte Dosen p90 27,7 statt 32,7 cm. Gedreht (Start zu Tor B, im Test sonst nicht vorhanden) verliert H1 etwas (p90 7,6 cm), bleibt aber klar vor E3aB1. Offen: die Dosen-Kovarianz der expliziten Karte ist weiter zu klein (0,55 statt 0,9; verschobene Dosen fehlen im Modell), und die Gewichte gelten nur für den Heimstart und für v17t. Empfehlung an die Planer-Ebene: E3aH1 als E3a für Heimstarts, E3aB1(start="unanchored") für alles andere.
+
+**Belege:** `netresearch/hexa_e3a.py` (`E3aH1`, `make_state`, `h1_features`), `scripts/hexa_e3a_learn.py --hybrid`, `results/hexa_e3a_learn.jsonl` (Zeilen mit `rot180`), Gewichte auf dem Share, Vorhersage-Commit 8811818.
+
 ## Laufend / offen
 
-- HexaPush N2, Hybrid E3aH1 (H1-Pose + explizite Dosen-Karte), Vorhersage vor dem Testlauf (2026-12-17, Auftrag des Nutzers, auf Wunsch der Architektin): Klasse `E3aH1` in `netresearch/hexa_e3a.py` (gleicher Vertrag `step(E3aInput) -> E3aState`): Pose + diagonale Kovarianz aus der H1-GRU, Dosen per 2×2-Kalman wie E3aB1, aber mit H1-Pose und -Kovarianz. H1 neu trainiert (Seeds 0/1, gleiche Einstellungen, Gewichte auf dem Share), Gewichte nach Validierungs-NLL gewählt. Test: 28 Episoden, aufrecht und um 180° gedreht (Tore getauscht, yaw0 = π), dazu E3aB1 und reines H1. Vorher gesehen: nur die Testzahlen des vorigen Eintrags (H1 rein, aufrecht). Vorhersage: (1) E3aH1 Dose im Bild Median ≤ 8,0 cm (H1 rein 10,9, B1 6,9); (2) E3aH1 erinnert p90 ≤ 30 cm (B1 32,7); (3) E3aH1 can_cov90 ≤ 0,60 (explizite Karte bleibt zu sicher wie B1 0,54); (4) E3aB1 gedreht = aufrecht (Pose-Median ±0,1 cm); (5) H1 und E3aH1 gedreht Pose-Median höchstens 1 cm schlechter als aufrecht; (6) E3aH1 Pose p90 ≤ 7,0 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
