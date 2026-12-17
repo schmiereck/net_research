@@ -284,3 +284,43 @@ class E3aH1:
             if seen[k] and 0.08 < r[k] < 1.6:
                 f.can_update(k, r[k], b[k])
         return make_state(f.x, f.P, f.m, f.S, f.age, True)
+
+
+# ---------------------------------------------------------------- policy_server ops (hexa_e3a_reset / hexa_e3a_step)
+
+def default_weights(encoder):
+    from netresearch import hexa_percept as hp
+    return hp.share_dir() / f"e3a_h1_{encoder}_s1.pt"
+
+
+class E3aServer:
+    """Wraps a hexa_code.Reader (encoder with range head) and one E3a instance for the policy server.
+    kind: "h1" (E3aH1, weights trained for this encoder), "b1" (E3aB1 home), "b1_unanchored"."""
+
+    def __init__(self, reader, encoder, kind="h1", weights=None):
+        if reader.Rg is None:
+            raise ValueError("E3a needs an encoder with the range head (v16 on)")
+        self.rd, self.kind = reader, kind
+        self.weights = str(weights or default_weights(encoder))
+        if kind == "h1":
+            from pathlib import Path
+            if not Path(self.weights).exists():
+                raise FileNotFoundError(f"no E3aH1 weights for encoder {encoder}: {self.weights}")
+        self.reset(0.0)
+
+    def reset(self, yaw0=0.0):
+        if self.kind == "h1":
+            self.f = E3aH1(self.weights, yaw0=yaw0)
+        elif self.kind == "b1":
+            self.f = E3aB1(start="home", yaw0=yaw0)
+        elif self.kind == "b1_unanchored":
+            self.f = E3aB1(start="unanchored", yaw0=yaw0)
+        else:
+            raise ValueError(self.kind)
+
+    def step(self, fov, per, head, prev_action, prev_cycles=1.0):
+        """One frame: fov [3,48,48] u8, per [3,16,16] u8, head [2] (pan, tilt deg, commanded) -> E3aState dict."""
+        P, V, R = self.rd.rng(fov[None], per[None], np.asarray(head, np.float32)[None])
+        return self.f.step({"pos": P[0], "vis_prob": V[0], "dist_cls": R["dist_cls"][0],
+                            "prev_action_id": int(prev_action), "prev_amount_cycles": float(prev_cycles),
+                            "head_pan_deg": float(head[0]), "head_tilt_deg": float(head[1])})

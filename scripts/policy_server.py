@@ -49,6 +49,18 @@ Requests:
     {"op": "hexa_gru_act", "arrays": [fov [1,...], per, head, task [1], ["prev", "int64", [1]]]}
         -> arrays [["act", "int64", [1]]]: our GRU memory + look2 planner (stateful over the episode; prev = the
         action EXECUTED after the previous frame, 13 at the episode start); the caller applies the safety shield
+    {"op": "hexa_load", ..., "e3a": "h1" | "b1" | "b1_unanchored" | null, "e3a_weights": <path> | null}
+        optional E3a space memory (HexaPush SPEC 0.3 section 7.2, netresearch/hexa_e3a.py) on the "encoder":
+        h1 = E3aH1 (learned pose + explicit can map; weights default share e3a_h1_<encoder>_s1.pt, only trained for
+        v17t and home starts), b1 = E3aB1 home prior, b1_unanchored = E3aB1 with 12 yaw hypotheses
+    {"op": "hexa_e3a_reset", "yaw0": 0.0}                                             -> {"ok": true}
+        new episode; yaw0 = start yaw (0 when the robot starts facing goal B, i.e. tasks with target goal A; pi else)
+    {"op": "hexa_e3a_step", "arrays": [fov [1,...], per [1,...], head [1,2] (commanded pan, tilt deg),
+     ["prev", "int64", [1]] (action EXECUTED after the previous frame, 13 at the episode start),
+     optional ["cycles", "float32", [1]] (its gait cycles, default 1)]}
+        -> {"ok": true, "pose_valid": bool}, arrays E3aState: pose_xy_yaw [3], cov_pose [3,3], cans_body_xy [4,2],
+        cov_cans_body [4,2,2], cans_world_xy [4,2], cov_cans_world [4,2,2], can_conf [4], can_age_steps [4] (int32),
+        goals_body_xy [2,2] (world frame raw_goal_b_plus_x, NaN for unknown cans); stateful over the episode
     {"op": "quit"}
 The steps follow scripts/finds_loop_eval.py exactly: cue steps with a blank image and the picture of goal k, then
 every view with a blank picture and the kept state; the answer is decode_step of the step output.
@@ -198,6 +210,9 @@ def main():
                     from netresearch.hexa_code import Reader
                     hexa = {"reader": Reader(head["encoder"]), "planner": None}
                     hexa["cip_reader"] = Reader(head["cip_encoder"]) if head.get("cip_encoder") else hexa["reader"]
+                    if head.get("e3a"):
+                        from netresearch.hexa_e3a import E3aServer
+                        hexa["e3a"] = E3aServer(hexa["reader"], head["encoder"], head["e3a"], head.get("e3a_weights"))
                     if head.get("mem"):
                         from netresearch.hexa_memory import MemPlanner
                         hexa["planner"] = MemPlanner(head["mem"])
@@ -242,6 +257,21 @@ def main():
                     if hexa["planner"] is not None:
                         hexa["planner"].reset()
                     send(conn, {"ok": True})
+                elif op == "hexa_e3a_reset":
+                    if not hexa or not hexa.get("e3a"):
+                        send(conn, {"ok": False, "error": "no e3a loaded (hexa_load with e3a)"})
+                    else:
+                        hexa["e3a"].reset(float(head.get("yaw0", 0.0)))
+                        send(conn, {"ok": True})
+                elif op == "hexa_e3a_step":
+                    if not hexa or not hexa.get("e3a"):
+                        send(conn, {"ok": False, "error": "no e3a loaded (hexa_load with e3a)"})
+                    else:
+                        cyc = float(arr["cycles"][0]) if "cycles" in arr else 1.0
+                        s = hexa["e3a"].step(np.ascontiguousarray(arr["fov"][0]), np.ascontiguousarray(arr["per"][0]),
+                                             arr["head"][0], int(arr["prev"][0]), cyc)
+                        send(conn, {"ok": True, "pose_valid": bool(s["pose_valid"])},
+                             {k: np.asarray(v) for k, v in s.items() if k != "pose_valid"})
                 elif op == "hexa_gru_act":
                     pl = hexa["planner"]
                     o = {"fovea_rgb": np.ascontiguousarray(arr["fov"][0]), "periph_rgb": np.ascontiguousarray(arr["per"][0]),
