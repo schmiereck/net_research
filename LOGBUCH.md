@@ -11284,8 +11284,34 @@ Pose der Klasse identisch mit dem Skript (gleiche Rechnung). Unverankert kostet 
 
 **Belege:** `netresearch/hexa_e3a.py`, `scripts/hexa_e3a_bench.py`, `results/hexa_e3a_bench.jsonl` (Zeilen `E3a:*`).
 
+## 2026-12-17 — HexaPush: Gelb-Peilung gezielt nachtrainiert, v17x/v17y auf vh12–vh14 + vt01–vt04
+
+**Frage:** Auftrag des Nutzers: Gelbs Peilung gezielt nachtrainieren. Senkt ein höheres Positionsgewicht für Gelb (`v17x`, `--ov-pos-w 3:4`) oder ein eigener Peilungs-Verlust für Gelb (`v17y`, `--ov-bear-w 3:2`) den Anteil grob falscher Gelb-Peilungen, ohne Recall, Ecken-Fehlalarm oder die anderen Farben zu verschlechtern?
+
+**Vorhersage** (aus „Laufend / offen“, vor dem Lauf):
+
+> - HexaPush, Gelb-Peilung gezielt nachtrainieren, Vorhersage vor v17x/v17y (2026-12-17, Auftrag des Nutzers): neue Optionen in `hexa_percept.py`: `--ov-pos-w 3:4` (Positionsverlust für Gelb auf Overhead-Bildern ×4) und `--ov-bear-w 3:2` (zusätzlicher Peilungs-Verlust für Gelb, Bogenmaß, wo Gelb im Bild und > 0,1 m). Gewichtet wird die Farbe, nicht Ecke oder Ort (keine Hintergrund-/Positions-Abkürzung). `v17x` (Positionsgewicht) und `v17y` (Peilungs-Verlust), je Seeds 0/1, Daten und Rezept wie v17v (v21, + vh08–vh11), zurückgehalten vh12–vh14 + vt01–vt04. Neues Maß in `hexa_corner_fa.py`: Peilungsfehler je Farbe (Median |°|, Anteil > 15°) auf Bildern im Sichtfeld mit p > 0,5; Gelb auch < 0,35 m. Vorher gesehen (ohne Vorhersage, gleiche 7 Serien): Gelb Median 7,6–10,3°, > 15° 0,26–0,38 (v17s/t/v), nah < 0,35 m 11–18°, > 15° 0,38–0,59; R/G/B 5,5–7,8°, > 15° 0,07–0,18; Zug v17t 0,55/0,59, v17v 0,75/0,75. Vorhersage (Mittel beider Seeds, gegen v17v Mittel, gleiche Daten): (1) v17y Gelb > 15° ≤ 0,22 (v17v 0,31); (2) v17y Gelb nah > 15° ≤ 0,35 (v17v 0,46); (3) v17y Zug ≤ 0,55; (4) v17x senkt Gelb > 15° weniger als v17y; (5) Gelb-Recall, Ecken-Fehlalarm und R/G/B-Peilung bei v17x/v17y höchstens 0,03 bzw. 0,05 bzw. 1° schlechter als v17v.
+
+**Gemacht:** Je zwei Seeds (0/1) auf dem Worker, Daten und Rezept wie v17v (Export v21, + vh08–vh11), zurückgehalten vh12–vh14 + vt01–vt04. Auswertung `scripts/hexa_corner_fa.py` auf diesen 7 Serien, v17v im selben Lauf neu gerechnet. Danach ohne Vorhersage zum Vergleich das Live-Netz v17t mit beiden Seeds (in der Runde 2 waren seine Peilungsfehler nicht gespeichert).
+
+**Ergebnis** (Mittel beider Seeds; Einzelwerte in `results/hexa_corner_fa.jsonl`):
+
+| | Gelb > 15° | Gelb nah < 0,35 m > 15° | Gelb Median ° | Zug zur Ecke | Gelb-Recall | Ecken-Fehlalarm | R / G / B Median ° |
+|---|---|---|---|---|---|---|---|
+| v17v | 0,31 | 0,46 | 9,4 | 0,75 | 0,83 | 0,17 | 5,9 / 5,9 / 6,1 |
+| v17x (Positionsgewicht) | 0,27 | 0,40 | 9,0 | 0,60 | 0,83 | 0,15 | 5,8 / 6,3 / 6,0 |
+| v17y (Peilungs-Verlust) | 0,23 | 0,31 | 8,0 | 0,63 | 0,87 | 0,19 | 6,7 / 7,6 / 5,9 |
+| v17t (live, ohne Vorhersage) | 0,28 | 0,38 | 8,6 | 0,57 | 0,86 | 0,20 | 6,6 / 6,7 / 5,7 |
+
+Seeds v17y: Gelb > 15° 0,243 / 0,215, nah 0,303 / 0,309, Ecke 0,24 / 0,14. Seeds v17t: 0,303 / 0,259, nah 0,391 / 0,377, Ecke 0,25 / 0,14.
+
+**Vergleich mit der Vorhersage:** (1) v17y Gelb > 15° 0,229, Grenze 0,22: knapp nicht getroffen. (2) nah 0,31 ≤ 0,35: getroffen. (3) Zug 0,63 > 0,55: nicht getroffen. (4) v17x senkt weniger (−0,05) als v17y (−0,09): getroffen. (5) Recall und Ecke halten, aber v17y Grün-Peilung im Median +1,7° (7,6 gegen 5,9; Anteil > 15° 0,16 wie v17v 0,16) und Rot +0,8°: nicht getroffen. **2 von 5.**
+
+**Schluss:** Der Peilungs-Verlust wirkt in die richtige Richtung: grob falsche Gelb-Peilungen von 0,31 auf 0,23, im Nahbereich von 0,46 auf 0,31, Gelb-Recall leicht höher, bei beiden Seeds. Gegen das Live-Netz v17t ist der Gewinn kleiner (0,28 → 0,23, nah 0,38 → 0,31), weil v17v selbst schlechter peilte als v17t. Der Zug zur Ecke bleibt (0,63 gegen v17t 0,57), und Grün und Rot peilen im Median etwas unschärfer. Das Positionsgewicht hilft weniger. Empfehlung: live bleibt v17t; v17y (Seed 1: Ecke 0,14, Gelb > 15° 0,215) ist ein B-Kandidat für einen Live-Vergleich, nur nach Go des Nutzers.
+
+**Belege:** `netresearch/hexa_percept.py` (`--ov-pos-w`, `--ov-bear-w`, Commit 4760252), Encoder `hexa_percept_v17x_s0/s1.pt`, `hexa_percept_v17y_s0/s1.pt` auf dem Share, `results/hexa_corner_fa.jsonl` (letzte zwei Zeilen).
+
 ## Laufend / offen
 
-- HexaPush, Gelb-Peilung gezielt nachtrainieren, Vorhersage vor v17x/v17y (2026-12-17, Auftrag des Nutzers): neue Optionen in `hexa_percept.py`: `--ov-pos-w 3:4` (Positionsverlust für Gelb auf Overhead-Bildern ×4) und `--ov-bear-w 3:2` (zusätzlicher Peilungs-Verlust für Gelb, Bogenmaß, wo Gelb im Bild und > 0,1 m). Gewichtet wird die Farbe, nicht Ecke oder Ort (keine Hintergrund-/Positions-Abkürzung). `v17x` (Positionsgewicht) und `v17y` (Peilungs-Verlust), je Seeds 0/1, Daten und Rezept wie v17v (v21, + vh08–vh11), zurückgehalten vh12–vh14 + vt01–vt04. Neues Maß in `hexa_corner_fa.py`: Peilungsfehler je Farbe (Median |°|, Anteil > 15°) auf Bildern im Sichtfeld mit p > 0,5; Gelb auch < 0,35 m. Vorher gesehen (ohne Vorhersage, gleiche 7 Serien): Gelb Median 7,6–10,3°, > 15° 0,26–0,38 (v17s/t/v), nah < 0,35 m 11–18°, > 15° 0,38–0,59; R/G/B 5,5–7,8°, > 15° 0,07–0,18; Zug v17t 0,55/0,59, v17v 0,75/0,75. Vorhersage (Mittel beider Seeds, gegen v17v Mittel, gleiche Daten): (1) v17y Gelb > 15° ≤ 0,22 (v17v 0,31); (2) v17y Gelb nah > 15° ≤ 0,35 (v17v 0,46); (3) v17y Zug ≤ 0,55; (4) v17x senkt Gelb > 15° weniger als v17y; (5) Gelb-Recall, Ecken-Fehlalarm und R/G/B-Peilung bei v17x/v17y höchstens 0,03 bzw. 0,05 bzw. 1° schlechter als v17v.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
