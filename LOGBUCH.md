@@ -11379,6 +11379,18 @@ Die Pose der Klasse E3aH1 ist identisch mit dem reinen H1 aus dem Trainingsskrip
 
 **Belege:** `netresearch/hexa_e3a.py` (`E3aH1`, `make_state`, `h1_features`), `scripts/hexa_e3a_learn.py --hybrid`, `results/hexa_e3a_learn.jsonl` (Zeilen mit `rot180`), Gewichte auf dem Share, Vorhersage-Commit 8811818.
 
+## 2026-12-17 — HexaPush: y-Versatz im Heimweg vs1–vs3 kommt vom Start außerhalb der Heimlage — ohne Vorhersage
+
+**Frage:** ProveNet meldet für die Live-Serien vs1–vs3 (12 Episoden mit `--home-stack`) einen +y-Versatz der Pose von ~10 cm, beim live mitgelaufenen PoseFilter und offline auch bei E3aH1. Woher? Diagnose, ohne Vorhersage.
+
+**Gemacht:** E3aB1 (home), E3aB1 (unverankert) und E3aH1 offline auf den 12 Episoden (Stempel 1797526464–1797534213), yaw0 nach Aufgabe; Median dx/dy gegen die Deckenkamera je Phase; Start-Pose der Wahrheit und Aktionen der Heimphase angesehen.
+
+**Ergebnis:** Die Episoden starten nicht in der Heimlage, sondern dort, wo die vorige geendet hat: Start-y −0,12 bis −0,22 m in 6 von 12 Episoden, einmal x +0,58 m und Gier 54°, einmal Gier 133° statt 180°. Jeder Filter mit Heim-Prior (0, 0, yaw0) beginnt dann mit genau diesem Fehler; Torsichtungen holen ihn nur teilweise heraus (Tore in der Heimphase nur in 6–59 % der Bilder gesehen). Der Heim-Regler fährt dann auf die *geschätzte* Heimlage, so dass der Roboter wieder bei y ≈ −0,13 m endet und die nächste Episode mit demselben Fehler beginnt. In den beiden Episoden mit sauberem Start (1797526464, 1797533220) Heimphase dy: E3aB1 +8,6 / +12,3 cm, E3aH1 +2,3 / +6,5 cm. Der unverankerte Modus hilft kaum, weil er nur die Gier offen lässt, nicht die Position. Die Heimphasen bestehen überwiegend aus Drehungen (TURN_LEFT 11–45 je Episode, ARC_LEFT, kaum ARC_RIGHT), kein Kopfschwenk, Zyklen immer 1.
+
+**Schluss:** Der Versatz ist überwiegend eine Kette über die Episoden (falscher Start-Prior), nicht Modell- oder Aufbauverschiebung. In sauber gestarteten Episoden ist E3aH1 besser als E3aB1, ein Rest-+y bleibt. Abhilfe: Start-Prior aus dem Endzustand der vorigen Episode (mit vergrößerter Kovarianz) oder physisch neu in die Heimlage stellen; E3aH1 ist nur auf Heimstarts trainiert.
+
+**Belege:** Diagnoseskript im Scratchpad (nicht committet), Episoden `HexaPush/data/episodes/live_fsm`, ProveNet-Meldung 2026-12-17.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
