@@ -11311,6 +11311,18 @@ Seeds v17y: Gelb > 15° 0,243 / 0,215, nah 0,303 / 0,309, Ecke 0,24 / 0,14. Seed
 
 **Belege:** `netresearch/hexa_percept.py` (`--ov-pos-w`, `--ov-bear-w`, Commit 4760252), Encoder `hexa_percept_v17x_s0/s1.pt`, `hexa_percept_v17y_s0/s1.pt` auf dem Share, `results/hexa_corner_fa.jsonl` (letzte zwei Zeilen).
 
+## 2026-12-17 — HexaPush: Peilung bei geschwenktem Kopf ist kamerabezogen; Kopf dreht live nur ~0,6 × Befehl — ohne Vorhersage
+
+**Frage:** ProveNet meldet: v17t-Peilungen bei Kopf-Pan ±15/±30° liegen im Sim um ≈ −1,0 × pan daneben, live um ≈ −0,5 × pan (n ≈ 1400 Bilder). Woher kommt der Faktor 0,5 live? Diagnose, ohne Vorhersage.
+
+**Gemacht:** Auf allen 531 live_fsm-Episoden den befohlenen Pan (`head_pan_deg`) gegen den von der Deckenkamera gemessenen Kopfwinkel (`gt_head_pan_tilt_deg`, Kopf-Marker gegen Rumpf) gestellt. Label-Code geprüft: `pos`-Labels sind im Körperrahmen, der Kopfwinkel geht nur als Eingabe `head / 60` ins Netz.
+
+**Ergebnis:** Gemessener Kopfwinkel (Median, 10.–90. Perzentil) bei Befehl −30°: −17 (−24..−10), −15°: −8, 0°: +1,8, +15°: +8,7, +30°: +19,8 (n 523–601 je Stufe, 59 656 bei 0). Der echte Kopf dreht also nur etwa 0,6 × den Befehl. ProveNets Live-Fehler (+16,1 / +9,2 / −6,6 / −16,3°) sind ≈ −0,9 × der tatsächlichen Drehung. Das passt zum Sim (−1,0 ×): das Netz gibt bei geschwenktem Kopf praktisch Kamera-Peilungen aus, es gleicht die Kopfdrehung nicht aus; live sieht es nur halb so schlimm aus, weil der Kopf weniger dreht als befohlen. Wahrscheinliche Ursache: fast alle Trainingsbilder haben Pan 0 (live 59 656 von 61 891), die Kopf-Eingabe lernt dann nichts. Übergangsweise in `E3aB1`: `pan_max = 7,5°` (keine Tor-/Dosen-Updates bei |Befehl-Pan| ≥ 7,5°). Auf den 28 Testepisoden (85 von 1809 Bildern geschwenkt): Pose 4,0 / p90 10,2 cm (vorher 10,4), Dose im Bild 6,9 cm, erinnert p90 32,7 cm (vorher 28,1; geschwenkte Sichtungen zählen jetzt als „erinnert“), bekannt 0,65.
+
+**Schluss:** Kein halber Ausgleich, sondern keiner, plus ein Kopf, der nur 60 % dreht. Saubere Lösung: Netz im Kamerarahmen vorhersagen lassen und mit dem gemessenen Kopfwinkel analytisch in den Körperrahmen drehen (Training mit `gt_head_pan_tilt_deg`, live mit kalibriertem Befehl → Winkel). Bis dahin Kopfschwenk-Sichtungen in E3a nicht verwenden.
+
+**Belege:** `netresearch/hexa_e3a.py` (`pan_max`), `scripts/hexa_e3a_bench.py`, ProveNet-Meldung 2026-12-17.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:

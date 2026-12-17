@@ -136,7 +136,7 @@ class E3aB1:
     """Explicit E3a reference (EKF pose with goal landmarks + per-can Kalman map), SPEC e3a_v1 in/out."""
 
     def __init__(self, start="home", yaw0=0.0, motion=None, noise=None, goals=True, memory=True,
-                 vis_thr=0.5, pusher=False):
+                 vis_thr=0.5, pusher=False, pan_max=7.5):
         motion, noise = motion or MOTION_B1, noise or NOISE_B1
         if start == "home":
             P0 = np.diag([0.10 ** 2, 0.10 ** 2, math.radians(15) ** 2])
@@ -147,7 +147,7 @@ class E3aB1:
                       for i in range(12)]
         else:
             raise ValueError(start)
-        self.start, self.vis_thr, self.pusher = start, vis_thr, pusher
+        self.start, self.vis_thr, self.pusher, self.pan_max = start, vis_thr, pusher, pan_max
 
     def best(self):
         return max(self.h, key=lambda f: f.ll)                           # ties -> first (yaw0) hypothesis
@@ -157,6 +157,9 @@ class E3aB1:
         cyc = float(inp.get("prev_amount_cycles", 1.0))
         r, b = meas(inp["pos"], inp.get("dist_cls"))
         seen = np.asarray(inp["vis_prob"]) > self.vis_thr
+        if abs(float(inp.get("head_pan_deg", 0.0))) >= self.pan_max:
+            # encoder bearings are camera-relative under head pan (v17t; real head turns ~0.6 x the command) -> no fixes
+            seen = np.zeros_like(seen)
         cip = inp.get("cip_p")
         kp = -1
         if self.pusher and cip is not None:                              # task-free: strongest colour in the pusher

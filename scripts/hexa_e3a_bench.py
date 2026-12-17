@@ -218,7 +218,8 @@ def run_episode_cls(stamp, enc, start):
         inp = {"pos": o["pos"][t], "vis_prob": o["vis"][t], "dist_cls": o["dist"][t],
                "prev_action_id": int(e["action_id"][t - 1]) if t > 0 else 13,
                "prev_amount_cycles": float(e["amount_cycles"][t - 1]) if t > 0 and "amount_cycles" in e.files else 1.0,
-               "cip_p": None if cip_p is None else cip_p[t], "cip_thr": thr}
+               "cip_p": None if cip_p is None else cip_p[t], "cip_thr": thr,
+               "head_pan_deg": float(e["head_pan_deg"][t])}
         s = f.step(inp)
         rec.append((s["pose_xy_yaw"].astype(float), s["cov_pose"].astype(float), s["pose_valid"],
                     s["cans_world_xy"].astype(float), s["cov_cans_world"].astype(float), s["can_age_steps"]))
