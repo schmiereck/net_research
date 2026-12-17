@@ -11323,8 +11323,34 @@ Seeds v17y: Gelb > 15° 0,243 / 0,215, nah 0,303 / 0,309, Ecke 0,24 / 0,14. Seed
 
 **Belege:** `netresearch/hexa_e3a.py` (`pan_max`), `scripts/hexa_e3a_bench.py`, ProveNet-Meldung 2026-12-17.
 
+## 2026-12-17 — HexaPush N2: gelerntes E3a (GRU) gegen E3aB1 auf vh12–vh14 + vt01–vt04
+
+**Frage:** Schlägt ein gelerntes rekurrentes Raumgedächtnis auf den v17t-Ausgaben die explizite Referenz E3aB1 (EKF mit Toren + Dosen-Karte) auf den 28 zurückgehaltenen Episoden, und hilft das Encoder-Latent oder der B1-Zustand als Eingang?
+
+**Vorhersage** (aus „Laufend / offen“, vor dem Testlauf):
+
+> - HexaPush N2, gelerntes E3a gegen E3aB1, Vorhersage vor dem Testlauf (2026-12-17, Auftrag des Nutzers): `scripts/hexa_e3a_learn.py`, GRU (160) auf v17t-Ausgaben (je Objekt gesehen/Entfernung/Peilung/vis, Kopf-Pan-Sperre 7,5°) + Aktion + Gangzyklen + Kopf + Start-Gier; G1 nur das, G2 + 128-d-Latent, H1 + E3aB1-Zustand; Ausgabe Pose und 4 Dosen (Welt) mit diagonaler Varianz, Gauß-NLL; 238 Trainingsepisoden mit Heimstart (+ Welt 180° gedreht, außer G2; Eingangsrauschen), Auswahl auf vh05+vh06+vc02 (11 Ep.), Test vh12–vh14 + vt01–vt04 einmal, Seeds 0/1. Vorher gesehen (nur Validierung, Seed 0, 120 Epochen): B1 Pose 3,8/8,0 cm, Gier p90 20,6°, Dose im Bild 8,0, erinnert p90 31,0, can_cov90 0,40; G1 3,1/6,4 cm, Gier p90 11,4°, im Bild 12,6, erinnert p90 25,2, can_cov90 0,73; H1 3,1/7,7, im Bild 10,6, erinnert p90 22,7, 0,76; G2 4,1/8,4, im Bild 12,2, erinnert 25,7, 0,82. Achtung: v17t hat die Validierungs- und Trainingsserien gesehen, die Testserien nicht; die GRU lernt also auf zu sauberen Eingängen. Vorhersage (Mittel beider Seeds, gegen E3aB1 home mit Pan-Sperre auf dem Test: Pose 4,0/10,2 cm, Gier p90 17,5°, Dose im Bild 6,9 cm, erinnert p90 32,7 cm, can_cov90 0,54): (1) G1 Pose p90 < 10,2 cm; (2) G1 Pose-Median innerhalb ±0,7 cm von B1 (Vorteil aus der Validierung schrumpft); (3) alle drei Varianten Dose im Bild Median ≥ 8,9 cm (mindestens 2 cm schlechter als B1); (4) H1 erinnert p90 ≤ 30 cm; (5) alle drei can_cov90 ≥ 0,70; (6) G2 Pose p90 nicht besser als G1 (Latent hilft nicht).
+
+**Gemacht:** `scripts/hexa_e3a_learn.py` wie in der Vorhersage beschrieben, 120 Epochen, Auswahl des besten Stands nach Validierungs-NLL, Seeds 0 und 1, ein Testlauf. Vergleich E3aB1 home mit Pan-Sperre (Eintrag zur Kopf-Pan-Diagnose).
+
+**Ergebnis** (Test, Mittel beider Seeds; Einzelwerte `results/hexa_e3a_learn.jsonl`):
+
+| | Pose med / p90 cm | Gier med / p90 ° | Heim p90 cm | pose_cov90 | Dose im Bild med / p90 cm | erinnert ≤ 15 med / p90 cm | can_cov90 |
+|---|---|---|---|---|---|---|---|
+| E3aB1 | 4,0 / 10,2 | 6,9 / 17,5 | 14,1 | 0,83 | 6,9 / 19,5 | 7,4 / 32,7 | 0,54 |
+| G1 | 4,2 / 7,5 | 4,5 / 11,8 | 7,7 | 0,74 | 11,9 / 25,2 | 12,6 / 28,0 | 0,71 |
+| H1 (+ B1-Zustand) | 3,2 / 6,5 | 4,6 / 12,1 | 7,3 | 0,82 | 10,9 / 24,6 | 11,5 / 32,3 | 0,78 |
+| G2 (+ Latent) | 4,2 / 8,5 | 4,9 / 13,8 | 9,1 | 0,78 | 18,4 / 36,1 | 20,3 / 40,2 | 0,57 |
+
+Seeds H1 Pose p90 6,4 / 6,7, Dose im Bild 11,8 / 10,0; G1 Pose-Median 3,5 / 4,8 (Seed-Streuung groß). Dose bekannt überall 0,66 (gleiche Regel).
+
+**Vergleich mit der Vorhersage:** (1) G1 Pose p90 7,5 < 10,2: getroffen. (2) G1 Median 4,2 innerhalb ±0,7 von 4,0: getroffen. (3) Dose im Bild ≥ 8,9 bei allen (11,9 / 10,9 / 18,4): getroffen. (4) H1 erinnert p90 32,3 > 30: nicht getroffen. (5) can_cov90 ≥ 0,70: G1 0,71, H1 0,78, aber G2 0,57: nicht getroffen. (6) G2 Pose p90 8,5 nicht besser als G1 7,5: getroffen. **4 von 6.**
+
+**Schluss:** Für die **Pose** schlägt das Lernen die explizite Rechnung klar in den Ausreißern: H1 p90 6,5 statt 10,2 cm, Gier p90 12 statt 17,5°, Heimphase p90 7,3 statt 14,1 cm, Kovarianz gleich gut kalibriert (0,82). Für die **Dosen** ist es schlechter: eine gerade gesehene Dose liegt 11 statt 7 cm daneben; die GRU mittelt die direkte Messung zu stark weg. Erinnerte Dosen in den Ausreißern ungefähr gleich (28–32 cm), Unsicherheit ehrlicher (0,71–0,78 statt 0,54). Das Latent schadet (G2 überall schlechter): v17t kennt die Trainingsepisoden, das Latent verleitet die GRU zum Auswendiglernen. Naheliegender nächster Schritt: Pose aus H1, Dosen-Karte explizit (Kalman wie B1, aber mit der H1-Pose und ihrer Kovarianz); das ist eine eigene Studie mit Vorhersage.
+
+**Belege:** `scripts/hexa_e3a_learn.py`, `results/hexa_e3a_learn.jsonl`, Commit der Vorhersage 6bad407.
+
 ## Laufend / offen
 
-- HexaPush N2, gelerntes E3a gegen E3aB1, Vorhersage vor dem Testlauf (2026-12-17, Auftrag des Nutzers): `scripts/hexa_e3a_learn.py`, GRU (160) auf v17t-Ausgaben (je Objekt gesehen/Entfernung/Peilung/vis, Kopf-Pan-Sperre 7,5°) + Aktion + Gangzyklen + Kopf + Start-Gier; G1 nur das, G2 + 128-d-Latent, H1 + E3aB1-Zustand; Ausgabe Pose und 4 Dosen (Welt) mit diagonaler Varianz, Gauß-NLL; 238 Trainingsepisoden mit Heimstart (+ Welt 180° gedreht, außer G2; Eingangsrauschen), Auswahl auf vh05+vh06+vc02 (11 Ep.), Test vh12–vh14 + vt01–vt04 einmal, Seeds 0/1. Vorher gesehen (nur Validierung, Seed 0, 120 Epochen): B1 Pose 3,8/8,0 cm, Gier p90 20,6°, Dose im Bild 8,0, erinnert p90 31,0, can_cov90 0,40; G1 3,1/6,4 cm, Gier p90 11,4°, im Bild 12,6, erinnert p90 25,2, can_cov90 0,73; H1 3,1/7,7, im Bild 10,6, erinnert p90 22,7, 0,76; G2 4,1/8,4, im Bild 12,2, erinnert 25,7, 0,82. Achtung: v17t hat die Validierungs- und Trainingsserien gesehen, die Testserien nicht; die GRU lernt also auf zu sauberen Eingängen. Vorhersage (Mittel beider Seeds, gegen E3aB1 home mit Pan-Sperre auf dem Test: Pose 4,0/10,2 cm, Gier p90 17,5°, Dose im Bild 6,9 cm, erinnert p90 32,7 cm, can_cov90 0,54): (1) G1 Pose p90 < 10,2 cm; (2) G1 Pose-Median innerhalb ±0,7 cm von B1 (Vorteil aus der Validierung schrumpft); (3) alle drei Varianten Dose im Bild Median ≥ 8,9 cm (mindestens 2 cm schlechter als B1); (4) H1 erinnert p90 ≤ 30 cm; (5) alle drei can_cov90 ≥ 0,70; (6) G2 Pose p90 nicht besser als G1 (Latent hilft nicht).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
