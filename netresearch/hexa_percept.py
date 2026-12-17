@@ -244,6 +244,11 @@ def load_real(name, runs):
     return R
 
 
+def kv(x):
+    """'3:4,1:2' -> {3: 4.0, 1: 2.0}; '' -> None."""
+    return {int(a.split(":")[0]): float(a.split(":")[1]) for a in x.split(",")} if x else None
+
+
 def load_overhead(name, runs, rep=None):
     """Live frames with overhead-camera truth (scripts/hexa_overhead_export.py): pos [N,6,2], vis [N,6], mask m [N,6].
     rep {series: factor}: repeat the frames of these series (few standing scans next to thousands of run frames)."""
@@ -270,7 +275,7 @@ def load_overhead(name, runs, rep=None):
 
 
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
-          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None):
+          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None, ov_pos_w=None, ov_bear_w=None):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal.
     O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
@@ -342,7 +347,18 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
             oe = nn.functional.smooth_l1_loss(opos, OP.clamp(-1.6, 1.6), reduction="none", beta=0.05).sum(-1)
             ob = nn.functional.binary_cross_entropy_with_logits(ov, OV, reduction="none")
             PM = torch.from_numpy(O["pm"][j]).float()
+            if ov_pos_w:                    # v17x: per-object weight of the position loss on overhead frames
+                oe = oe * torch.tensor([ov_pos_w.get(q, 1.0) for q in range(N_OBJ)])
             loss = loss + ov_w * ((oe * (0.1 + OV) * PM).sum() + (ob * OM).sum()) / OM.sum().clamp(min=1)
+            if ov_bear_w:                   # v17y: bearing (from the camera) error of object k where in view, r > 0.1 m
+                rel = OP.clamp(-1.6, 1.6)
+                bt = torch.atan2(rel[..., 1], rel[..., 0] - CAM_X)
+                bp = torch.atan2(opos[..., 1], opos[..., 0] - CAM_X)
+                db = torch.atan2(torch.sin(bp - bt), torch.cos(bp - bt))
+                BM = OV * PM * (rel.norm(dim=-1) > 0.1).float()
+                bw = torch.tensor([ov_bear_w.get(q, 0.0) for q in range(N_OBJ)])
+                be = nn.functional.smooth_l1_loss(db, torch.zeros_like(db), reduction="none", beta=0.05) * bw * BM
+                loss = loss + ov_w * be.sum() / OM.sum().clamp(min=1)
             if Rg is not None:
                 L = rng_labels(O["pos"][j], O["vis"][j], O["m"][j], O["head"][j])
                 loss = loss + ov_w * rng_w * rng_loss(Rg(oh, *ofp, ohd), L, OV, OM)
@@ -484,12 +500,13 @@ def run(a):
         O = load_overhead(a.overhead, a.ov_runs.split(","), rep)
         print("overhead frames", len(O["m"]), "labelled in view", (O["vis"] & O["m"]).sum(0).tolist(), flush=True)
     E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
-              O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w, init=a.init)
+              O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w, init=a.init,
+              ov_pos_w=kv(a.ov_pos_w), ov_bear_w=kv(a.ov_bear_w))
     E, C, Rg = (E + (None,) if len(E) == 2 else E) if isinstance(E, tuple) else (E, None, None)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     if C is not None:
         row["check_cip"] = check_cip(E, C, D, te)
@@ -557,6 +574,8 @@ def main():
     ap.add_argument("--cip-down-w", type=float, default=1.0, help="pusher head: weight of live frames with the head down")
     ap.add_argument("--rng-w", type=float, default=0.0, help="> 0: train the range head (distance bins, foot "
                     "elevation, colour-free cans by bearing; v16)")
+    ap.add_argument("--ov-pos-w", default="", help="obj:weight,... position-loss weight per object on overhead frames (3 = yellow)")
+    ap.add_argument("--ov-bear-w", default="", help="obj:weight,... extra bearing loss (radians) per object on overhead frames")
     ap.add_argument("--init", default=None, help="tag of a trained encoder: load and freeze it, train only the range head")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
     a = ap.parse_args()
