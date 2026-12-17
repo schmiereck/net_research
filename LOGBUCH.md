@@ -11227,9 +11227,44 @@ Verlust auf diesen Bildern stärker gewichten), nur mit eigener Vorhersage.
 **Belege.** `results/hexa_corner_fa.jsonl` (Zeile 6); `scripts/hexa_corner_fa.py`; Encoder `hexa_percept_v17v_s0/s1.pt`,
 `v17w_s0.pt` auf dem Share.
 
+## 2026-12-17 — HexaPush N2: explizite E3a-Baseline (Odometrie + Tore + Dosen-Karte) auf vh12–vh14 + vt01–vt04
+
+**Frage.** Wie gut weiß der Roboter ohne Deckenkamera, wo er steht und wo die Dosen sind, wenn man nur die
+v17t-Ausgaben und die ausgeführten Schritte zusammenrechnet? Das ist die Messlatte für das gelernte E3a (Paket N2,
+Auftrag des Nutzers über die Architektin antigravity; Prüfprotokoll SPEC 0.3 §7.5).
+
+**Gemacht.** `scripts/hexa_e3a_bench.py`: Encoder-Ausgaben je Bild gecacht (`e3a_cache_v17t/` auf dem Share, auch der
+Latent für später). B1 = EKF (Pose ab (0,0,0) mit Odometrie pro Aktion, kalibriert auf Trainings-Serien; Tor-Korrektur;
+2×2-Kalman je Dose, Dose im Schieber folgt dem Schieber, wenn der Live-Kopf p ≥ Schwelle meldet), O1 ohne Tore, M1 ohne
+Gedächtnis. Entwicklung und Rauscheinstellung nur auf vh01–vh06; die Kalibrier-Mediane zeigen live ~16,5–17,5° je
+Drehung statt 14,9° (MOTION_LIVE). Test einmal auf den 28 Episoden. In der Ergebnisdatei heißen die Varianten noch
+B0/O0/M0 (mit `calib`-Feld = B1/O1/M1).
+
+> - HexaPush N2 (E3a Raumgedächtnis, Auftrag des Nutzers über die Architektin antigravity, SPEC 0.3 §7.2/7.5), Vorhersage vor der Baseline auf den zurückgehaltenen Serien (2026-12-17): neues Skript `scripts/hexa_e3a_bench.py`, Eingang nur v17t-Ausgaben (pos, vis, range dist_cls), live-Schieber-Kopf p, ausgeführte Aktionen. B1 = EKF-Pose ab Start (0,0,0) mit Odometrie pro Aktion (Mediane aus der Deckenkamera der Trainings-Serien vq01–vq05, vs01–vs04, vc01, vc02, vh07–vh11; MOTION_LIVE dreht live ~2° zu wenig je Drehung), Tor-Korrektur (±0,75/0, Range-Bearing, 99 %-Tor), Dosen-Karte je Farbe als 2×2-Kalman (Peilung R/G/B 7°, Gelb 10°, Tore 6°, < 0,22 m 30°; Abstand 3 cm + 8 %), Prozessrauschen 0,4/0,5/3° auf vh01–vh06 eingestellt (Entwicklungs-Satz, gesehen: Pose Median 4,6 cm, p90 11,1 cm, Gier 7,0°/25,4°, Dose im Bild 8,2 cm, erinnert 10,0 cm / p90 33 cm, pose_cov90 0,79, can_cov90 0,43). Vergleich O1 = B1 ohne Tore, M1 = B1 ohne Gedächtnis. Test (SPEC 7.5): vh12–vh14 + vt01–vt04 (28 Episoden), nie gesehen. Vorhersage: (1) B1 Pose Median ≤ 6 cm, p90 ≤ 15 cm. (2) B1 Gier Median ≤ 9°. (3) O1 Pose p90 ≥ 1,5 × B1. (4) B1 erinnerte Dose (≤ 15 Schritte) Median ≤ 13 cm. (5) Dose bekannt: M1 ≤ 0,30, B1 ≥ 0,65. (6) B1 pose_cov90 0,70–0,90.
+
+**Ergebnis.** 28 Episoden, 1299 Pose-Schritte, 5046 Dosen-Schritte:
+
+| | Pose Median / p90 (cm) | Gier Median / p90 (°) | Pose heim p90 | pose_cov90 | Dose im Bild Median / p90 | erinnert ≤ 15 Schritte Median / p90 | Dose bekannt | can_cov90 |
+|---|---|---|---|---|---|---|---|---|
+| B1 | 4,0 / 10,4 | 6,8 / 17,5 | 14,1 | 0,82 | 7,5 / 19,4 | 8,2 / 28,1 | 0,66 | 0,53 |
+| O1 (ohne Tore) | 5,9 / 15,2 | 9,2 / 25,1 | 18,9 | 1,00 | 9,0 / 23,1 | 9,3 / 52,8 | 0,66 | 0,79 |
+| M1 (ohne Gedächtnis) | wie B1 | | | | 8,3 / 20,9 | – | 0,22 | 0,87 |
+
+**Vergleich mit der Vorhersage.** (1) ja: 4,0 / 10,4 cm. (2) ja: 6,8°. (3) nein, knapp: O1 p90 15,2 = 1,46 × B1.
+(4) ja: 8,2 cm. (5) ja: 0,22 / 0,66. (6) ja: 0,82. **5 von 6.**
+
+**Schluss.** Schon die explizite Baseline hält die Pose auf ~4 cm (p90 10 cm) und kennt zwei Drittel der Dosen-Schritte
+statt eines Fünftels ohne Gedächtnis; erinnerte Dosen liegen im Median 8 cm daneben. Die Tore helfen vor allem auf dem
+Heimweg und bei erinnerten Dosen (p90 53 → 28 cm). Schwach ist die Dosen-Unsicherheit (can_cov90 0,53 statt ~0,9):
+verschobene Dosen und Fehlsichtungen sind nicht modelliert. Die Messlatte für das gelernte E3a steht damit: Pose
+p90 10,4 cm, erinnerte Dose p90 28 cm, can_cov90 0,53. MOTION_LIVE sollte für Drehungen nachkalibriert werden (Hinweis
+an ProveNet, nicht meine Datei).
+
+**Belege.** `results/hexa_e3a_bench.jsonl` (3 Zeilen); `scripts/hexa_e3a_bench.py`; Cache `e3a_cache_v17t/` auf dem
+Share.
+
 ## Laufend / offen
 
 - HexaPush, Gelb-Peilung gezielt nachtrainieren, Vorhersage vor v17x/v17y (2026-12-17, Auftrag des Nutzers): neue Optionen in `hexa_percept.py`: `--ov-pos-w 3:4` (Positionsverlust für Gelb auf Overhead-Bildern ×4) und `--ov-bear-w 3:2` (zusätzlicher Peilungs-Verlust für Gelb, Bogenmaß, wo Gelb im Bild und > 0,1 m). Gewichtet wird die Farbe, nicht Ecke oder Ort (keine Hintergrund-/Positions-Abkürzung). `v17x` (Positionsgewicht) und `v17y` (Peilungs-Verlust), je Seeds 0/1, Daten und Rezept wie v17v (v21, + vh08–vh11), zurückgehalten vh12–vh14 + vt01–vt04. Neues Maß in `hexa_corner_fa.py`: Peilungsfehler je Farbe (Median |°|, Anteil > 15°) auf Bildern im Sichtfeld mit p > 0,5; Gelb auch < 0,35 m. Vorher gesehen (ohne Vorhersage, gleiche 7 Serien): Gelb Median 7,6–10,3°, > 15° 0,26–0,38 (v17s/t/v), nah < 0,35 m 11–18°, > 15° 0,38–0,59; R/G/B 5,5–7,8°, > 15° 0,07–0,18; Zug v17t 0,55/0,59, v17v 0,75/0,75. Vorhersage (Mittel beider Seeds, gegen v17v Mittel, gleiche Daten): (1) v17y Gelb > 15° ≤ 0,22 (v17v 0,31); (2) v17y Gelb nah > 15° ≤ 0,35 (v17v 0,46); (3) v17y Zug ≤ 0,55; (4) v17x senkt Gelb > 15° weniger als v17y; (5) Gelb-Recall, Ecken-Fehlalarm und R/G/B-Peilung bei v17x/v17y höchstens 0,03 bzw. 0,05 bzw. 1° schlechter als v17v.
-- HexaPush N2 (E3a Raumgedächtnis, Auftrag des Nutzers über die Architektin antigravity, SPEC 0.3 §7.2/7.5), Vorhersage vor der Baseline auf den zurückgehaltenen Serien (2026-12-17): neues Skript `scripts/hexa_e3a_bench.py`, Eingang nur v17t-Ausgaben (pos, vis, range dist_cls), live-Schieber-Kopf p, ausgeführte Aktionen. B1 = EKF-Pose ab Start (0,0,0) mit Odometrie pro Aktion (Mediane aus der Deckenkamera der Trainings-Serien vq01–vq05, vs01–vs04, vc01, vc02, vh07–vh11; MOTION_LIVE dreht live ~2° zu wenig je Drehung), Tor-Korrektur (±0,75/0, Range-Bearing, 99 %-Tor), Dosen-Karte je Farbe als 2×2-Kalman (Peilung R/G/B 7°, Gelb 10°, Tore 6°, < 0,22 m 30°; Abstand 3 cm + 8 %), Prozessrauschen 0,4/0,5/3° auf vh01–vh06 eingestellt (Entwicklungs-Satz, gesehen: Pose Median 4,6 cm, p90 11,1 cm, Gier 7,0°/25,4°, Dose im Bild 8,2 cm, erinnert 10,0 cm / p90 33 cm, pose_cov90 0,79, can_cov90 0,43). Vergleich O1 = B1 ohne Tore, M1 = B1 ohne Gedächtnis. Test (SPEC 7.5): vh12–vh14 + vt01–vt04 (28 Episoden), nie gesehen. Vorhersage: (1) B1 Pose Median ≤ 6 cm, p90 ≤ 15 cm. (2) B1 Gier Median ≤ 9°. (3) O1 Pose p90 ≥ 1,5 × B1. (4) B1 erinnerte Dose (≤ 15 Schritte) Median ≤ 13 cm. (5) Dose bekannt: M1 ≤ 0,30, B1 ≥ 0,65. (6) B1 pose_cov90 0,70–0,90.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
