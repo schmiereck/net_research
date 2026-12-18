@@ -11391,8 +11391,34 @@ Die Pose der Klasse E3aH1 ist identisch mit dem reinen H1 aus dem Trainingsskrip
 
 **Belege:** Diagnoseskript im Scratchpad (nicht committet), Episoden `HexaPush/data/episodes/live_fsm`, ProveNet-Meldung 2026-12-17.
 
+## 2026-12-18 — HexaPush N2: Ausreißer-Gate in der Dosen-Karte von E3aH1
+
+**Frage:** Verhindert ein Mahalanobis-Gate mit Umzug nach n Verwerfungen die Phantom-Dosen (Live vo1: Blau als Grün gelesen, Grün 50 cm in die Tischmitte gezogen), ohne die Karte sonst zu verschlechtern?
+
+**Vorhersage** (aus „Laufend / offen“, vor dem Testlauf):
+
+> - HexaPush N2, Ausreißer-Gate in der Dosen-Karte, Vorhersage vor dem Testlauf (2026-12-18, Hinweis der Architektin nach Live vo1: eine Blau→Grün-Verwechslung zog Grün 50 cm in die Tischmitte): `_EKF.can_update` mit `can_gate=(χ², n)`: Sichtung, die nicht zur gemerkten Dose passt (Mahalanobis über S + C > χ²), wird verworfen; nach n Verwerfungen in Folge springt die Dose an den neuen Ort (verschoben). Bei E3aH1 nur in der Ausgabe-Karte, der B1-Zustand für die GRU bleibt wie im Training. Auf der Validierung (vh05+vh06+vc02, 11 Ep., aufrecht/gedreht) gesehen: E3aB1 mit Gate schlechter (erinnert p90 31 → 45–50 cm, die driftende Pose lässt echte Sichtungen als Ausreißer erscheinen), E3aH1 mit (9,21; 3) besser (erinnert p90 25,0 → 21,7 / gedreht 28,6 → 21,9 cm, im Bild p90 15,0 → 13,5, Median gleich), (9,21; 2) und (13,8; 2) schwächer. Gewählt: E3aH1 mit (9,21; 3), E3aB1 ohne Gate. Vorhersage (Test 28 Ep., Gewichte s1, gegen E3aH1 ohne Gate): (1) erinnert p90 aufrecht ≤ 25,7 cm (ohne 27,7); (2) gedreht ≤ 28,4 cm (ohne 30,4); (3) Dose im Bild Median aufrecht innerhalb ±0,5 cm von 6,3; (4) can_cov90 aufrecht ≥ 0,58 (ohne 0,55); (5) Pose unverändert (gleiche Zahlen).
+
+**Gemacht:** E3aH1 (Gewichte s1) mit und ohne `can_gate=(9,21; 3)` auf den 28 Testepisoden, aufrecht und gedreht. Danach ohne Vorhersage auf den zwei Live-Episoden vo1 (1797589336, 1797589617; neuer Planer-Stack, Hindernis von Hand auf den Heimweg gestellt).
+
+**Ergebnis:**
+
+| | gedreht | Pose med / p90 cm | Dose im Bild med / p90 cm | erinnert ≤ 15 med / p90 cm | can_cov90 |
+|---|---|---|---|---|---|
+| ohne Gate | nein | 3,3 / 6,7 | 6,3 / 16,7 | 6,0 / 27,7 | 0,55 |
+| mit Gate | nein | 3,3 / 6,7 | 6,0 / 14,2 | 5,9 / **21,7** | 0,58 |
+| ohne Gate | ja | 3,8 / 7,6 | 5,7 / 17,6 | 6,9 / 30,4 | 0,54 |
+| mit Gate | ja | 3,8 / 7,6 | 5,5 / 14,4 | 6,0 / **23,9** | 0,57 |
+| vo1 ohne Gate (ohne Vorhersage) | nein | 10,2 / 26,0 | 12,0 | 10,1 / 38,8 | 0,08 |
+| vo1 mit Gate (ohne Vorhersage) | nein | 10,2 / 26,0 | 11,9 | 13,1 / **82,8** | 0,15 |
+
+**Vergleich mit der Vorhersage:** (1) 21,7 ≤ 25,7: getroffen. (2) 23,9 ≤ 28,4: getroffen. (3) 6,0 innerhalb ±0,5 von 6,3: getroffen. (4) 0,58 ≥ 0,58: getroffen (knapp). (5) Pose gleich: getroffen. **5 von 5.**
+
+**Schluss:** Auf den Testepisoden (Fang-Automat, Pose gut) schneidet das Gate die Ausreißer der erinnerten Dosen um ein Fünftel ab. Auf vo1 ist die H1-Pose selbst schlecht (Median 10, p90 26 cm): die Planer-Stack-Bahnen (Umwege, Sweeps, Banden-Stopps) liegen außerhalb dessen, worauf H1 trainiert ist, und dann verwirft das Gate richtige Sichtungen, die erinnerten Dosen werden viel schlechter (p90 39 → 83 cm). Das Gate bleibt deshalb Option (`can_gate`, Standard aus); es hilft nur, wenn die Pose stimmt. Der eigentliche Engpass für den Planer-Stack ist die H1-Pose auf Stack-Bahnen → H1 auf Stack-Episoden (Sim sim_s1_v7 + live) nachtrainieren.
+
+**Belege:** `netresearch/hexa_e3a.py` (`can_gate`), Diagnoseskripte im Scratchpad, Vorhersage-Commit 3c09fe1.
+
 ## Laufend / offen
 
-- HexaPush N2, Ausreißer-Gate in der Dosen-Karte, Vorhersage vor dem Testlauf (2026-12-18, Hinweis der Architektin nach Live vo1: eine Blau→Grün-Verwechslung zog Grün 50 cm in die Tischmitte): `_EKF.can_update` mit `can_gate=(χ², n)`: Sichtung, die nicht zur gemerkten Dose passt (Mahalanobis über S + C > χ²), wird verworfen; nach n Verwerfungen in Folge springt die Dose an den neuen Ort (verschoben). Bei E3aH1 nur in der Ausgabe-Karte, der B1-Zustand für die GRU bleibt wie im Training. Auf der Validierung (vh05+vh06+vc02, 11 Ep., aufrecht/gedreht) gesehen: E3aB1 mit Gate schlechter (erinnert p90 31 → 45–50 cm, die driftende Pose lässt echte Sichtungen als Ausreißer erscheinen), E3aH1 mit (9,21; 3) besser (erinnert p90 25,0 → 21,7 / gedreht 28,6 → 21,9 cm, im Bild p90 15,0 → 13,5, Median gleich), (9,21; 2) und (13,8; 2) schwächer. Gewählt: E3aH1 mit (9,21; 3), E3aB1 ohne Gate. Vorhersage (Test 28 Ep., Gewichte s1, gegen E3aH1 ohne Gate): (1) erinnert p90 aufrecht ≤ 25,7 cm (ohne 27,7); (2) gedreht ≤ 28,4 cm (ohne 30,4); (3) Dose im Bild Median aufrecht innerhalb ±0,5 cm von 6,3; (4) can_cov90 aufrecht ≥ 0,58 (ohne 0,55); (5) Pose unverändert (gleiche Zahlen).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
