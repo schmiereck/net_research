@@ -50,10 +50,11 @@ Requests:
         -> arrays [["act", "int64", [1]]]: our GRU memory + look2 planner (stateful over the episode; prev = the
         action EXECUTED after the previous frame, 13 at the episode start); the caller applies the safety shield
     {"op": "hexa_load", ..., "e3a": "h1" | "b1" | "b1_unanchored" | null, "e3a_weights": <path> | null,
-     "e3a_yaw_var_scale": 1.0}
+     "e3a_yaw_var_scale": null}
         optional E3a space memory (HexaPush SPEC 0.3 section 7.2, netresearch/hexa_e3a.py) on the "encoder":
-        h1 = E3aH1 (learned pose + explicit can map; weights default share e3a_h1_<encoder>_s1.pt, only trained for
-        v17t and home starts), b1 = E3aB1 home prior, b1_unanchored = E3aB1 with 12 yaw hypotheses
+        h1 = E3aH1 (learned pose + explicit can map; weights default share e3a_h2_<encoder>_s0.pt, fallback
+        e3a_h1_<encoder>_s1.pt; only trained for v17t and home starts; e3a_yaw_var_scale default 1.5),
+        b1 = E3aB1 home prior, b1_unanchored = E3aB1 with 12 yaw hypotheses
     {"op": "hexa_e3a_reset", "yaw0": 0.0}                                             -> {"ok": true}
         new episode; yaw0 = start yaw (0 when the robot starts facing goal B, i.e. tasks with target goal A; pi else)
     {"op": "hexa_e3a_step", "arrays": [fov [1,...], per [1,...], head [1,2] (commanded pan, tilt deg),
@@ -214,7 +215,7 @@ def main():
                     if head.get("e3a"):
                         from netresearch.hexa_e3a import E3aServer
                         hexa["e3a"] = E3aServer(hexa["reader"], head["encoder"], head["e3a"], head.get("e3a_weights"),
-                                                head.get("e3a_yaw_var_scale", 1.0))
+                                                head.get("e3a_yaw_var_scale"))
                     if head.get("mem"):
                         from netresearch.hexa_memory import MemPlanner
                         hexa["planner"] = MemPlanner(head["mem"])

@@ -28,6 +28,7 @@ MOTION_B1 = {
     7: (0.0, 0.0, 14.9), 8: (0.0, 0.0, -14.9),
 }
 NOISE_B1 = {"fwd": 0.4, "yaw": 0.5, "yaw0": 3.0}
+YAW_VAR_SCALE = 1.5          # standard since 2026-12-18 (E3aH1): yaw variance of the learned pose x 1.5 (validation, LOGBUCH)
 
 
 def wrap(a):
@@ -259,7 +260,7 @@ class E3aH1:
     can map explicit (per-can 2x2 Kalman as in E3aB1, fed with the H1 pose and its covariance). Home start only.
     Weights: share e3a_h1_<enc>_s<seed>.pt (scripts/hexa_e3a_learn.py --save)."""
 
-    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5, can_gate=None, yaw_var_scale=1.0):
+    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5, can_gate=None, yaw_var_scale=YAW_VAR_SCALE):
         import torch
         self.torch = torch
         sd = torch.load(weights, map_location="cpu")
@@ -302,20 +303,24 @@ class E3aH1:
 # ---------------------------------------------------------------- policy_server ops (hexa_e3a_reset / hexa_e3a_step)
 
 def default_weights(encoder):
+    """Standard since 2026-12-18 (user via the architect): H2-s0 (H1 retrained with planner-stack episodes);
+    fallback H1-s1 when no H2 exists for this encoder."""
     from netresearch import hexa_percept as hp
-    return hp.share_dir() / f"e3a_h1_{encoder}_s1.pt"
+    h2 = hp.share_dir() / f"e3a_h2_{encoder}_s0.pt"
+    return h2 if h2.exists() else hp.share_dir() / f"e3a_h1_{encoder}_s1.pt"
+
 
 
 class E3aServer:
     """Wraps a hexa_code.Reader (encoder with range head) and one E3a instance for the policy server.
     kind: "h1" (E3aH1, weights trained for this encoder), "b1" (E3aB1 home), "b1_unanchored"."""
 
-    def __init__(self, reader, encoder, kind="h1", weights=None, yaw_var_scale=1.0):
+    def __init__(self, reader, encoder, kind="h1", weights=None, yaw_var_scale=None):
         if reader.Rg is None:
             raise ValueError("E3a needs an encoder with the range head (v16 on)")
         self.rd, self.kind = reader, kind
         self.weights = str(weights or default_weights(encoder))
-        self.yaw_var_scale = float(yaw_var_scale)
+        self.yaw_var_scale = float(YAW_VAR_SCALE if yaw_var_scale is None else yaw_var_scale)
         if kind == "h1":
             from pathlib import Path
             if not Path(self.weights).exists():
