@@ -64,6 +64,8 @@ class _EKF:
         self.m = np.full((4, 2), np.nan)
         self.S = np.tile(np.eye(2), (4, 1, 1))
         self.age = np.full(4, -1)
+        self.gate = None                     # (chi2, n): outlier gate on can sightings, relocate after n rejects in a row
+        self.rej = np.zeros(4, int)
 
     def predict(self, a, cyc):
         dx, dy, dyaw = self.motion.get(int(a), (0.0, 0.0, 0.0))
@@ -115,10 +117,16 @@ class _EKF:
             return
         if not self.memory or np.isnan(self.m[k, 0]):
             self.m[k], self.S[k] = w, C
+        elif self.gate is not None and (w - self.m[k]) @ np.linalg.solve(self.S[k] + C, w - self.m[k]) > self.gate[0]:
+            self.rej[k] += 1                 # sighting does not fit the remembered can: misread or the can was moved
+            if self.rej[k] < self.gate[1]:
+                return
+            self.m[k], self.S[k] = w, C      # persistent: the can is elsewhere now
         else:
             K = self.S[k] @ np.linalg.inv(self.S[k] + C)
             self.m[k] = self.m[k] + K @ (w - self.m[k])
             self.S[k] = (np.eye(2) - K) @ self.S[k]
+        self.rej[k] = 0
         self.age[k] = 0
 
     def in_pusher(self, k):
@@ -136,7 +144,7 @@ class E3aB1:
     """Explicit E3a reference (EKF pose with goal landmarks + per-can Kalman map), SPEC e3a_v1 in/out."""
 
     def __init__(self, start="home", yaw0=0.0, motion=None, noise=None, goals=True, memory=True,
-                 vis_thr=0.5, pusher=False, pan_max=7.5):
+                 vis_thr=0.5, pusher=False, pan_max=7.5, can_gate=None):
         motion, noise = motion or MOTION_B1, noise or NOISE_B1
         if start == "home":
             P0 = np.diag([0.10 ** 2, 0.10 ** 2, math.radians(15) ** 2])
@@ -148,6 +156,8 @@ class E3aB1:
         else:
             raise ValueError(start)
         self.start, self.vis_thr, self.pusher, self.pan_max = start, vis_thr, pusher, pan_max
+        for f in self.h:
+            f.gate = can_gate
 
     def best(self):
         return max(self.h, key=lambda f: f.ll)                           # ties -> first (yaw0) hypothesis
@@ -249,7 +259,7 @@ class E3aH1:
     can map explicit (per-can 2x2 Kalman as in E3aB1, fed with the H1 pose and its covariance). Home start only.
     Weights: share e3a_h1_<enc>_s<seed>.pt (scripts/hexa_e3a_learn.py --save)."""
 
-    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5):
+    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5, can_gate=None):
         import torch
         self.torch = torch
         sd = torch.load(weights, map_location="cpu")
@@ -258,6 +268,7 @@ class E3aH1:
         self.net.eval()
         self.b1 = E3aB1(start="home", yaw0=yaw0, pan_max=pan_max, vis_thr=vis_thr)
         self.map = _EKF((0.0, 0.0, yaw0), np.eye(3) * 1e-4, MOTION_B1, NOISE_B1)
+        self.map.gate = can_gate             # only the output map; the B1 state fed to the GRU stays as in training
         self.h, self.yaw0, self.pan_max, self.vis_thr = None, yaw0, pan_max, vis_thr
 
     def step(self, inp):
