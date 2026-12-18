@@ -11418,8 +11418,39 @@ Die Pose der Klasse E3aH1 ist identisch mit dem reinen H1 aus dem Trainingsskrip
 
 **Belege:** `netresearch/hexa_e3a.py` (`can_gate`), Diagnoseskripte im Scratchpad, Vorhersage-Commit 3c09fe1.
 
+## 2026-12-18 — HexaPush N2: H2 (gelernte Pose auch auf Planer-Stack-Bahnen) gegen H1 und E3aB1
+
+**Frage:** Die H1-Pose versagt auf den Bahnen des neuen Planer-Stacks (Umwege, Sweeps, Banden-Stopps; vo1 10/26 cm). Hilft Nachtrainieren mit Stack-Episoden aus sim_s1_v7 und live, ohne die alten Fang-Bahnen zu verlieren?
+
+**Vorhersage** (aus „Laufend / offen“, vor dem Testlauf):
+
+> - HexaPush N2, H2 = H1 nachtrainiert auf Planer-Stack-Bahnen, Vorhersage vor dem Testlauf (2026-12-18, Datensätze von der Architektin: 300 sim_s1_v7-full_trip-Episoden mit Trainings-Optik ohne real_lab, Seeds 101–115, und 22 Live-`--home-stack`-Episoden mit Overhead): `hexa_e3a_learn.py --stack`, gleiche Architektur und Einstellungen wie H1, Training = alte 241 Heimstart-Episoden (3 mehr als zuvor, weil die Start-Gier jetzt nach Aufgabe geprüft wird) + Sim-Seeds 101–112 (240) + live vs1–vs3 mit Heimstart (3), je aufrecht/gedreht ×2 Rauschziehungen; Validierung alte 11 + Sim-Seeds 113–115 (60); Seeds 0/1, gewählt s0 (Val-NLL −9,68 gegen −9,64). Test: alte 28, live vh1+vp1 (8 Ep., nie im Training), vo1 (2 Ep., Hindernis von Hand) getrennt. Vorher gesehen: Validierung (Pose med/p90): alt B1 3,8/8,0, H1 3,6/8,1, H2 3,6/7,5; Sim B1 5,9/15,5, H1 7,1/17,9, H2 4,8/11,3 cm; Dosen im Bild alt H1 5,3 / H2 6,2, Sim 8,3 / 5,7 cm; auf vo1 H1 (E3aH1) schon gesehen: Pose 10,2/26,0 cm. Vorhersage (E3aH1 mit H2 gegen E3aH1 mit H1 bzw. E3aB1): (1) live vh1+vp1 Pose p90 H2 mindestens 20 % kleiner als H1; (2) live vh1+vp1 Pose-Median H2 ≤ E3aB1; (3) vo1 Pose-Median H2 ≤ 8,0 cm; (4) alte 28 Pose p90 H2 ≤ 7,5 cm (H1 6,7); (5) alte 28 Dose im Bild Median H2 ≤ 7,0 cm; (6) live vh1+vp1 Heim p90 H2 < E3aB1.
+
+**Gemacht:** wie in der Vorhersage; Auswertung `hexa_e3a_learn.py --stack --test --weights e3a_h2_v17t_s0.pt` (E3aB1, E3aH1 mit H1-s1, E3aH1 mit H2-s0, jeweils ohne Gate).
+
+**Ergebnis:**
+
+| Testmenge | | Pose med / p90 cm | Gier p90 ° | Heim p90 cm | pose_cov90 | Dose im Bild med cm | erinnert p90 cm | can_cov90 |
+|---|---|---|---|---|---|---|---|---|
+| live vh1+vp1 (8) | E3aB1 | 7,3 / 13,4 | 20,3 | 14,5 | 0,88 | 6,3 | 13,6 | 0,61 |
+| | E3aH1 (H1) | 4,5 / 13,4 | 17,2 | 15,8 | 0,62 | 6,0 | 10,2 | 0,55 |
+| | **E3aH1 (H2)** | 5,0 / **7,8** | 14,6 | **8,8** | 0,91 | 6,2 | 10,5 | 0,60 |
+| vo1 (2, Hindernis) | E3aB1 | 10,8 / 39,9 | 42,1 | 42,2 | 0,61 | 13,2 | 36,7 | 0,08 |
+| | E3aH1 (H1) | 10,2 / 26,0 | 22,9 | 27,3 | 0,35 | 12,0 | 38,8 | 0,08 |
+| | E3aH1 (H2) | 8,0 / 34,1 | 24,4 | 36,0 | 0,57 | 14,1 | 37,1 | 0,25 |
+| alte 28 | E3aB1 | 4,0 / 10,2 | 17,5 | 13,3 | 0,83 | 6,9 | 32,7 | 0,54 |
+| | E3aH1 (H1) | 3,3 / 6,7 | 12,9 | 7,8 | 0,84 | 6,3 | 27,7 | 0,55 |
+| | E3aH1 (H2) | 3,9 / 6,9 | 12,7 | 8,0 | 0,94 | 5,8 | 31,0 | 0,60 |
+| alte 28 gedreht | E3aH1 (H1) | 3,8 / 7,6 | 13,8 | 8,8 | 0,78 | 5,7 | 30,4 | 0,54 |
+| | E3aH1 (H2) | 3,8 / 7,0 | 13,2 | 7,7 | 0,92 | 6,3 | 33,5 | 0,59 |
+
+**Vergleich mit der Vorhersage:** (1) live p90 7,8 statt 13,4 (−42 %): getroffen. (2) live Median 5,0 ≤ E3aB1 7,3: getroffen. (3) vo1 Median 8,03 > 8,0: knapp nicht getroffen. (4) alte 28 p90 6,9 ≤ 7,5: getroffen. (5) alte 28 Dose im Bild 5,8 ≤ 7,0: getroffen. (6) live Heim p90 8,8 < 14,5: getroffen. **5 von 6.**
+
+**Schluss:** Auf den echten Stack-Läufen vh1+vp1 halbiert H2 die Pose-Ausreißer gegenüber H1 und E3aB1 (p90 7,8 statt 13,4 cm, Heimphase 8,8 statt 14,5–15,8 cm), und die Pose-Kovarianz ist jetzt gut kalibriert (0,91–0,94 statt 0,62). Auf den alten Fang-Bahnen bleibt H2 fast so gut wie H1 (p90 6,9 statt 6,7; Median 3,9 statt 3,3 cm). vo1 (Hindernis von Hand, Sweeps über 245 Schritte) bleibt schwer: Median besser, p90 schlechter als H1 (34 statt 26 cm). Erinnerte Dosen in den Ausreißern nicht besser. Empfehlung: E3aH1 mit H2 (`e3a_h2_v17t_s0.pt`) für den Planer-Stack.
+
+**Belege:** `scripts/hexa_e3a_learn.py --stack`, `results/hexa_e3a_learn.jsonl` (Zeilen mit `set`), Gewichte `e3a_h2_v17t_s0/s1.pt` auf dem Share, Vorhersage-Commit 5367b70.
+
 ## Laufend / offen
 
-- HexaPush N2, H2 = H1 nachtrainiert auf Planer-Stack-Bahnen, Vorhersage vor dem Testlauf (2026-12-18, Datensätze von der Architektin: 300 sim_s1_v7-full_trip-Episoden mit Trainings-Optik ohne real_lab, Seeds 101–115, und 22 Live-`--home-stack`-Episoden mit Overhead): `hexa_e3a_learn.py --stack`, gleiche Architektur und Einstellungen wie H1, Training = alte 241 Heimstart-Episoden (3 mehr als zuvor, weil die Start-Gier jetzt nach Aufgabe geprüft wird) + Sim-Seeds 101–112 (240) + live vs1–vs3 mit Heimstart (3), je aufrecht/gedreht ×2 Rauschziehungen; Validierung alte 11 + Sim-Seeds 113–115 (60); Seeds 0/1, gewählt s0 (Val-NLL −9,68 gegen −9,64). Test: alte 28, live vh1+vp1 (8 Ep., nie im Training), vo1 (2 Ep., Hindernis von Hand) getrennt. Vorher gesehen: Validierung (Pose med/p90): alt B1 3,8/8,0, H1 3,6/8,1, H2 3,6/7,5; Sim B1 5,9/15,5, H1 7,1/17,9, H2 4,8/11,3 cm; Dosen im Bild alt H1 5,3 / H2 6,2, Sim 8,3 / 5,7 cm; auf vo1 H1 (E3aH1) schon gesehen: Pose 10,2/26,0 cm. Vorhersage (E3aH1 mit H2 gegen E3aH1 mit H1 bzw. E3aB1): (1) live vh1+vp1 Pose p90 H2 mindestens 20 % kleiner als H1; (2) live vh1+vp1 Pose-Median H2 ≤ E3aB1; (3) vo1 Pose-Median H2 ≤ 8,0 cm; (4) alte 28 Pose p90 H2 ≤ 7,5 cm (H1 6,7); (5) alte 28 Dose im Bild Median H2 ≤ 7,0 cm; (6) live vh1+vp1 Heim p90 H2 < E3aB1.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
