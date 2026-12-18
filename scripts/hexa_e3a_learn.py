@@ -53,9 +53,12 @@ def home_start(e):
 SHARE = Path(r"C:\Users\thomas\OneDrive\Dokumente\#Projekte\NetResearch\data\hexapush")
 SIM_VAL_SEEDS = (113, 114, 115)
 LIVE_TEST = ("vh1", "vp1", "vo1")          # live planner-stack series held out (vo1: obstacle by hand, own row)
+LIVE_NEW = ("vh2", "vf1")                  # exported 2026-12-18 (vf1 with the new RaspClaws straight-walk calibration): held out
+PUSH_VAL_SEEDS = (208, 209)
+VG1 = ["1797625195", "1797625360", "1797625491", "1797625648"]
 
 
-def stack_episodes():
+def stack_episodes(push=False):
     """Planner-stack episodes (HexaPush tools/export_e3a_stack_episodes.py): sim_s1_v7 full_trip (train seeds 101-112,
     val 113-115) and live --home-stack (vs1-vs3 home starts for training; vh1, vp1, vo1 held out)."""
     sim = json.load(open(SHARE / "e3a_stack_sim_v7" / "manifest.json"))
@@ -63,15 +66,23 @@ def stack_episodes():
     for f in sorted((SHARE / "e3a_stack_sim_v7").glob("*.npz")):
         seed = int(np.load(f)["scene_seed"])
         (va if seed in SIM_VAL_SEEDS else tr).append(str(f))
+    if push:                               # push_goal / collect_center / push_corners, seeds 201-207 train, 208-209 val
+        for f in sorted((SHARE / "e3a_stack_sim_v7_push").glob("*.npz")):
+            seed = int(np.load(f)["scene_seed"])
+            (va if seed in PUSH_VAL_SEEDS else tr).append(str(f))
+    tn = []
     live = json.load(open(SHARE / "e3a_stack_live" / "manifest.json"))
     for ep in live["episodes"]:
         f = str(next((SHARE / "e3a_stack_live").glob(f"live_fsm_*_{ep['stamp']}.npz")))
         if ep["series"] == "vo1":
             vo.append(f)
+        elif ep["series"] in LIVE_NEW:
+            tn.append(f)
         elif ep["series"] in LIVE_TEST:
             te.append(f)
         elif home_start(np.load(f)):
             tr.append(f)
+    stack_episodes.live_new = tn
     return tr, va, te, vo, sim.get("count")
 
 
@@ -283,6 +294,9 @@ def main():
                     "episodes and the held-out live stack series")
     ap.add_argument("--tag", default="h1", help="weights name e3a_<tag>_<enc>_s<seed>.pt with --save")
     ap.add_argument("--weights", default="", help="with --stack --test: evaluate these weights, no training")
+    ap.add_argument("--push", action="store_true", help="with --stack: add the push / multi-can sim episodes")
+    ap.add_argument("--compare", default="", help="with --stack --test: extra weights to compare (e.g. H2)")
+    ap.add_argument("--yvs", type=float, default=1.0, help="yaw_var_scale for the evaluated learned weights")
     a = ap.parse_args()
     if a.stack:
         return main_stack(a)
@@ -334,11 +348,12 @@ def main():
 
 def main_stack(a):
     tr_st, va_st, te_st = episodes()
-    s_tr, s_va, s_te, s_vo, n_sim = stack_episodes()
+    s_tr, s_va, s_te, s_vo, n_sim = stack_episodes(push=a.push)
+    s_tn = stack_episodes.live_new
     print(f"old train {len(tr_st)} val {len(va_st)} test {len(te_st)}; stack train {len(s_tr)} val {len(s_va)} "
-          f"live test {len(s_te)} vo1 {len(s_vo)} (sim manifest {n_sim})", flush=True)
+          f"live test {len(s_te)} new {len(s_tn)} vo1 {len(s_vo)} (sim manifest {n_sim})", flush=True)
     if a.weights:
-        return evaluate_stack(a, Path(a.weights), te_st, s_te, s_vo)
+        return evaluate_stack(a, Path(a.weights), te_st, s_te, s_vo, s_tn)
     t0 = time.time()
     rng = np.random.default_rng(123)
     tr = [build(st, a.enc, rot, rng) for st in tr_st + s_tr for rot in (False, True) for _ in range(2)]
@@ -355,16 +370,22 @@ def main_stack(a):
             best = (vl, w)
     print(f"chosen by val NLL: {best[1].name}", flush=True)
     if a.test:
-        evaluate_stack(a, best[1], te_st, s_te, s_vo)
+        evaluate_stack(a, best[1], te_st, s_te, s_vo, s_tn)
 
 
-def evaluate_stack(a, wbest, te_st, s_te, s_vo):
+def evaluate_stack(a, wbest, te_st, s_te, s_vo, s_tn=()):
     old_w = SHARE / f"e3a_h1_{a.enc}_s1.pt"
     best = (None, wbest)
     sets = {"old28": te_st, "live_stack": s_te, "vo1": s_vo}
+    if s_tn:
+        sets["live_new"] = list(s_tn)
+    if a.push:                             # first live push_goal series vg1 (HexaPush 3318bd7, driven with H2-s0)
+        sets["live_push_vg1"] = VG1
     makers = {"E3aB1": lambda y: E3aB1(start="home", yaw0=y),
-              "E3aH1_old": lambda y: E3aH1(str(old_w), yaw0=y),
-              f"E3aH1_{a.tag}": lambda y: E3aH1(str(best[1]), yaw0=y)}
+              "E3aH1_old": lambda y: E3aH1(str(old_w), yaw0=y, yaw_var_scale=1.0),
+              f"E3aH1_{a.tag}": lambda y: E3aH1(str(best[1]), yaw0=y, yaw_var_scale=a.yvs)}
+    if a.compare:
+        makers[f"E3aH1_{Path(a.compare).stem}"] = lambda y: E3aH1(a.compare, yaw0=y, yaw_var_scale=a.yvs)
     for sname, sts in sets.items():
         for rot in ((False, True) if sname == "old28" else (False,)):
             for k, mk in makers.items():
