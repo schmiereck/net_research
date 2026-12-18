@@ -26,7 +26,7 @@ import torch.nn as nn
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
 import hexa_overhead_export as ex  # noqa: E402
-from hexa_e3a_bench import cache, metrics  # noqa: E402
+from hexa_e3a_bench import cache, epfile, metrics  # noqa: E402
 from netresearch.hexa_e3a import E3aB1, E3aH1, h1_features, make_net, meas, wrap  # noqa: E402
 
 TEST = "vh12 vh13 vh14 vt01 vt02 vt03 vt04".split()
@@ -36,13 +36,43 @@ PAN_MAX = 7.5
 SWAP = [0, 1, 2, 3, 5, 4]
 
 
+def base_yaw0(e):
+    """SPEC convention: start facing +x (yaw0 0) for target goal A (even task), pi for goal B (odd task)."""
+    return math.pi if int(e["task_id"][0]) % 2 else 0.0
+
+
 def home_start(e):
     ok = e["gt_valid"]
     if not ok.any():
         return False
     i = int(np.argmax(ok))
     g = e["gt_robot_xy_yaw"][i]
-    return i <= 3 and math.hypot(g[0], g[1]) < 0.10 and abs(math.degrees(g[2])) < 25
+    return i <= 3 and math.hypot(g[0], g[1]) < 0.10 and abs(math.degrees(wrap(g[2] - base_yaw0(e)))) < 25
+
+
+SHARE = Path(r"C:\Users\thomas\OneDrive\Dokumente\#Projekte\NetResearch\data\hexapush")
+SIM_VAL_SEEDS = (113, 114, 115)
+LIVE_TEST = ("vh1", "vp1", "vo1")          # live planner-stack series held out (vo1: obstacle by hand, own row)
+
+
+def stack_episodes():
+    """Planner-stack episodes (HexaPush tools/export_e3a_stack_episodes.py): sim_s1_v7 full_trip (train seeds 101-112,
+    val 113-115) and live --home-stack (vs1-vs3 home starts for training; vh1, vp1, vo1 held out)."""
+    sim = json.load(open(SHARE / "e3a_stack_sim_v7" / "manifest.json"))
+    tr, va, te, vo = [], [], [], []
+    for f in sorted((SHARE / "e3a_stack_sim_v7").glob("*.npz")):
+        seed = int(np.load(f)["scene_seed"])
+        (va if seed in SIM_VAL_SEEDS else tr).append(str(f))
+    live = json.load(open(SHARE / "e3a_stack_live" / "manifest.json"))
+    for ep in live["episodes"]:
+        f = str(next((SHARE / "e3a_stack_live").glob(f"live_fsm_*_{ep['stamp']}.npz")))
+        if ep["series"] == "vo1":
+            vo.append(f)
+        elif ep["series"] in LIVE_TEST:
+            te.append(f)
+        elif home_start(np.load(f)):
+            tr.append(f)
+    return tr, va, te, vo, sim.get("count")
 
 
 def episodes():
@@ -62,14 +92,14 @@ def episodes():
 
 def build(st, enc, rot=False, rng=None):
     """One episode -> dict of arrays: x [T,F] (G1 features), lat [T,128], b1 [T,27], targets and masks."""
-    e = np.load(next(ex.EP.glob(f"live_fsm_*_{st}.npz")))
+    e = np.load(epfile(st))
     o = cache(enc, st)
     T = len(e["action_id"])
     pan = e["head_pan_deg"].astype(np.float32)
     tilt = e["head_tilt_deg"].astype(np.float32)
     acts = e["action_id"].astype(int)
     cyc = e["amount_cycles"].astype(np.float32) if "amount_cycles" in e.files else np.ones(T, np.float32)
-    yaw0 = math.pi if rot else 0.0
+    yaw0 = float(wrap(base_yaw0(e) + (math.pi if rot else 0.0)))
     f = E3aB1(start="home", yaw0=yaw0, pan_max=PAN_MAX)
     X, B, SEEN = [], [], []
     for t in range(T):
@@ -192,7 +222,7 @@ def recs(net, d, kind):
 
 def gt_view(st, rot):
     """Episode file as a dict, gt rotated by 180 deg when rot (for metrics)."""
-    e = dict(np.load(next(ex.EP.glob(f"live_fsm_*_{st}.npz"))))
+    e = dict(np.load(epfile(st)))
     if rot:
         g = e["gt_robot_xy_yaw"].copy(); g[:, :2] *= -1; g[:, 2] = wrap(g[:, 2] + np.pi)
         e["gt_robot_xy_yaw"], e["gt_cans_xy"] = g, -e["gt_cans_xy"]
@@ -206,10 +236,10 @@ def evaluate(net, ds, kind):
 
 def run_class(make, st, enc, rot):
     """Drive an E3a class (E3aB1 / E3aH1) with raw encoder outputs; rot: world turned 180 deg (goals swapped)."""
-    e = np.load(next(ex.EP.glob(f"live_fsm_*_{st}.npz")))
+    e = np.load(epfile(st))
     o = cache(enc, st)
     T = len(e["action_id"])
-    f = make(math.pi if rot else 0.0)
+    f = make(float(wrap(base_yaw0(e) + (math.pi if rot else 0.0))))
     rec = []
     for t in range(T):
         ix = SWAP if rot else list(range(6))
@@ -248,7 +278,14 @@ def main():
     ap.add_argument("--save", action="store_true", help="save the weights to the share (e3a_<kind>_<enc>_s<seed>.pt)")
     ap.add_argument("--hybrid", default="", help="weights file: evaluate E3aB1, E3aH1 (hybrid) and pure H1 on the "
                     "test episodes, upright and turned 180 deg, then exit")
+    ap.add_argument("--stack", action="store_true", help="add the planner-stack episodes (sim_s1_v7 + live) to training "
+                    "and validation; with --test evaluate E3aB1 / E3aH1 (old s1 weights) / E3aH1 (new) on the 28 old test "
+                    "episodes and the held-out live stack series")
+    ap.add_argument("--tag", default="h1", help="weights name e3a_<tag>_<enc>_s<seed>.pt with --save")
+    ap.add_argument("--weights", default="", help="with --stack --test: evaluate these weights, no training")
     a = ap.parse_args()
+    if a.stack:
+        return main_stack(a)
     if a.hybrid:
         _, _, te_st = episodes()
         sd = torch.load(a.hybrid, map_location="cpu")
@@ -293,6 +330,51 @@ def main():
             if a.out:
                 with open(a.out, "a", encoding="utf-8") as f:
                     f.write(json.dumps(row) + "\n")
+
+
+def main_stack(a):
+    tr_st, va_st, te_st = episodes()
+    s_tr, s_va, s_te, s_vo, n_sim = stack_episodes()
+    print(f"old train {len(tr_st)} val {len(va_st)} test {len(te_st)}; stack train {len(s_tr)} val {len(s_va)} "
+          f"live test {len(s_te)} vo1 {len(s_vo)} (sim manifest {n_sim})", flush=True)
+    if a.weights:
+        return evaluate_stack(a, Path(a.weights), te_st, s_te, s_vo)
+    t0 = time.time()
+    rng = np.random.default_rng(123)
+    tr = [build(st, a.enc, rot, rng) for st in tr_st + s_tr for rot in (False, True) for _ in range(2)]
+    va = [build(st, a.enc) for st in va_st + s_va]
+    print(f"built {len(tr)} train / {len(va)} val sequences in {time.time() - t0:.0f}s", flush=True)
+    old_w = SHARE / f"e3a_h1_{a.enc}_s1.pt"
+    best = None
+    for seed in a.seeds:
+        net, vl = train("H1", seed, tr, va, a.epochs, sys.stdout)
+        w = SHARE / f"e3a_{a.tag}_{a.enc}_s{seed}.pt"
+        torch.save(net.state_dict(), w)
+        print(json.dumps({"tag": a.tag, "seed": seed, "val_nll": round(vl, 4), "n_train": len(tr), "weights": w.name}), flush=True)
+        if best is None or vl < best[0]:
+            best = (vl, w)
+    print(f"chosen by val NLL: {best[1].name}", flush=True)
+    if a.test:
+        evaluate_stack(a, best[1], te_st, s_te, s_vo)
+
+
+def evaluate_stack(a, wbest, te_st, s_te, s_vo):
+    old_w = SHARE / f"e3a_h1_{a.enc}_s1.pt"
+    best = (None, wbest)
+    sets = {"old28": te_st, "live_stack": s_te, "vo1": s_vo}
+    makers = {"E3aB1": lambda y: E3aB1(start="home", yaw0=y),
+              "E3aH1_old": lambda y: E3aH1(str(old_w), yaw0=y),
+              f"E3aH1_{a.tag}": lambda y: E3aH1(str(best[1]), yaw0=y)}
+    for sname, sts in sets.items():
+        for rot in ((False, True) if sname == "old28" else (False,)):
+            for k, mk in makers.items():
+                m = metrics([run_class(mk, st, a.enc, rot) for st in sts], BAD)
+                row = {"set": sname, "rot180": rot, "kind": k, "weights": best[1].name, "enc": a.enc, "n_eps": len(sts),
+                       "test": {x: v for x, v in m.items() if x in KEYS}}
+                print(json.dumps(row), flush=True)
+                if a.out:
+                    with open(a.out, "a", encoding="utf-8") as f:
+                        f.write(json.dumps(row) + "\n")
 
 
 if __name__ == "__main__":

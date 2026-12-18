@@ -35,18 +35,25 @@ def wrap(a):
     return (a + np.pi) % (2 * np.pi) - np.pi
 
 
+def epfile(st):
+    """Episode id -> npz path: a live_fsm stamp, or a full path to an npz in the live_fsm format (e.g. sim stack)."""
+    if str(st).endswith(".npz"):
+        return Path(st)
+    return next(ex.EP.glob(f"live_fsm_*_{st}.npz"))
+
+
 def cache(enc, stamp, encs={}):
     """Encoder outputs for every frame of one episode (cached on the share)."""
     d = hp.share_dir() / f"e3a_cache_{enc}"
     d.mkdir(exist_ok=True)
-    f = d / f"{stamp}.npz"
+    f = d / f"{Path(stamp).stem if str(stamp).endswith('.npz') else stamp}.npz"
     if f.exists():
         return dict(np.load(f))
     if enc not in encs:
         from hexa_range_eval import load_enc
         encs[enc] = load_enc(*(enc.split("@")[0], int(enc.split("@")[1])) if "@" in enc else (enc,))
     E, Rg = encs[enc]
-    e = np.load(next(ex.EP.glob(f"live_fsm_*_{stamp}.npz")))
+    e = np.load(epfile(stamp))
     head = np.stack([e["head_pan_deg"], e["head_tilt_deg"]], -1).astype(np.float32)
     P, V, R = hp.rng_predict(E, Rg, e["fovea_rgb"], e["periph_rgb"], head)
     import torch
@@ -80,7 +87,7 @@ def calibrate_motion(series):
     R = {}
     for se in series:
         for st in ex.LATER[se].split():
-            d = np.load(next(ex.EP.glob(f"live_fsm_*_{st}.npz")))
+            d = np.load(epfile(st))
             g, v = d["gt_robot_xy_yaw"], d["gt_valid"] & (np.abs(d["gt_dt_ms"]) <= 60)
             for t in range(len(g) - 1):
                 if v[t] and v[t + 1] and float(d["amount_cycles"][t]) == 1.0:
@@ -174,7 +181,7 @@ class B0:
 
 
 def run_episode(stamp, enc, kind):
-    e = np.load(next(ex.EP.glob(f"live_fsm_*_{stamp}.npz")))
+    e = np.load(epfile(stamp))
     o = cache(enc, stamp)
     T = len(e["action_id"])
     f = B0(goals=kind != "O0", memory=kind != "M0")
@@ -206,7 +213,7 @@ def run_episode(stamp, enc, kind):
 def run_episode_cls(stamp, enc, start):
     """Reference class netresearch.hexa_e3a.E3aB1 (task-free; start 'home' or 'unanchored')."""
     from netresearch.hexa_e3a import E3aB1
-    e = np.load(next(ex.EP.glob(f"live_fsm_*_{stamp}.npz")))
+    e = np.load(epfile(stamp))
     o = cache(enc, stamp)
     T = len(e["action_id"])
     cip_p = e["learned_cip_p"] if "learned_cip_p" in e.files else None
