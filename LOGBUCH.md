@@ -11462,8 +11462,35 @@ Die Pose der Klasse E3aH1 ist identisch mit dem reinen H1 aus dem Trainingsskrip
 
 **Belege:** `netresearch/hexa_e3a.py`, `scripts/policy_server.py`, Diagnoseskript im Scratchpad, Meldung der Architektin 2026-12-18.
 
+## 2026-12-18 — HexaPush N2: H3 (+ Schiebe-/Mehrdosen-Bahnen aus der Sim) gegen H2
+
+**Frage:** Hält die gelernte Pose auf langen Schiebewegen mit Dose im Schieber besser, wenn H2 zusätzlich mit 180 sim_s1_v7-Schiebe-/Mehrdosen-Episoden trainiert wird?
+
+**Vorhersage** (aus „Laufend / offen“, vor dem Testlauf):
+
+> - HexaPush N2, H3 = H2-Rezept + Schiebe-/Mehrdosen-Bahnen, Vorhersage vor dem Testlauf (2026-12-18, Auftrag des Nutzers über die Architektin vor dem ersten Live-push_goal; Daten der Architektin: 180 sim_s1_v7-Episoden push_goal/collect_center/push_corners, Seeds 201–209, bis 220 Schritte): `hexa_e3a_learn.py --stack --push --tag h3`, Training wie H2 + Push-Seeds 201–207, Validierung wie H2 + Push-Seeds 208–209; Seeds 0/1, gewählt s1 (Val-NLL −8,49 gegen −8,31). Test (nie im Training): alte 28, live vh1+vp1, neu vh2+vf1, vo1, dazu die erste Live-push_goal-Serie vg1 (4 Ep., gefahren mit H2; laut Architektin Lauf 4 mit 16–18 cm x-Drift). Vorher gesehen (Validierung, Pose med/p90 cm): alt H2 3,6/7,5, H3 3,8/7,0; Sim full_trip H2 4,8/11,3, H3 5,5/11,2; Sim Push H2 7,5/18,7, H3 6,5/18,0, B1 6,8/23,4; pose_cov90 Push H2 0,59, H3 0,78; Gier-Varianzfaktor für 90 % bei H3 0,7 / 1,13 / 1,22 (alt / full / Push), bei H2 1,12 / 1,17 / 2,39. Auswertung mit yaw_var_scale 1,2 für H2 und H3. Vorhersage: (1) vg1 Pose p90 H3 mindestens 15 % kleiner als H2; (2) vg1 Pose-Median H3 < H2; (3) vh2+vf1 Pose p90 H3 innerhalb ±1,5 cm von H2; (4) alte 28 Pose p90 H3 ≤ 7,5 cm; (5) vg1 pose_cov90 H3 ≥ H2; (6) vh1+vp1 Pose p90 H3 ≤ 9,0 cm (H2 7,8).
+
+**Gemacht:** wie in der Vorhersage; `hexa_e3a_learn.py --stack --push --test --weights e3a_h3_v17t_s1.pt --compare e3a_h2_v17t_s0.pt --yvs 1.2` (E3aH1 ohne Gate; H1 alt mit yvs 1,0).
+
+**Ergebnis** (Pose med / p90 cm, Heim p90 cm, pose_cov90):
+
+| Testmenge | E3aB1 | H1 | H2 | H3 |
+|---|---|---|---|---|
+| vg1 Live-push_goal (4) | 8,6 / 19,6, 22,4, 0,60 | 11,5 / 23,7, 15,1, 0,20 | **8,2 / 17,5**, 13,0, 0,55 | 9,6 / 17,9, 15,7, 0,51 |
+| vh2+vf1 neu (8) | 5,8 / 13,1, 14,6, 0,63 | 6,6 / 12,8, 13,9, 0,42 | 6,1 / 11,4, 13,1, 0,70 | 7,0 / 11,5, 12,6, 0,69 |
+| vh1+vp1 (8) | 7,3 / 13,4, 14,5, 0,88 | 4,5 / 13,4, 15,8, 0,62 | **5,0 / 7,8**, 8,8, 0,92 | 5,6 / 9,5, 10,2, 0,78 |
+| vo1 (2) | 10,8 / 39,9 | 10,2 / 26,0 | 8,0 / 34,1 | 8,6 / 26,3 |
+| alte 28 | 4,0 / 10,2 | 3,3 / 6,7 | 3,9 / 6,9 | 3,8 / 7,2 |
+
+Erinnerte Dosen p90 auf vh2+vf1 und vg1 bei allen ~80–102 cm: geschobene Dosen bewegt die stationäre Karte nicht mit (die Architektin führt die getragene Dose inzwischen in HexaPush `RemotePose.set_carried()` mit).
+
+**Vergleich mit der Vorhersage:** (1) vg1 p90 17,9 gegen 17,5, nicht kleiner: nicht getroffen. (2) vg1 Median 9,6 > 8,2: nicht getroffen. (3) vh2+vf1 p90 11,5 gegen 11,4: getroffen. (4) alte 28 p90 7,2 ≤ 7,5: getroffen. (5) vg1 pose_cov90 0,51 < 0,55: nicht getroffen. (6) vh1+vp1 p90 9,5 > 9,0: nicht getroffen. **2 von 6.**
+
+**Schluss:** Die Sim-Schiebebahnen helfen live nicht; H3 ist überall gleich oder etwas schlechter als H2 (auf der Sim-Push-Validierung war es noch leicht besser, 6,5/18,0 gegen 7,5/18,7). Auf dem echten Schieben (vg1) liegt jede Variante 8–12 cm im Median daneben; die Sim bildet das echte Schieben (Gang mit Last, Rutschen) offenbar nicht genau genug ab. H2-s0 bleibt Standard. Nächster Hebel: echte Schiebe-Episoden mit Overhead sammeln (vg1 + weitere) und damit trainieren, oder die Bewegungstabelle für „Vorwärts mit Dose im Schieber“ eigens aus echten Daten messen.
+
+**Belege:** `scripts/hexa_e3a_learn.py`, `results/hexa_e3a_learn.jsonl`, Gewichte `e3a_h3_v17t_s0/s1.pt` auf dem Share, Vorhersage-Commit 2fcc12e.
+
 ## Laufend / offen
 
-- HexaPush N2, H3 = H2-Rezept + Schiebe-/Mehrdosen-Bahnen, Vorhersage vor dem Testlauf (2026-12-18, Auftrag des Nutzers über die Architektin vor dem ersten Live-push_goal; Daten der Architektin: 180 sim_s1_v7-Episoden push_goal/collect_center/push_corners, Seeds 201–209, bis 220 Schritte): `hexa_e3a_learn.py --stack --push --tag h3`, Training wie H2 + Push-Seeds 201–207, Validierung wie H2 + Push-Seeds 208–209; Seeds 0/1, gewählt s1 (Val-NLL −8,49 gegen −8,31). Test (nie im Training): alte 28, live vh1+vp1, neu vh2+vf1, vo1, dazu die erste Live-push_goal-Serie vg1 (4 Ep., gefahren mit H2; laut Architektin Lauf 4 mit 16–18 cm x-Drift). Vorher gesehen (Validierung, Pose med/p90 cm): alt H2 3,6/7,5, H3 3,8/7,0; Sim full_trip H2 4,8/11,3, H3 5,5/11,2; Sim Push H2 7,5/18,7, H3 6,5/18,0, B1 6,8/23,4; pose_cov90 Push H2 0,59, H3 0,78; Gier-Varianzfaktor für 90 % bei H3 0,7 / 1,13 / 1,22 (alt / full / Push), bei H2 1,12 / 1,17 / 2,39. Auswertung mit yaw_var_scale 1,2 für H2 und H3. Vorhersage: (1) vg1 Pose p90 H3 mindestens 15 % kleiner als H2; (2) vg1 Pose-Median H3 < H2; (3) vh2+vf1 Pose p90 H3 innerhalb ±1,5 cm von H2; (4) alte 28 Pose p90 H3 ≤ 7,5 cm; (5) vg1 pose_cov90 H3 ≥ H2; (6) vh1+vp1 Pose p90 H3 ≤ 9,0 cm (H2 7,8).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
