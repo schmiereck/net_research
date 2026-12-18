@@ -11450,6 +11450,18 @@ Die Pose der Klasse E3aH1 ist identisch mit dem reinen H1 aus dem Trainingsskrip
 
 **Belege:** `scripts/hexa_e3a_learn.py --stack`, `results/hexa_e3a_learn.jsonl` (Zeilen mit `set`), Gewichte `e3a_h2_v17t_s0/s1.pt` auf dem Share, Vorhersage-Commit 5367b70.
 
+## 2026-12-18 — HexaPush N2: Gier-Varianz von E3aH1 leicht zu klein — ohne Vorhersage
+
+**Frage:** Die Architektin meldet aus sim_s1_v7 `--real-eval` full_trip (Seed 7: 40 Ep., Seed 11: 20 Ep.): H2 schätzt die Position am besten (e3a_end 4,5 / 5,2 cm), auf Seed 11 sind aber 9 von 13 Ausfällen reine Winkelausfälle (Endgier 18–24° bei geschätzt 5–12°), und E3b löst nie einen Extra-Blick aus, weil die Gier-Kovarianz eng bleibt. Ist die Gier-Varianz zu klein? Diagnose, ohne Vorhersage.
+
+**Gemacht:** z = |Gierfehler| / σ_Gier auf der Validierung (alt 11 Ep., Sim-Seeds 113–115 60 Ep.), Anteil z ≤ 1,645 (Soll 0,90), gesamt und Heimphase.
+
+**Ergebnis:** H1-s1: Gier-cov90 alt 0,85 (Heim 0,81), Sim 0,77 (0,78); nötiger Varianzfaktor 1,4–2,0. H2-s0: alt 0,89 (Heim 0,85), Sim 0,88 (0,88); Faktor 1,1–1,6. Gierfehler H2 Median/p90 alt 5,2/16,2°, Sim 7,2/22,0° (Heimphase Median 8,5°).
+
+**Schluss:** H2 ist bei der Gier nur leicht zu sicher; der größere Teil des Problems ist die Gier-Genauigkeit selbst (Sim-Heimphase ~8,5° Median). Neu: Option `yaw_var_scale` in `E3aH1` / `E3aServer` / policy_server (`e3a_yaw_var_scale`), Empfehlung 1,5 für H2 (Heimphase der Validierung); Standard 1,0, damit nichts Bestehendes sich ändert. Für die Endausrichtung hilft eher ein Tor-Blick in E3b als die Kovarianz allein.
+
+**Belege:** `netresearch/hexa_e3a.py`, `scripts/policy_server.py`, Diagnoseskript im Scratchpad, Meldung der Architektin 2026-12-18.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:

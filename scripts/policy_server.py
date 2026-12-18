@@ -49,7 +49,8 @@ Requests:
     {"op": "hexa_gru_act", "arrays": [fov [1,...], per, head, task [1], ["prev", "int64", [1]]]}
         -> arrays [["act", "int64", [1]]]: our GRU memory + look2 planner (stateful over the episode; prev = the
         action EXECUTED after the previous frame, 13 at the episode start); the caller applies the safety shield
-    {"op": "hexa_load", ..., "e3a": "h1" | "b1" | "b1_unanchored" | null, "e3a_weights": <path> | null}
+    {"op": "hexa_load", ..., "e3a": "h1" | "b1" | "b1_unanchored" | null, "e3a_weights": <path> | null,
+     "e3a_yaw_var_scale": 1.0}
         optional E3a space memory (HexaPush SPEC 0.3 section 7.2, netresearch/hexa_e3a.py) on the "encoder":
         h1 = E3aH1 (learned pose + explicit can map; weights default share e3a_h1_<encoder>_s1.pt, only trained for
         v17t and home starts), b1 = E3aB1 home prior, b1_unanchored = E3aB1 with 12 yaw hypotheses
@@ -212,7 +213,8 @@ def main():
                     hexa["cip_reader"] = Reader(head["cip_encoder"]) if head.get("cip_encoder") else hexa["reader"]
                     if head.get("e3a"):
                         from netresearch.hexa_e3a import E3aServer
-                        hexa["e3a"] = E3aServer(hexa["reader"], head["encoder"], head["e3a"], head.get("e3a_weights"))
+                        hexa["e3a"] = E3aServer(hexa["reader"], head["encoder"], head["e3a"], head.get("e3a_weights"),
+                                                head.get("e3a_yaw_var_scale", 1.0))
                     if head.get("mem"):
                         from netresearch.hexa_memory import MemPlanner
                         hexa["planner"] = MemPlanner(head["mem"])

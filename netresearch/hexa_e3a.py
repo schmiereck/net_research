@@ -259,7 +259,7 @@ class E3aH1:
     can map explicit (per-can 2x2 Kalman as in E3aB1, fed with the H1 pose and its covariance). Home start only.
     Weights: share e3a_h1_<enc>_s<seed>.pt (scripts/hexa_e3a_learn.py --save)."""
 
-    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5, can_gate=None):
+    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5, can_gate=None, yaw_var_scale=1.0):
         import torch
         self.torch = torch
         sd = torch.load(weights, map_location="cpu")
@@ -269,6 +269,7 @@ class E3aH1:
         self.b1 = E3aB1(start="home", yaw0=yaw0, pan_max=pan_max, vis_thr=vis_thr)
         self.map = _EKF((0.0, 0.0, yaw0), np.eye(3) * 1e-4, MOTION_B1, NOISE_B1)
         self.map.gate = can_gate             # only the output map; the B1 state fed to the GRU stays as in training
+        self.yaw_var_scale = yaw_var_scale   # H2 yaw variance is ~1.2-1.6x too small on validation (home phase)
         self.h, self.yaw0, self.pan_max, self.vis_thr = None, yaw0, pan_max, vis_thr
 
     def step(self, inp):
@@ -290,6 +291,7 @@ class E3aH1:
         f = self.map
         f.x = np.r_[xy, math.atan2(cs[1], cs[0])]
         f.P = np.diag(o["lvp"][0, 0].exp().numpy().astype(float))
+        f.P[2, 2] *= self.yaw_var_scale
         f.age[f.age >= 0] += 1
         for k in range(4):
             if seen[k] and 0.08 < r[k] < 1.6:
@@ -308,11 +310,12 @@ class E3aServer:
     """Wraps a hexa_code.Reader (encoder with range head) and one E3a instance for the policy server.
     kind: "h1" (E3aH1, weights trained for this encoder), "b1" (E3aB1 home), "b1_unanchored"."""
 
-    def __init__(self, reader, encoder, kind="h1", weights=None):
+    def __init__(self, reader, encoder, kind="h1", weights=None, yaw_var_scale=1.0):
         if reader.Rg is None:
             raise ValueError("E3a needs an encoder with the range head (v16 on)")
         self.rd, self.kind = reader, kind
         self.weights = str(weights or default_weights(encoder))
+        self.yaw_var_scale = float(yaw_var_scale)
         if kind == "h1":
             from pathlib import Path
             if not Path(self.weights).exists():
@@ -321,7 +324,7 @@ class E3aServer:
 
     def reset(self, yaw0=0.0):
         if self.kind == "h1":
-            self.f = E3aH1(self.weights, yaw0=yaw0)
+            self.f = E3aH1(self.weights, yaw0=yaw0, yaw_var_scale=self.yaw_var_scale)
         elif self.kind == "b1":
             self.f = E3aB1(start="home", yaw0=yaw0)
         elif self.kind == "b1_unanchored":
