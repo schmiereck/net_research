@@ -11517,8 +11517,36 @@ Je Episode auf vg3+vc1, Diagnose ohne Vorhersage (Pose med / p90 cm, H2 → H4a 
 
 **Belege:** `scripts/hexa_push_motion.py`, `results/hexa_push_motion.json`, `scripts/hexa_e3a_learn.py` (`--live2 --oversample --motion2`), `results/hexa_e3a_learn.jsonl`, Gewichte `e3a_h4a_v17t_s0/s1.pt`, `e3a_h4b_v17t_s0/s1.pt` auf dem Share, Vorhersage-Commit 884c3c1.
 
+## 2026-12-19 — HexaPush: Encoder im Kamerarahmen (v18c) gegen Kopfschwenk-Fehler
+
+**Frage:** Verschwindet der Peilungsfehler bei geschwenktem Kopf (v17t/v17v ≈ −1 × Pan), wenn das Netz keinen Pan-Eingang mehr bekommt, im Kamerarahmen vorhersagt und die Lagen analytisch mit dem tatsächlichen Pan gedreht werden? Kostet das etwas bei Kopf geradeaus?
+
+**Vorhersage** (aus „Laufend / offen“, vor dem Test):
+
+> - HexaPush, Encoder im Kamerarahmen (v18c), Vorhersage vor dem Test (2026-12-19, Auftrag des Nutzers): `hexa_percept.py --cam-frame` – das Netz bekommt keinen Pan-Winkel mehr, sein Positionskopf sagt Lagen relativ zum Kopf, `pos_out` dreht sie analytisch mit dem tatsächlichen Pan in den Körperrahmen (Sim: Kopf dreht 1:1; Live-Overhead-Bilder: Befehl → tatsächlicher Pan über `pan_actual`, gemessen auf 56 000 live_fsm-Bildern: −30 → −18,6, −15 → −9,4, +15 → +7,0, +30 → +18,4°; jenseits ±30° Steigung 0,61). Rezept und Daten wie v17v (Export v21 + vh08–vh11), Seeds 0/1 auf dem Worker. Test: ProveNets Pan-Scans ps1–ps3 (784 Bilder, Pan −45..+45°, in keinem Training), neues Skript `scripts/hexa_pan_eval.py`; dazu `hexa_corner_fa.py` auf vh12–vh14 + vt01–vt04. Vorher gesehen (ohne Vorhersage): v17t ignoriert seinen Pan-Eingang auch im Sim (Peilungsfehler −1,0 × Pan bei 50 % geschwenkten Sim-Trainingsbildern); auf den Scans (Mittel v17v s0/s1): Steigung Peilungsfehler gegen tatsächlichen Pan −0,90, geschwenkt Peilung Median 20,2°, Anteil > 15° 0,62, Position 16,1 cm, Recall 0,71; Pan 0 Peilung 7,6°, Position 8,6 cm (v17t ähnlich: −0,95, 20,6°, 0,64, 16,9 cm). Vorhersage (Mittel beider Seeds, live mit `pan_actual`): (1) |Steigung| ≤ 0,25; (2) geschwenkt Peilung Median ≤ 10°; (3) geschwenkt Anteil > 15° ≤ 0,30; (4) geschwenkt Position Median ≤ 12 cm; (5) Pan 0 Peilung Median innerhalb ±1,5° von v17v; (6) vh12–vt04: Peilung R/G/B/Gelb Median höchstens +1° über v17v und Recall je Farbe höchstens 0,03 darunter; (7) mit dem gemessenen statt dem abgebildeten Pan (Diagnose) Peilung geschwenkt kleiner als (2).
+
+**Gemacht:** wie in der Vorhersage. Zwei Worker-Jobs (Commit dfe164f, je 60 min, 40 000 Updates), dann `scripts/hexa_pan_eval.py --tags v17t v17t@1 v17v v17v@1 v18c v18c@1` und `scripts/hexa_corner_fa.py --series vh12,vh13,vh14,vt01,vt02,vt03,vt04 --tags v17v v17v@1 v18c v18c@1`.
+
+**Ergebnis** Schwenk-Scans ps1–ps3 (784 Bilder; geschwenkt = |Pan| 15–45°, 425 Bilder; Peilung med / Anteil > 15° / Position med / Recall):
+
+| Encoder | Steigung | geschwenkt | Pan 0 | |Pan| 45 |
+|---|---|---|---|---|
+| v17v s0 | −0,94 | 20,1° / 0,61 / 16,0 cm / 0,71 | 7,0° / 7,7 cm | 30,4° / 24,5 cm |
+| v17v s1 | −0,87 | 20,4° / 0,62 / 16,1 cm / 0,70 | 8,2° / 9,4 cm | 30,1° / 22,8 cm |
+| v18c s0 (Abbildung) | −0,11 | **7,3° / 0,22 / 10,0 cm** / 0,72 | 6,6° / 7,9 cm | 8,7° / 9,7 cm |
+| v18c s1 (Abbildung) | −0,04 | 8,4° / 0,25 / **9,0 cm / 0,76** | 6,5° / 8,2 cm | 9,2° / 9,7 cm |
+| v18c s0 (gemessener Pan) | +0,08 | 8,1° / 0,26 / 9,9 cm | 7,8° | 9,7° |
+| v18c s1 (gemessener Pan) | +0,16 | 9,3° / 0,27 / 9,6 cm | 7,2° | 9,2° |
+
+vh12–vt04 (corner_fa, Peilung med R/G/B/Y; Recall R/G/B/Y; Fehlalarm gesamt / Ecke; Pull): v17v s0 6,2/6,1/6,7/9,0; 0,95/0,91/0,96/0,83; 0,026 / 0,16; 0,75 — v17v s1 5,6/5,7/5,5/9,8; 0,95/0,89/0,96/0,83; 0,026 / 0,19; 0,75 — v18c s0 4,4/4,8/5,5/8,6; 0,96/0,90/0,95/0,85; 0,028 / 0,21; 0,66 — v18c s1 5,4/5,5/6,5/10,7; 0,95/0,89/0,95/0,88; 0,019 / 0,13; 0,80.
+
+**Vergleich mit der Vorhersage** (Mittel der Seeds): (1) Steigung −0,07: getroffen. (2) geschwenkt Peilung 7,9°: getroffen. (3) Anteil > 15° 0,24: getroffen. (4) Position 9,5 cm: getroffen. (5) Pan 0 Peilung 6,6° gegen 7,6° (−1,0°): getroffen. (6) vh12–vt04 Peilung R 4,9 / G 5,2 / B 6,0 / Y 9,7 gegen 5,9 / 5,9 / 6,1 / 9,4 (Y +0,25°), Recall R +0,00 / G −0,01 / B −0,01 / Y +0,03: getroffen. (7) gemessener Pan geschwenkt 8,7° > Abbildung 7,9°: nicht getroffen. **6 von 7.**
+
+**Schluss:** Der Kopfschwenk-Fehler ist im Wesentlichen weg: geschwenkt fällt die Peilung von 20° auf 8° und die Position von 16 auf 9,5 cm. Bei 45° bleibt der Fehler unter 10° statt 30°, und die Steigung gegen den Pan liegt nahe 0. Bei Kopf geradeaus ist v18c nicht schlechter, eher etwas besser. Auf den Ecken- und Testläufen vh12–vt04 halten Recall und Fehlalarm. Seed 0 hat dort weniger Pull (0,66), Seed 1 mehr (0,80) und weniger Ecken-Fehlalarm (0,13). Die gemessene Kopfmarker-Lage ist pro Bild offenbar unruhiger als die aus Medianen gefittete Abbildung Befehl → Pan; für live reicht die Abbildung. Empfehlung: v18c-s1 (höchster Recall geschwenkt, wenigster Fehlalarm). Für den Live-Einsatz muss E3aH (H2/H4a, auf v17t-Merkmalen) auf v18c nachtrainiert werden; die E3a-Pan-Sperre (pan_max 7,5°) kann danach gelockert werden.
+
+**Belege:** `netresearch/hexa_percept.py` (`--cam-frame`, `pan_actual`, `live_head`), `netresearch/hexa_code.py` (`Reader(pan_map="live"|"sim")`), `scripts/hexa_pan_eval.py`, `results/hexa_pan_eval.jsonl`, `results/hexa_corner_fa.jsonl`, Gewichte `hexa_percept_v18c_s0/s1.pt` auf dem Share, Vorhersage-Commit b2806cf.
+
 ## Laufend / offen
 
-- HexaPush, Encoder im Kamerarahmen (v18c), Vorhersage vor dem Test (2026-12-19, Auftrag des Nutzers): `hexa_percept.py --cam-frame` – das Netz bekommt keinen Pan-Winkel mehr, sein Positionskopf sagt Lagen relativ zum Kopf, `pos_out` dreht sie analytisch mit dem tatsächlichen Pan in den Körperrahmen (Sim: Kopf dreht 1:1; Live-Overhead-Bilder: Befehl → tatsächlicher Pan über `pan_actual`, gemessen auf 56 000 live_fsm-Bildern: −30 → −18,6, −15 → −9,4, +15 → +7,0, +30 → +18,4°; jenseits ±30° Steigung 0,61). Rezept und Daten wie v17v (Export v21 + vh08–vh11), Seeds 0/1 auf dem Worker. Test: ProveNets Pan-Scans ps1–ps3 (784 Bilder, Pan −45..+45°, in keinem Training), neues Skript `scripts/hexa_pan_eval.py`; dazu `hexa_corner_fa.py` auf vh12–vh14 + vt01–vt04. Vorher gesehen (ohne Vorhersage): v17t ignoriert seinen Pan-Eingang auch im Sim (Peilungsfehler −1,0 × Pan bei 50 % geschwenkten Sim-Trainingsbildern); auf den Scans (Mittel v17v s0/s1): Steigung Peilungsfehler gegen tatsächlichen Pan −0,90, geschwenkt Peilung Median 20,2°, Anteil > 15° 0,62, Position 16,1 cm, Recall 0,71; Pan 0 Peilung 7,6°, Position 8,6 cm (v17t ähnlich: −0,95, 20,6°, 0,64, 16,9 cm). Vorhersage (Mittel beider Seeds, live mit `pan_actual`): (1) |Steigung| ≤ 0,25; (2) geschwenkt Peilung Median ≤ 10°; (3) geschwenkt Anteil > 15° ≤ 0,30; (4) geschwenkt Position Median ≤ 12 cm; (5) Pan 0 Peilung Median innerhalb ±1,5° von v17v; (6) vh12–vt04: Peilung R/G/B/Gelb Median höchstens +1° über v17v und Recall je Farbe höchstens 0,03 darunter; (7) mit dem gemessenen statt dem abgebildeten Pan (Diagnose) Peilung geschwenkt kleiner als (2).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
