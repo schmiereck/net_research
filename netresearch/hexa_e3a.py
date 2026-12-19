@@ -260,14 +260,16 @@ class E3aH1:
     can map explicit (per-can 2x2 Kalman as in E3aB1, fed with the H1 pose and its covariance). Home start only.
     Weights: share e3a_h1_<enc>_s<seed>.pt (scripts/hexa_e3a_learn.py --save)."""
 
-    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5, can_gate=None, yaw_var_scale=YAW_VAR_SCALE):
+    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5, can_gate=None, yaw_var_scale=YAW_VAR_SCALE,
+                 motion=None):
         import torch
         self.torch = torch
         sd = torch.load(weights, map_location="cpu")
         self.net = make_net(sd["inp.0.weight"].shape[1])
         self.net.load_state_dict(sd)
         self.net.eval()
-        self.b1 = E3aB1(start="home", yaw0=yaw0, pan_max=pan_max, vis_thr=vis_thr)
+        self.b1 = E3aB1(start="home", yaw0=yaw0, pan_max=pan_max, vis_thr=vis_thr,
+                        motion=MOTION_B1 if motion is None else motion)   # motion: table of the E3aB1 input
         self.map = _EKF((0.0, 0.0, yaw0), np.eye(3) * 1e-4, MOTION_B1, NOISE_B1)
         self.map.gate = can_gate             # only the output map; the B1 state fed to the GRU stays as in training
         self.yaw_var_scale = yaw_var_scale   # H2 yaw variance is ~1.2-1.6x too small on validation (home phase)

@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
 import hexa_overhead_export as ex  # noqa: E402
 from hexa_e3a_bench import cache, epfile, metrics  # noqa: E402
-from netresearch.hexa_e3a import E3aB1, E3aH1, h1_features, make_net, meas, wrap  # noqa: E402
+from netresearch.hexa_e3a import E3aB1, E3aH1, MOTION_B1, h1_features, make_net, meas, wrap  # noqa: E402
 
 TEST = "vh12 vh13 vh14 vt01 vt02 vt03 vt04".split()
 VAL = "vh05 vh06 vc02".split()
@@ -56,9 +56,59 @@ LIVE_TEST = ("vh1", "vp1", "vo1")          # live planner-stack series held out 
 LIVE_NEW = ("vh2", "vf1")                  # exported 2026-12-18 (vf1 with the new RaspClaws straight-walk calibration): held out
 PUSH_VAL_SEEDS = (208, 209)
 VG1 = ["1797625195", "1797625360", "1797625491", "1797625648"]
+LEGACY_TRAIN = ("vs1", "vs2", "vs3")       # live train series of H2 / H3 (manifest grew later)
+# --live2 (2026-12-19): RaspClaws straight-walk calibration from vf1 on (FORWARD yaw -2.5 deg -> 0 per step)
+LIVE2_TRAIN = ("vs1", "vs2", "vs3", "vh2", "vf1", "vg1", "vg2")
+LIVE2_TEST = ("vg3", "vc1")                 # live push series held out
+POST_CAL = ("vf1", "vg1", "vg2", "vg3", "vc1")
+POST_CAL_TRAIN = ("vf1", "vg1", "vg2")
 
 
-def stack_episodes(push=False):
+def live_series():
+    """stamp -> series of the live planner-stack episodes on the share."""
+    m = json.load(open(SHARE / "e3a_stack_live" / "manifest.json"))
+    return {ep["stamp"]: ep["series"] for ep in m["episodes"]}
+
+
+def stamp_of(st):
+    return Path(str(st)).stem.split("_")[-1]
+
+
+def post_cal(st):
+    return live_series().get(stamp_of(st)) in POST_CAL
+
+
+def calibrate_post_cal():
+    """Median ego-motion per action (overhead truth, amount_cycles 1) of the post-calibration TRAIN series."""
+    R = {}
+    for stamp, se in live_series().items():
+        if se not in POST_CAL_TRAIN:
+            continue
+        d = np.load(next((SHARE / "e3a_stack_live").glob(f"live_fsm_*_{stamp}.npz")))
+        g, v = d["gt_robot_xy_yaw"], d["gt_valid"] & (np.abs(d["gt_dt_ms"]) <= 60)
+        for t in range(len(g) - 1):
+            if v[t] and v[t + 1] and float(d["amount_cycles"][t]) == 1.0:
+                c, s_ = math.cos(g[t, 2]), math.sin(g[t, 2])
+                dx = g[t + 1, :2] - g[t, :2]
+                R.setdefault(int(d["action_id"][t]), []).append(
+                    (c * dx[0] + s_ * dx[1], -s_ * dx[0] + c * dx[1], math.degrees(wrap(g[t + 1, 2] - g[t, 2]))))
+    out = dict(MOTION_B1)
+    for a_ in range(1, 9):
+        if len(R.get(a_, [])) >= 30:
+            out[a_] = tuple(round(float(x), 4) for x in np.median(np.array(R[a_]), 0))
+    return out
+
+
+MOTION_ERA = {"on": False, "v2": None}      # --motion2: E3aB1 input uses the post-calibration table for those episodes
+
+
+def motion_for(st):
+    if MOTION_ERA["on"] and post_cal(st):
+        return MOTION_ERA["v2"]
+    return MOTION_B1
+
+
+def stack_episodes(push=False, live2=False):
     """Planner-stack episodes (HexaPush tools/export_e3a_stack_episodes.py): sim_s1_v7 full_trip (train seeds 101-112,
     val 113-115) and live --home-stack (vs1-vs3 home starts for training; vh1, vp1, vo1 held out)."""
     sim = json.load(open(SHARE / "e3a_stack_sim_v7" / "manifest.json"))
@@ -74,13 +124,23 @@ def stack_episodes(push=False):
     live = json.load(open(SHARE / "e3a_stack_live" / "manifest.json"))
     for ep in live["episodes"]:
         f = str(next((SHARE / "e3a_stack_live").glob(f"live_fsm_*_{ep['stamp']}.npz")))
+        if live2:
+            if ep["series"] == "vo1":
+                vo.append(f)
+            elif ep["series"] in LIVE2_TEST:
+                tn.append(f)
+            elif ep["series"] in LIVE_TEST:
+                te.append(f)
+            elif ep["series"] in LIVE2_TRAIN and home_start(np.load(f)):
+                tr.append(f)
+            continue
         if ep["series"] == "vo1":
             vo.append(f)
         elif ep["series"] in LIVE_NEW:
             tn.append(f)
         elif ep["series"] in LIVE_TEST:
             te.append(f)
-        elif home_start(np.load(f)):
+        elif ep["series"] in LEGACY_TRAIN and home_start(np.load(f)):
             tr.append(f)
     stack_episodes.live_new = tn
     return tr, va, te, vo, sim.get("count")
@@ -111,7 +171,7 @@ def build(st, enc, rot=False, rng=None):
     acts = e["action_id"].astype(int)
     cyc = e["amount_cycles"].astype(np.float32) if "amount_cycles" in e.files else np.ones(T, np.float32)
     yaw0 = float(wrap(base_yaw0(e) + (math.pi if rot else 0.0)))
-    f = E3aB1(start="home", yaw0=yaw0, pan_max=PAN_MAX)
+    f = E3aB1(start="home", yaw0=yaw0, pan_max=PAN_MAX, motion=motion_for(st))
     X, B, SEEN = [], [], []
     for t in range(T):
         r, b = meas(o["pos"][t], o["dist"][t])
@@ -250,6 +310,7 @@ def run_class(make, st, enc, rot):
     e = np.load(epfile(st))
     o = cache(enc, st)
     T = len(e["action_id"])
+    run_class.st = st
     f = make(float(wrap(base_yaw0(e) + (math.pi if rot else 0.0))))
     rec = []
     for t in range(T):
@@ -297,6 +358,11 @@ def main():
     ap.add_argument("--push", action="store_true", help="with --stack: add the push / multi-can sim episodes")
     ap.add_argument("--compare", default="", help="with --stack --test: extra weights to compare (e.g. H2)")
     ap.add_argument("--yvs", type=float, default=1.0, help="yaw_var_scale for the evaluated learned weights")
+    ap.add_argument("--live2", action="store_true", help="with --stack: post-calibration split (train + vh2 vf1 vg1 "
+                    "vg2, test vg3 vc1)")
+    ap.add_argument("--oversample", type=int, default=1, help="repeat post-calibration live train episodes")
+    ap.add_argument("--motion2", action="store_true", help="E3aB1 input of post-calibration episodes with the "
+                    "motion table measured on vf1 vg1 vg2")
     a = ap.parse_args()
     if a.stack:
         return main_stack(a)
@@ -348,7 +414,10 @@ def main():
 
 def main_stack(a):
     tr_st, va_st, te_st = episodes()
-    s_tr, s_va, s_te, s_vo, n_sim = stack_episodes(push=a.push)
+    if a.motion2:
+        MOTION_ERA.update(on=True, v2=calibrate_post_cal())
+        print("post-calibration motion table:", json.dumps(MOTION_ERA["v2"]), flush=True)
+    s_tr, s_va, s_te, s_vo, n_sim = stack_episodes(push=a.push, live2=a.live2)
     s_tn = stack_episodes.live_new
     print(f"old train {len(tr_st)} val {len(va_st)} test {len(te_st)}; stack train {len(s_tr)} val {len(s_va)} "
           f"live test {len(s_te)} new {len(s_tn)} vo1 {len(s_vo)} (sim manifest {n_sim})", flush=True)
@@ -356,7 +425,8 @@ def main_stack(a):
         return evaluate_stack(a, Path(a.weights), te_st, s_te, s_vo, s_tn)
     t0 = time.time()
     rng = np.random.default_rng(123)
-    tr = [build(st, a.enc, rot, rng) for st in tr_st + s_tr for rot in (False, True) for _ in range(2)]
+    rep_ = lambda st: 2 * (a.oversample if post_cal(st) else 1)
+    tr = [build(st, a.enc, rot, rng) for st in tr_st + s_tr for rot in (False, True) for _ in range(rep_(st))]
     va = [build(st, a.enc) for st in va_st + s_va]
     print(f"built {len(tr)} train / {len(va)} val sequences in {time.time() - t0:.0f}s", flush=True)
     old_w = SHARE / f"e3a_h1_{a.enc}_s1.pt"
@@ -379,11 +449,18 @@ def evaluate_stack(a, wbest, te_st, s_te, s_vo, s_tn=()):
     sets = {"old28": te_st, "live_stack": s_te, "vo1": s_vo}
     if s_tn:
         sets["live_new"] = list(s_tn)
-    if a.push:                             # first live push_goal series vg1 (HexaPush 3318bd7, driven with H2-s0)
+    if a.live2:
+        sets = {"live_push_test": list(s_tn), "live_stack": s_te, "vo1": s_vo, "old28": te_st}
+    elif a.push:                           # first live push_goal series vg1 (HexaPush 3318bd7, driven with H2-s0)
         sets["live_push_vg1"] = VG1
     makers = {"E3aB1": lambda y: E3aB1(start="home", yaw0=y),
               "E3aH1_old": lambda y: E3aH1(str(old_w), yaw0=y, yaw_var_scale=1.0),
-              f"E3aH1_{a.tag}": lambda y: E3aH1(str(best[1]), yaw0=y, yaw_var_scale=a.yvs)}
+              f"E3aH1_{a.tag}": lambda y: E3aH1(str(best[1]), yaw0=y, yaw_var_scale=a.yvs,
+                                                motion=motion_for(run_class.st))}
+    if a.live2:
+        v2 = calibrate_post_cal()
+        makers["E3aB1_m2"] = lambda y: E3aB1(start="home", yaw0=y,
+                                             motion=v2 if post_cal(run_class.st) else MOTION_B1)
     if a.compare:
         makers[f"E3aH1_{Path(a.compare).stem}"] = lambda y: E3aH1(a.compare, yaw0=y, yaw_var_scale=a.yvs)
     for sname, sts in sets.items():
