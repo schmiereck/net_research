@@ -11490,8 +11490,34 @@ Erinnerte Dosen p90 auf vh2+vf1 und vg1 bei allen ~80–102 cm: geschobene Dosen
 
 **Belege:** `scripts/hexa_e3a_learn.py`, `results/hexa_e3a_learn.jsonl`, Gewichte `e3a_h3_v17t_s0/s1.pt` auf dem Share, Vorhersage-Commit 2fcc12e.
 
+## 2026-12-19 — HexaPush N2: echte Schiebe-Episoden (H4a/H4b) und Bewegungstabelle nach der Geradeauslauf-Kalibrierung
+
+**Frage:** Wird die gelernte Pose auf echten Schiebeläufen besser, wenn H2 mit echten Läufen nach der RaspClaws-Kalibrierung nachtrainiert wird (H4a), zusätzlich mit neu gemessener Bewegungstabelle im E3aB1-Eingang (H4b)? Hilft die neue Tabelle E3aB1 allein?
+
+**Vorhersage** (aus „Laufend / offen“, vor Training und Test):
+
+> - HexaPush N2, echte Schiebe-Episoden + Bewegungstabelle nach der Geradeauslauf-Kalibrierung, Vorhersage vor Training und Test (2026-12-19, Auftrag des Nutzers über die Architektin: 13 echte Schiebeläufe vg1–vg3 + vc1 auf dem Share). Vorher gesehen (nur Overhead-Wahrheit, keine Modellzahlen auf vg2/vg3/vc1): `scripts/hexa_push_motion.py` – FORWARD dreht seit vf1 im Median 0° pro Schritt statt −1,8 bis −3,9° (vs1–vh2), ARC_L +4,2 bis +5,1° statt +1,4 bis +2,5°; MOTION_B1 hat FORWARD −2,05°. Stall an der Bande: FORWARD mit Roboter nahe Bande (|y| > 0,25 oder |x| > 0,6) bewegt sich in 50–64 % der Schritte < 1 cm, ARC dort 64–98 %; ARC mit Dose im Schieber im Freien in vg/vc 51 % (frühere Läufe 0 %). Tabelle v2 aus vf1+vg1+vg2 (Train): FORWARD 3,15 cm / +0,1°, ARC_L 1,9 cm / +3,65°, ARC_R 2,0 cm / −6,1°. Aufbau (`hexa_e3a_learn.py --stack --live2`): Training H2-Rezept + live vh2, vf1, vg1, vg2 (Nach-Kalibrierungs-Episoden 6× überabgetastet); Test vg3+vc1 (5 Schiebeläufe), vh1+vp1, vo1, alte 28. H4a: Eingang E3aB1 überall mit MOTION_B1. H4b: Eingang E3aB1 für Nach-Kalibrierungs-Episoden mit Tabelle v2. Seeds 0/1, Wahl nach Val-NLL, Auswertung yvs 1,5 gegen H2-s0 (yvs 1,5). Vorhersage auf vg3+vc1 (Pose p90): (1) E3aB1 mit Tabelle v2 < E3aB1 mit MOTION_B1; (2) H4b mindestens 15 % kleiner als H2; (3) H4a < H2; (4) H4b ≤ H4a; (5) vh1+vp1 Pose p90 H4b ≤ 9,0 cm (H2 7,8); (6) alte 28 Pose p90 H4b ≤ 7,5 cm. Die Phantomfahrt bei Stillstand an der Bande wird keine der Varianten beheben (kein Eingang, der Stillstand anzeigt).
+
+**Gemacht:** wie in der Vorhersage. `hexa_e3a_learn.py --stack --live2 --oversample 6 [--motion2] --seeds 0 1 --test --compare e3a_h2_v17t_s0.pt --yvs 1.5`; gewählt H4a-s1 (Val-NLL −9,61), H4b-s0 (−9,66). Beide Läufe parallel; die Warteschleife wurde wegen Speichermangel beendet, die Trainings liefen durch.
+
+**Ergebnis** (Pose med / p90 cm, Gier p90 °):
+
+| Testmenge | E3aB1 | E3aB1 Tabelle v2 | H2 | H4a | H4b |
+|---|---|---|---|---|---|
+| vg3+vc1 Schieben (5) | 11,1 / 68,1, 143° | 11,9 / 51,9, 156° | 10,1 / 47,8, 124° | **8,6 / 36,4**, 114° | 8,0 / 39,5, 93° |
+| vh1+vp1 (8, vor Kalibrierung) | 7,3 / 13,4 | 7,3 / 13,4 | **5,0 / 7,8** | 4,4 / 11,7 | 5,2 / 10,0 |
+| vo1 (2) | 10,8 / 39,9 | 10,8 / 39,9 | 8,0 / 34,1 | 6,8 / 34,5 | 7,0 / 32,0 |
+| alte 28 | 4,0 / 10,2 | 4,0 / 10,2 | 3,9 / 6,9 | 3,6 / 7,3 | 4,2 / 7,9 |
+
+Je Episode auf vg3+vc1, Diagnose ohne Vorhersage (Pose med / p90 cm, H2 → H4a → H4b): vc1 9,0/14,5 → 4,9/9,2 → 6,9/11,7; vg3 690043 8,9/12,9 → 10,0/15,6 → 9,9/13,3; vg3 690659 6,7/10,8 → 5,5/7,9 → 3,6/6,3; vg3 690441 (Stillstand an der Bande, Phantomfahrt) 27/75 → 20/51 → 32/63; vg3 689419 (Gier-Kipper an der Bande) 27/48 → 24/42 → 13/39. Das p90 der Menge kommt fast nur aus den zwei Bandenläufen.
+
+**Vergleich mit der Vorhersage:** (1) E3aB1 Tabelle v2 51,9 < 68,1: getroffen. (2) H4b 39,5 gegen H2 47,8 = −17 %: getroffen. (3) H4a 36,4 < 47,8: getroffen. (4) H4b 39,5 > H4a 36,4: nicht getroffen. (5) vh1+vp1 H4b 10,0 > 9,0: nicht getroffen. (6) alte 28 H4b 7,9 > 7,5: nicht getroffen. **3 von 6.**
+
+**Schluss:** Echte Schiebe-Episoden helfen auf echten Schiebeläufen (H4a p90 −24 %, Median −15 % gegen H2), die Sim-Schiebebahnen (H3) taten das nicht. Die neue Tabelle im Eingang bringt dem Netz nichts Sicheres dazu (H4b je Episode mal besser, mal schlechter). Der Preis: auf den Läufen vor der Kalibrierung (vh1+vp1) wird H4a schlechter (p90 11,7 gegen 7,8). Für künftige Läufe zählt die Nach-Kalibrierungs-Menge, aber die hat nur 5 Episoden, und das Ergebnis hängt an zwei Bandenläufen mit 40–75 cm Fehler in allen Varianten. H2-s0 bleibt Standard; H4a ist Kandidat für einen Live-A/B (nur Gewichte, `e3a_weights`). Die Phantomfahrt bei Stillstand an der Bande löst keine Variante; das braucht ein Signal für Stillstand oder Planer-Schutz (Architektin, HexaPush e6f8df5).
+
+**Belege:** `scripts/hexa_push_motion.py`, `results/hexa_push_motion.json`, `scripts/hexa_e3a_learn.py` (`--live2 --oversample --motion2`), `results/hexa_e3a_learn.jsonl`, Gewichte `e3a_h4a_v17t_s0/s1.pt`, `e3a_h4b_v17t_s0/s1.pt` auf dem Share, Vorhersage-Commit 884c3c1.
+
 ## Laufend / offen
 
-- HexaPush N2, echte Schiebe-Episoden + Bewegungstabelle nach der Geradeauslauf-Kalibrierung, Vorhersage vor Training und Test (2026-12-19, Auftrag des Nutzers über die Architektin: 13 echte Schiebeläufe vg1–vg3 + vc1 auf dem Share). Vorher gesehen (nur Overhead-Wahrheit, keine Modellzahlen auf vg2/vg3/vc1): `scripts/hexa_push_motion.py` – FORWARD dreht seit vf1 im Median 0° pro Schritt statt −1,8 bis −3,9° (vs1–vh2), ARC_L +4,2 bis +5,1° statt +1,4 bis +2,5°; MOTION_B1 hat FORWARD −2,05°. Stall an der Bande: FORWARD mit Roboter nahe Bande (|y| > 0,25 oder |x| > 0,6) bewegt sich in 50–64 % der Schritte < 1 cm, ARC dort 64–98 %; ARC mit Dose im Schieber im Freien in vg/vc 51 % (frühere Läufe 0 %). Tabelle v2 aus vf1+vg1+vg2 (Train): FORWARD 3,15 cm / +0,1°, ARC_L 1,9 cm / +3,65°, ARC_R 2,0 cm / −6,1°. Aufbau (`hexa_e3a_learn.py --stack --live2`): Training H2-Rezept + live vh2, vf1, vg1, vg2 (Nach-Kalibrierungs-Episoden 6× überabgetastet); Test vg3+vc1 (5 Schiebeläufe), vh1+vp1, vo1, alte 28. H4a: Eingang E3aB1 überall mit MOTION_B1. H4b: Eingang E3aB1 für Nach-Kalibrierungs-Episoden mit Tabelle v2. Seeds 0/1, Wahl nach Val-NLL, Auswertung yvs 1,5 gegen H2-s0 (yvs 1,5). Vorhersage auf vg3+vc1 (Pose p90): (1) E3aB1 mit Tabelle v2 < E3aB1 mit MOTION_B1; (2) H4b mindestens 15 % kleiner als H2; (3) H4a < H2; (4) H4b ≤ H4a; (5) vh1+vp1 Pose p90 H4b ≤ 9,0 cm (H2 7,8); (6) alte 28 Pose p90 H4b ≤ 7,5 cm. Die Phantomfahrt bei Stillstand an der Bande wird keine der Varianten beheben (kein Eingang, der Stillstand anzeigt).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
