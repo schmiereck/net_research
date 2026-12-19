@@ -55,6 +55,8 @@ def cache(enc, stamp, encs={}):
     E, Rg = encs[enc]
     e = np.load(epfile(stamp))
     head = np.stack([e["head_pan_deg"], e["head_tilt_deg"]], -1).astype(np.float32)
+    if E.cam_frame and "e3a_stack_sim" not in str(stamp):
+        head = hp.live_head(head)        # live: commanded -> actual pan (sim heads turn 1:1)
     P, V, R = hp.rng_predict(E, Rg, e["fovea_rgb"], e["periph_rgb"], head)
     import torch
     with torch.no_grad():

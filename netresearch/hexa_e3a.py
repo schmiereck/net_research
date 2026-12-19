@@ -260,11 +260,14 @@ class E3aH1:
     can map explicit (per-can 2x2 Kalman as in E3aB1, fed with the H1 pose and its covariance). Home start only.
     Weights: share e3a_h1_<enc>_s<seed>.pt (scripts/hexa_e3a_learn.py --save)."""
 
-    def __init__(self, weights, yaw0=0.0, pan_max=7.5, vis_thr=0.5, can_gate=None, yaw_var_scale=YAW_VAR_SCALE,
+    def __init__(self, weights, yaw0=0.0, pan_max=None, vis_thr=0.5, can_gate=None, yaw_var_scale=YAW_VAR_SCALE,
                  motion=None):
         import torch
         self.torch = torch
         sd = torch.load(weights, map_location="cpu")
+        pm = sd.pop("pan_max", None)          # weights trained with another pan gate carry it (camera-frame encoders)
+        if pan_max is None:
+            pan_max = float(pm) if pm is not None else 7.5
         self.net = make_net(sd["inp.0.weight"].shape[1])
         self.net.load_state_dict(sd)
         self.net.eval()

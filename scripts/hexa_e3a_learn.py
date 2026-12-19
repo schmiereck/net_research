@@ -60,6 +60,7 @@ LEGACY_TRAIN = ("vs1", "vs2", "vs3")       # live train series of H2 / H3 (manif
 # --live2 (2026-12-19): RaspClaws straight-walk calibration from vf1 on (FORWARD yaw -2.5 deg -> 0 per step)
 LIVE2_TRAIN = ("vs1", "vs2", "vs3", "vh2", "vf1", "vg1", "vg2")
 LIVE2_TEST = ("vg3", "vc1")                 # live push series held out
+LIVE_AB = ("va1", "vb1", "vb2")             # live A/B H2-s0 vs H4a-s1 (2026-12-19), held out, own row with --live2
 POST_CAL = ("vf1", "vg1", "vg2", "vg3", "vc1")
 POST_CAL_TRAIN = ("vf1", "vg1", "vg2")
 
@@ -120,13 +121,15 @@ def stack_episodes(push=False, live2=False):
         for f in sorted((SHARE / "e3a_stack_sim_v7_push").glob("*.npz")):
             seed = int(np.load(f)["scene_seed"])
             (va if seed in PUSH_VAL_SEEDS else tr).append(str(f))
-    tn = []
+    tn, ab = [], []
     live = json.load(open(SHARE / "e3a_stack_live" / "manifest.json"))
     for ep in live["episodes"]:
         f = str(next((SHARE / "e3a_stack_live").glob(f"live_fsm_*_{ep['stamp']}.npz")))
         if live2:
             if ep["series"] == "vo1":
                 vo.append(f)
+            elif ep["series"] in LIVE_AB:
+                ab.append(f)
             elif ep["series"] in LIVE2_TEST:
                 tn.append(f)
             elif ep["series"] in LIVE_TEST:
@@ -143,6 +146,7 @@ def stack_episodes(push=False, live2=False):
         elif ep["series"] in LEGACY_TRAIN and home_start(np.load(f)):
             tr.append(f)
     stack_episodes.live_new = tn
+    stack_episodes.live_ab = ab
     return tr, va, te, vo, sim.get("count")
 
 
@@ -363,7 +367,12 @@ def main():
     ap.add_argument("--oversample", type=int, default=1, help="repeat post-calibration live train episodes")
     ap.add_argument("--motion2", action="store_true", help="E3aB1 input of post-calibration episodes with the "
                     "motion table measured on vf1 vg1 vg2")
+    ap.add_argument("--pan-max", type=float, default=7.5, help="camera sightings used only below this |pan| (deg); "
+                    "saved into the weights when not 7.5 (camera-frame encoders, v18c)")
+    ap.add_argument("--compare-enc", default="", help="encoder for the --compare weights (default --enc)")
     a = ap.parse_args()
+    global PAN_MAX
+    PAN_MAX = a.pan_max
     if a.stack:
         return main_stack(a)
     if a.hybrid:
@@ -434,7 +443,10 @@ def main_stack(a):
     for seed in a.seeds:
         net, vl = train("H1", seed, tr, va, a.epochs, sys.stdout)
         w = SHARE / f"e3a_{a.tag}_{a.enc}_s{seed}.pt"
-        torch.save(net.state_dict(), w)
+        sd = net.state_dict()
+        if PAN_MAX != 7.5:
+            sd["pan_max"] = torch.tensor(PAN_MAX)
+        torch.save(sd, w)
         print(json.dumps({"tag": a.tag, "seed": seed, "val_nll": round(vl, 4), "n_train": len(tr), "weights": w.name}), flush=True)
         if best is None or vl < best[0]:
             best = (vl, w)
@@ -450,7 +462,8 @@ def evaluate_stack(a, wbest, te_st, s_te, s_vo, s_tn=()):
     if s_tn:
         sets["live_new"] = list(s_tn)
     if a.live2:
-        sets = {"live_push_test": list(s_tn), "live_stack": s_te, "vo1": s_vo, "old28": te_st}
+        sets = {"live_push_test": list(s_tn), "live_ab": list(stack_episodes.live_ab), "live_stack": s_te,
+                "vo1": s_vo, "old28": te_st}
     elif a.push:                           # first live push_goal series vg1 (HexaPush 3318bd7, driven with H2-s0)
         sets["live_push_vg1"] = VG1
     makers = {"E3aB1": lambda y: E3aB1(start="home", yaw0=y),
@@ -461,13 +474,26 @@ def evaluate_stack(a, wbest, te_st, s_te, s_vo, s_tn=()):
         v2 = calibrate_post_cal()
         makers["E3aB1_m2"] = lambda y: E3aB1(start="home", yaw0=y,
                                              motion=v2 if post_cal(run_class.st) else MOTION_B1)
+    if not old_w.exists():
+        makers.pop("E3aH1_old")
+    if PAN_MAX != 7.5:
+        makers["E3aB1_pan"] = lambda y: E3aB1(start="home", yaw0=y, pan_max=PAN_MAX)
+    encs = {k: a.enc for k in makers}
     if a.compare:
-        makers[f"E3aH1_{Path(a.compare).stem}"] = lambda y: E3aH1(a.compare, yaw0=y, yaw_var_scale=a.yvs)
+        k = f"E3aH1_{Path(a.compare).stem}"
+        makers[k] = lambda y: E3aH1(a.compare, yaw0=y, yaw_var_scale=a.yvs)
+        encs[k] = a.compare_enc or a.enc
+        if a.compare_enc and a.compare_enc != a.enc:
+            makers["E3aB1_" + a.compare_enc] = makers["E3aB1"]
+            encs["E3aB1_" + a.compare_enc] = a.compare_enc
     for sname, sts in sets.items():
+        if not sts:
+            continue
         for rot in ((False, True) if sname == "old28" else (False,)):
             for k, mk in makers.items():
-                m = metrics([run_class(mk, st, a.enc, rot) for st in sts], BAD)
-                row = {"set": sname, "rot180": rot, "kind": k, "weights": best[1].name, "enc": a.enc, "n_eps": len(sts),
+                m = metrics([run_class(mk, st, encs[k], rot) for st in sts], BAD)
+                row = {"set": sname, "rot180": rot, "kind": k, "weights": best[1].name, "enc": encs[k], "n_eps": len(sts),
+                       "pan_max": PAN_MAX,
                        "test": {x: v for x, v in m.items() if x in KEYS}}
                 print(json.dumps(row), flush=True)
                 if a.out:
