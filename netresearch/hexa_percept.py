@@ -34,6 +34,30 @@ FOVY, PITCH = 41.0, -4.5                 # sim_s1_v2 fit
 HFOV = 2 * math.degrees(math.atan(math.tan(math.radians(FOVY / 2)) * 4 / 3))
 N_OBJ = 6                                # cans 0..3, goals 0..1
 LAT = 128
+# Camera-frame encoders (v18, 2026-12-19): the net never sees the pan angle; its position head says where things are
+# relative to the HEAD (camera frame, rotated about the robot centre), and pos_out() turns that analytically into the
+# robot frame with the ACTUAL head pan. v17 ignored its pan input (sim and live bearing error ~ -1.0 x actual pan).
+# The real head turns less than commanded: actual pan relative to command 0, median over 56 000 live_fsm frames with
+# the overhead head marker (2026-12-19); beyond +-30 deg linear with gain 0.61.
+PAN_CMD = np.array([-30.0, -15.0, 0.0, 15.0, 30.0])
+PAN_ACT = np.array([-18.6, -9.4, 0.0, 7.0, 18.4])
+PAN_GAIN_OUT = 0.61
+
+
+def pan_actual(cmd):
+    """Commanded head pan (deg, live robot) -> actual head pan (deg)."""
+    c = np.asarray(cmd, np.float64)
+    a = np.interp(c, PAN_CMD, PAN_ACT)
+    a = np.where(c > PAN_CMD[-1], PAN_ACT[-1] + PAN_GAIN_OUT * (c - PAN_CMD[-1]), a)
+    a = np.where(c < PAN_CMD[0], PAN_ACT[0] + PAN_GAIN_OUT * (c - PAN_CMD[0]), a)
+    return a.astype(np.float32)
+
+
+def live_head(head):
+    """[n,2] (commanded pan, tilt) of the live robot -> (actual pan, tilt) for camera-frame encoders."""
+    h = np.array(head, np.float32, copy=True)
+    h[..., 0] = pan_actual(h[..., 0])
+    return h
 
 
 def share_dir():
@@ -110,6 +134,31 @@ class Encoder(nn.Module):
         self.body = nn.Sequential(nn.Linear(1152 + 1536 + 2, 512), nn.GELU(), nn.Linear(512, LAT), nn.Tanh())
         self.pos = nn.Linear(LAT, N_OBJ * 2)
         self.vis = nn.Linear(LAT, N_OBJ)
+        self.register_buffer("cam", torch.zeros(1))       # 1 = camera-frame encoder (v18), travels with state_dict
+
+    def load_state_dict(self, sd, strict=True):
+        sd = dict(sd)
+        sd.setdefault("cam", torch.zeros(1))              # encoders before v18: robot frame
+        return super().load_state_dict(sd, strict)
+
+    @property
+    def cam_frame(self):
+        return bool(self.cam.item() > 0.5)
+
+    def head_in(self, head):
+        """Head angles as the net sees them: camera-frame encoders get no pan."""
+        if not self.cam_frame:
+            return head
+        return torch.stack([torch.zeros_like(head[:, 0]), head[:, 1]], -1)
+
+    def pos_out(self, h, head):
+        """Position head -> robot frame [n,6,2]; camera-frame encoders rotate by the actual pan head[:, 0] (deg)."""
+        p = self.pos(h).view(-1, N_OBJ, 2)
+        if not self.cam_frame:
+            return p
+        a = torch.deg2rad(head[:, 0])[:, None]
+        c, s = torch.cos(a), torch.sin(a)
+        return torch.stack([c * p[..., 0] - s * p[..., 1], s * p[..., 0] + c * p[..., 1]], -1)
 
     def latent(self, fov, per, head):
         return self.feats(fov, per, head)[0]
@@ -118,11 +167,11 @@ class Encoder(nn.Module):
         """-> latent h [n,128] and the flat fovea / periphery CNN features (still spatial: 128x3x3, 96x4x4)."""
         f = self.fov(fov.float() / 255.0)
         p = self.per(per.float() / 255.0)
-        return self.body(torch.cat([f, p, head / 60.0], -1)), f, p
+        return self.body(torch.cat([f, p, self.head_in(head) / 60.0], -1)), f, p
 
     def forward(self, fov, per, head):
         h = self.latent(fov, per, head)
-        return h, self.pos(h).view(-1, N_OBJ, 2), self.vis(h)
+        return h, self.pos_out(h, head), self.vis(h)
 
 
 # Range head (v16, ProveNet / user 2026-12-11): live, the position head squeezes far distances (cans at 1.0 m read as
@@ -275,7 +324,7 @@ def load_overhead(name, runs, rep=None):
 
 
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
-          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None, ov_pos_w=None, ov_bear_w=None):
+          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None, ov_pos_w=None, ov_bear_w=None, cam=False):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal.
     O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
@@ -289,6 +338,8 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
     Returns E, or (E, C) with the pusher head, or (E, C, Rg) with the range head (C may be None)."""
     torch.manual_seed(seed)
     E = Encoder()
+    if cam:                                  # v18: camera frame (head pan of the frames = ACTUAL pan, see run)
+        E.cam.fill_(1.0)
     C = nn.Linear(LAT, 4) if cip_w > 0 else None
     Rg = RangeHead() if rng_w > 0 else None
     if init:
@@ -301,7 +352,7 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
         for q in list(E.parameters()) + (list(C.parameters()) if C is not None else []):
             q.requires_grad_(False)
         R, cip_w = None, 0.0                 # frozen: only the range losses matter
-    fwd = lambda a, b, c: (lambda h, f, p: (h, E.pos(h).view(-1, N_OBJ, 2), E.vis(h), (f, p)))(*E.feats(a, b, c))
+    fwd = lambda a, b, c: (lambda h, f, p: (h, E.pos_out(h, c), E.vis(h), (f, p)))(*E.feats(a, b, c))
     params = [] if init else list(E.parameters()) + (list(C.parameters()) if C is not None else [])
     params += list(Rg.parameters()) if Rg is not None else []
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
@@ -319,7 +370,7 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
         if Rg is not None:
             ones = np.ones((len(i), N_OBJ), bool)
             L = rng_labels(D["pos"][i], D["vis"][i], ones, D["head"][i])
-            loss = loss + rng_w * rng_loss(Rg(h, *fp, head), L, V, torch.ones_like(V))
+            loss = loss + rng_w * rng_loss(Rg(h, *fp, E.head_in(head)), L, V, torch.ones_like(V))
         if C is not None and cip_w > 0:
             loss = loss + cip_w * nn.functional.binary_cross_entropy_with_logits(C(h), torch.from_numpy(D["cip"][i]).float())
         if R is not None:
@@ -361,7 +412,7 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
                 loss = loss + ov_w * be.sum() / OM.sum().clamp(min=1)
             if Rg is not None:
                 L = rng_labels(O["pos"][j], O["vis"][j], O["m"][j], O["head"][j])
-                loss = loss + ov_w * rng_w * rng_loss(Rg(oh, *ofp, ohd), L, OV, OM)
+                loss = loss + ov_w * rng_w * rng_loss(Rg(oh, *ofp, E.head_in(ohd)), L, OV, OM)
             if C is not None and cip_w > 0 and "cip" in O:
                 CM = torch.from_numpy(O["cip_m"][j]).float()
                 CM = CM * torch.from_numpy(np.where(O["head"][j, 1] < -5, cip_down_w, 1.0).astype(np.float32))[:, None]
@@ -434,9 +485,9 @@ def rng_predict(E, Rg, fov, per, head, bs=1024):
         hd = torch.from_numpy(np.ascontiguousarray(head[j:j + bs]))
         h, f, p = E.feats(torch.from_numpy(np.ascontiguousarray(fov[j:j + bs])),
                           torch.from_numpy(np.ascontiguousarray(per[j:j + bs])), hd)
-        P.append(E.pos(h).view(-1, N_OBJ, 2).numpy())
+        P.append(E.pos_out(h, hd).numpy())
         V.append(torch.sigmoid(E.vis(h)).numpy())
-        out.append(rng_decode(Rg(h, f, p, hd), hd.numpy()))
+        out.append(rng_decode(Rg(h, f, p, E.head_in(hd)), hd.numpy()))
     return np.concatenate(P), np.concatenate(V), {k: np.concatenate([o[k] for o in out]) for k in out[0]}
 
 
@@ -494,23 +545,29 @@ def run(a):
     if a.real:
         R = load_real(a.real, a.real_runs.split(","))
         print("real frames", len(R["V"]), "A", int(R["V"][:, 0].sum()), "B", int(R["V"][:, 1].sum()), flush=True)
+        if a.cam_frame:
+            R["head"] = live_head(R["head"])
     O = None
     if a.overhead:
         rep = {x.split(":")[0]: int(x.split(":")[1]) for x in a.ov_rep.split(",")} if a.ov_rep else None
         O = load_overhead(a.overhead, a.ov_runs.split(","), rep)
         print("overhead frames", len(O["m"]), "labelled in view", (O["vis"] & O["m"]).sum(0).tolist(), flush=True)
+        if a.cam_frame:                      # live frames: commanded -> actual pan (sim frames: the sim head turns 1:1)
+            O["head"] = live_head(O["head"])
     E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
               O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w, init=a.init,
-              ov_pos_w=kv(a.ov_pos_w), ov_bear_w=kv(a.ov_bear_w))
+              ov_pos_w=kv(a.ov_pos_w), ov_bear_w=kv(a.ov_bear_w), cam=a.cam_frame)
     E, C, Rg = (E + (None,) if len(E) == 2 else E) if isinstance(E, tuple) else (E, None, None)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     if C is not None:
         row["check_cip"] = check_cip(E, C, D, te)
     ck = {"state_dict": E.state_dict(), "check": row["check"], "data": a.data}
+    if a.cam_frame:
+        ck["frame"], ck["pan_map"] = "camera", {"cmd": PAN_CMD.tolist(), "act": PAN_ACT.tolist(), "gain_out": PAN_GAIN_OUT}
     if C is not None:                        # kept apart: readers without the head load state_dict unchanged
         ck["cip_head"], ck["cip_thr"] = C.state_dict(), CIP_THR
     if Rg is not None:
@@ -576,6 +633,8 @@ def main():
                     "elevation, colour-free cans by bearing; v16)")
     ap.add_argument("--ov-pos-w", default="", help="obj:weight,... position-loss weight per object on overhead frames (3 = yellow)")
     ap.add_argument("--ov-bear-w", default="", help="obj:weight,... extra bearing loss (radians) per object on overhead frames")
+    ap.add_argument("--cam-frame", action="store_true", help="v18: camera-frame encoder (no pan input, positions "
+                    "rotated analytically by the actual head pan; live frames mapped with pan_actual)")
     ap.add_argument("--init", default=None, help="tag of a trained encoder: load and freeze it, train only the range head")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
     a = ap.parse_args()

@@ -72,11 +72,15 @@ def code_v0(pos, vis, pan, target_can, target_goal):
 class Reader:
     """Our perception -> code v0 for one observation."""
 
-    def __init__(self, encoder_tag, seed=0):
+    def __init__(self, encoder_tag, seed=0, pan_map="live"):
+        """pan_map (camera-frame encoders v18+ only): "live" = the head pan in obs / head is the COMMANDED pan of the
+        real robot (mapped to the actual pan, hp.pan_actual); "sim" = the head turns as commanded (sim_s1_v7)."""
         ck = torch.load(hp.enc_path(encoder_tag, seed), map_location="cpu")
         self.E = hp.Encoder()
         self.E.load_state_dict(ck["state_dict"])
         self.E.eval()
+        assert pan_map in ("live", "sim")
+        self.pan_map = pan_map
         self.C, self.cip_thr = None, None     # pusher head (encoders from v13 on), kept apart in the checkpoint
         if "cip_head" in ck:
             self.C = torch.nn.Linear(hp.LAT, 4)
@@ -94,21 +98,26 @@ class Reader:
         dict is None without the range head."""
         if self.Rg is None:
             return None
-        return hp.rng_predict(self.E, self.Rg, fov, per, head.astype(np.float32))
+        return hp.rng_predict(self.E, self.Rg, fov, per, self.head(head))
+
+    def head(self, head):
+        """[n,2] (pan, tilt) as given -> what the encoder expects (actual pan for camera-frame encoders, live)."""
+        head = np.asarray(head, np.float32)
+        return hp.live_head(head) if self.E.cam_frame and self.pan_map == "live" else head
 
     @torch.no_grad()
     def cip(self, obs):
         """-> p [4]: probability that can k (red, green, blue, yellow) is in the pusher; None without the head."""
         if self.C is None:
             return None
-        head = torch.tensor([[obs["head_pan_deg"], obs["head_tilt_deg"]]], dtype=torch.float32)
+        head = torch.from_numpy(self.head([[obs["head_pan_deg"], obs["head_tilt_deg"]]]))
         h, _, _ = self.E(torch.from_numpy(obs["fovea_rgb"][None]), torch.from_numpy(obs["periph_rgb"][None]), head)
         return torch.sigmoid(self.C(h))[0].numpy()
 
     @torch.no_grad()
     def percept(self, obs):
         """-> pos [6,2] robot frame (cans 0..3, goals 4..5), vis [6] probabilities."""
-        head = torch.tensor([[obs["head_pan_deg"], obs["head_tilt_deg"]]], dtype=torch.float32)
+        head = torch.from_numpy(self.head([[obs["head_pan_deg"], obs["head_tilt_deg"]]]))
         _, pos, vl = self.E(torch.from_numpy(obs["fovea_rgb"][None]), torch.from_numpy(obs["periph_rgb"][None]), head)
         return pos[0].numpy(), torch.sigmoid(vl[0]).numpy()
 

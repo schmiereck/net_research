@@ -42,7 +42,8 @@ def main():
         for st in ex.LATER[se].split():
             D = ex.export_run(st, st, 150.0)
             cv = corner_in_view(D)
-            raw = {t: hp.rng_predict(*e, D["fov"], D["per"], D["head"]) for t, e in encs.items()}
+            raw = {t: hp.rng_predict(*e, D["fov"], D["per"], hp.live_head(D["head"]) if e[0].cam_frame else D["head"])
+                   for t, e in encs.items()}   # camera-frame encoders: commanded -> actual pan
             outs = {t: r[1] for t, r in raw.items()}
             # yellow in view together with the corner, at least 10 deg apart: is the predicted yellow bearing nearer the
             # corner than the true can (pulled to the corner)?
