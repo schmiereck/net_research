@@ -11546,8 +11546,35 @@ vh12–vt04 (corner_fa, Peilung med R/G/B/Y; Recall R/G/B/Y; Fehlalarm gesamt / 
 
 **Belege:** `netresearch/hexa_percept.py` (`--cam-frame`, `pan_actual`, `live_head`), `netresearch/hexa_code.py` (`Reader(pan_map="live"|"sim")`), `scripts/hexa_pan_eval.py`, `results/hexa_pan_eval.jsonl`, `results/hexa_corner_fa.jsonl`, Gewichte `hexa_percept_v18c_s0/s1.pt` auf dem Share, Vorhersage-Commit b2806cf.
 
+## 2026-12-19 — HexaPush N2: E3aH auf dem Kamerarahmen-Encoder (H5 = H4a-Rezept auf v18c-s1)
+
+**Frage:** Wird die gelernte Pose besser, wenn E3aH mit dem H4a-Rezept auf den Ausgaben des Kamerarahmen-Encoders v18c-s1 statt v17t trainiert wird? Neu als Testmenge: ProveNets Live-A/B va1/vb1/vb2 (12 Läufe).
+
+**Vorhersage** (aus „Laufend / offen“, vor Training und Test):
+
+> - HexaPush N2, E3aH auf dem Kamerarahmen-Encoder (H5 = H4a-Rezept auf v18c-s1), Vorhersage vor Training und Test (2026-12-19, Auftrag des Nutzers): `hexa_e3a_learn.py --enc v18c@1 --stack --live2 --oversample 6 --seeds 0 1 --test --yvs 1.5 --tag h5 --compare e3a_h4a_v17t_s1.pt --compare-enc v17t`; Live-Bilder mit `pan_actual` in den Cache, Pan-Sperre 7,5° wie bisher. Neue Testmenge `live_ab` = ProveNets Live-A/B va1/vb1/vb2 (12 Läufe, nicht im Training). Vorher gesehen (ohne Vorhersage): Kopf schwenkt in den Daten kaum (Sim-Train 0 %, Live-Train 1,3 %, A/B 0 % der Bilder mit |Pan| ≥ 7,5°) – deshalb keine Variante mit gelockerter Sperre; v18c bei Pan 0 auf den Scans 6,6 statt 7,6° Peilung, corner_fa R/G etwa 1° besser; ProveNets A/B-Meldung: E3a-Fehler dxy med Arm B (H4a-s1) 10/6/8/10 cm, Arm A (H2-s0) 7/13/9/11 cm; H4a-s1 (v17t) früher: vg3+vc1 8,6 / 36,4 cm, vh1+vp1 4,4 / 11,7, alte 28 3,6 / 7,3, Val-NLL −9,61; E3aB1 auf v17t vg3+vc1 11,1 / 68,1. Vorhersage: (1) vg3+vc1 Pose p90 H5 ≤ 40 cm (höchstens +10 % über H4a); (2) live_ab Pose Median H5 ≤ H4a; (3) vh1+vp1 Pose p90 H5 ≤ 11,7; (4) alte 28 Pose p90 H5 ≤ 7,8; (5) live_ab Dosenfehler im Blick (Median) H5 < H4a; (6) Val-NLL des gewählten H5-Seeds ≤ −9,61; (7) E3aB1 auf v18c vg3+vc1 Pose p90 ≤ 68,1.
+
+**Gemacht:** wie in der Vorhersage (Commit aa7da44, lokal, beide Seeds nacheinander); gewählt H5-s0 (Val-NLL −9,37; s1 −9,07). Danach Diagnose ohne Vorhersage: `scripts/hexa_e3a_meas.py` – rohe Encoder-Sichtungen (vis > 0,5, |Pan| < 7,5°) gegen die Overhead-Wahrheit.
+
+**Ergebnis** (Pose med / p90 cm, Gier p90 °; Dosen im Blick med cm):
+
+| Testmenge | E3aB1 v17t | E3aB1 v18c | H4a-s1 (v17t) | H5-s0 (v18c) |
+|---|---|---|---|---|
+| vg3+vc1 Schieben (5) | 11,1 / 68,1 | 19,1 / 77,6 | **8,6 / 36,4**, 114°; 19,0 | 10,7 / 45,5, 127°; 20,4 |
+| live_ab va1/vb1/vb2 (12) | 12,5 / 47,8 | 13,6 / 44,9 | **9,7 / 21,0**, 48°; 14,4 | 12,3 / 26,6, 58°; 16,3 |
+| vh1+vp1 (8) | 7,3 / 13,4 | 7,6 / 15,5 | 4,4 / 11,7 | 4,5 / 11,4 |
+| vo1 (2) | 10,8 / 39,9 | 17,3 / 44,9 | 6,8 / 34,5 | 11,8 / 33,2 |
+| alte 28 (gedreht) | 4,0 / 10,2 | 4,2 / 9,4 | 3,6 / 7,3 (3,9 / 7,9) | 5,5 / 9,5 (4,5 / 8,2) |
+
+Diagnose (rohe Sichtungen bei Kopf geradeaus, Peilung |Fehler| Median, v17t → v18c-s1): vg3+vc1 7,4 → 8,4°, live_ab 7,0 → 7,7°, vh1+vp1 5,1 → 6,4°; Entfernung gleich (Median 1,6–2,2 cm). Der Kopf schwenkt in diesen Läufen nicht, der Vorteil von v18c (geschwenkt 8 statt 20°) kommt nicht zum Tragen; bei Kopf geradeaus peilt v18c-s1 auf den Schiebeläufen etwa 1° schlechter als v17t (auf den Scans und vh12–vt04 war es gegen v17v etwa 1° besser).
+
+**Vergleich mit der Vorhersage:** (1) vg3+vc1 p90 45,5 > 40: nicht getroffen. (2) live_ab Median 12,3 > 9,7: nicht getroffen. (3) vh1+vp1 p90 11,4 ≤ 11,7: getroffen. (4) alte 28 p90 9,5 > 7,8: nicht getroffen. (5) live_ab Dosen im Blick 16,3 > 14,4: nicht getroffen. (6) Val-NLL −9,37 > −9,61: nicht getroffen. (7) E3aB1 v18c 77,6 > 68,1: nicht getroffen. **1 von 7.**
+
+**Schluss:** Auf heutigen Läufen ohne Kopfschwenk bringt v18c der Lageschätzung nichts; sie wird schlechter (live_ab p90 26,6 gegen 21,0 cm), weil v18c-s1 geradeaus etwas ungenauer peilt als v17t und E3aB1/H davon abhängen. H4a-s1 auf v17t bleibt der Live-Kandidat. v18c lohnt sich erst, wenn der Planer den Kopf benutzt (HexaPush 5845019 `--stack-look-head`); dann E3aH auf v18c mit Schiebe-Episoden mit Kopfblicken und gelockerter Pan-Sperre nachtrainieren. Nebenbefund: die Sim-Stapel e3a_stack_sim_v7(_push) sind Spezifikation sim_s1_v7 mit Kopf-Verstärkung 0,60–0,68 (HexaPush d43759d); der E3a-Cache bildet den Pan für Kamerarahmen-Encoder jetzt überall mit `pan_actual` ab (hier ohne Wirkung, 0 % geschwenkte Bilder). Die Encoder-Trainingsdaten s1_v7_babble/expert (11.12.) drehen 1:1 – v18c ist davon nicht betroffen.
+
+**Belege:** `scripts/hexa_e3a_learn.py` (`--compare-enc`, `live_ab`), `scripts/hexa_e3a_meas.py`, `results/hexa_e3a_learn.jsonl`, `results/hexa_e3a_meas.jsonl`, Gewichte `e3a_h5_v18c@1_s0/s1.pt` auf dem Share, Vorhersage-Commit aa7da44.
+
 ## Laufend / offen
 
-- HexaPush N2, E3aH auf dem Kamerarahmen-Encoder (H5 = H4a-Rezept auf v18c-s1), Vorhersage vor Training und Test (2026-12-19, Auftrag des Nutzers): `hexa_e3a_learn.py --enc v18c@1 --stack --live2 --oversample 6 --seeds 0 1 --test --yvs 1.5 --tag h5 --compare e3a_h4a_v17t_s1.pt --compare-enc v17t`; Live-Bilder mit `pan_actual` in den Cache, Pan-Sperre 7,5° wie bisher. Neue Testmenge `live_ab` = ProveNets Live-A/B va1/vb1/vb2 (12 Läufe, nicht im Training). Vorher gesehen (ohne Vorhersage): Kopf schwenkt in den Daten kaum (Sim-Train 0 %, Live-Train 1,3 %, A/B 0 % der Bilder mit |Pan| ≥ 7,5°) – deshalb keine Variante mit gelockerter Sperre; v18c bei Pan 0 auf den Scans 6,6 statt 7,6° Peilung, corner_fa R/G etwa 1° besser; ProveNets A/B-Meldung: E3a-Fehler dxy med Arm B (H4a-s1) 10/6/8/10 cm, Arm A (H2-s0) 7/13/9/11 cm; H4a-s1 (v17t) früher: vg3+vc1 8,6 / 36,4 cm, vh1+vp1 4,4 / 11,7, alte 28 3,6 / 7,3, Val-NLL −9,61; E3aB1 auf v17t vg3+vc1 11,1 / 68,1. Vorhersage: (1) vg3+vc1 Pose p90 H5 ≤ 40 cm (höchstens +10 % über H4a); (2) live_ab Pose Median H5 ≤ H4a; (3) vh1+vp1 Pose p90 H5 ≤ 11,7; (4) alte 28 Pose p90 H5 ≤ 7,8; (5) live_ab Dosenfehler im Blick (Median) H5 < H4a; (6) Val-NLL des gewählten H5-Seeds ≤ −9,61; (7) E3aB1 auf v18c vg3+vc1 Pose p90 ≤ 68,1.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
