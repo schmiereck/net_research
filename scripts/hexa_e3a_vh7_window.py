@@ -6,6 +6,8 @@ from netresearch.hexa_e3a import E3aB1, E3aH1
 M = {"H4a-s1": ("v17t", "e3a_h4a_v17t_s1.pt"), "H6-s1": ("v18c@1", "e3a_h6_v18c@1_s1.pt"),
      "H6all-s0": ("v18c@1", "e3a_h6all_v18c@1_s0.pt"), "H7all-s0": ("v18c@1", "e3a_h7all_v18c@1_s0.pt"),
      "B1-v18c": ("v18c@1", "b1"), "B1-v17t": ("v17t", "b1")}
+if len(sys.argv) > 1:                      # only these models: name=enc:weights ...
+    M = {s.split("=")[0]: tuple(s.split("=")[1].split(":", 1)) for s in sys.argv[1:]}
 for stamp in ("1797788159", "1797789045"):
     st = str(next((L.SHARE / "e3a_stack_live").glob(f"live_fsm_*_{stamp}.npz")))
     e = np.load(st); g = e["gt_robot_xy_yaw"]; v = e["gt_valid"]

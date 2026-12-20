@@ -11658,5 +11658,6 @@ Die H7all-Zahlen je Lauf decken sich mit ProveNets Live-Meldung (L1 7,4 / 19,3, 
 
 ## Laufend / offen
 
+- HexaPush N2, H8 (weniger Stillstand im Training), Vorhersage vor dem Lauf (2026-12-20, Auftrag der Architektin mit Nutzer-Go): H7all-Rezept (v18c@1, Kopfblick-Sim, alle Live-Schiebeläufe 6-fach, pan_max 65), aber in den Trainingskopien wird jeder Lauf-Schritt, bei dem der Roboter laut Wahrheit < 0,5 cm in Befehlsrichtung vorankam, mit Wahrscheinlichkeit 0,5 herausgeschnitten (`--stall-keep 0.5`; Stillstand Kopfblick-Sim 12 → ~6 %, vg3 23 → ~12 %, etwa wie vh6/vh7 5–10 %). Test-Variante H8 mit vh7 draußen (`--hold-out vh7`, sonst gleiche 379 Episoden wie H7all), Seeds 0/1, Wahl nach val NLL; Vergleich mit H7all-s0 auf vh7 (series_eval + L4-Fenster) und auf live_ab va1/vb1/vb2 (dort ist es nur Passung, beide trainierten darauf). Einsatzgewichte H8all mit vh7. Vorher gesehen: die vh7-Auswertung (ae169e6). Vorhersage: (1) vh7 L4 t=80..96: H8 zählt ≥ 50 % des GT-Wegs (H7all-s0 27 %); (2) vh7 alle Schritte Pose p90 H8 < H7all-s0 (45,6 cm); (3) vh7 L1 Pose-Median H8 ≤ 10 cm (H7all-s0 7,4); (4) live_ab Pose p90 H8 höchstens 15 % über H7all-s0.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

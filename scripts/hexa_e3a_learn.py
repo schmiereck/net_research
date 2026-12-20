@@ -128,6 +128,8 @@ def stack_episodes(push=False, live2=False, headlook=False, live_all=False):
     tn, ab = [], []
     live = json.load(open(SHARE / "e3a_stack_live" / "manifest.json"))
     for ep in live["episodes"]:
+        if ep["series"] in HOLD_OUT:
+            continue
         f = str(next((SHARE / "e3a_stack_live").glob(f"live_fsm_*_{ep['stamp']}.npz")))
         if live2:
             if ep["series"] == "vo1":
@@ -172,16 +174,49 @@ def episodes():
     return tr, va, te
 
 
+WALK = (1, 2, 5, 6)                         # FORWARD, BACKWARD, ARC_LEFT, ARC_RIGHT
+HOLD_OUT = ()                               # --hold-out: live series left out of every split
+STALL_KEEP = 1.0                            # --stall-keep: share of stalled walk steps kept in training sequences
+
+
+def stall_steps(e):
+    """t where a walk action advanced the robot < 0.5 cm in its commanded direction by the overhead truth (stuck at a
+    can / the rail, or sliding sideways)."""
+    g, v, a = e["gt_robot_xy_yaw"], e["gt_valid"], e["action_id"]
+    out = []
+    for t in range(len(a) - 1):
+        if v[t] and v[t + 1] and int(a[t]) in WALK:
+            d = g[t + 1, :2] - g[t, :2]
+            fwd = math.cos(g[t, 2]) * d[0] + math.sin(g[t, 2]) * d[1]
+            if (-fwd if int(a[t]) == 2 else fwd) < 0.005:
+                out.append(t)
+    return out
+
+
 def build(st, enc, rot=False, rng=None):
-    """One episode -> dict of arrays: x [T,F] (G1 features), lat [T,128], b1 [T,27], targets and masks."""
+    """One episode -> dict of arrays: x [T,F] (G1 features), lat [T,128], b1 [T,27], targets and masks.
+    Training copies (rng given) drop each stalled walk step with probability 1 - STALL_KEEP: the frame after a stall
+    looks like the frame before it, so the sequence stays consistent with one action less."""
     e = np.load(epfile(st))
     o = cache(enc, st)
     T = len(e["action_id"])
+    yaw0 = float(wrap(base_yaw0(e) + (math.pi if rot else 0.0)))
+    cm_full = e["gt_cans_valid"].copy()
+    for k, f0 in BAD.get(st, {}).items():
+        cm_full[f0:, k] = False
+    if rng is not None and STALL_KEEP < 1.0:
+        drop = {t for t in stall_steps(e) if rng.random() > STALL_KEEP}
+        if drop:
+            ix = np.array([t for t in range(T) if t not in drop])
+            sub = lambda x: x[ix] if getattr(x, "ndim", 0) and len(x) == T else x
+            e = {k: sub(e[k]) for k in e.files}
+            o = {k: sub(v) for k, v in o.items()}
+            cm_full = cm_full[ix]
+            T = len(ix)
     pan = e["head_pan_deg"].astype(np.float32)
     tilt = e["head_tilt_deg"].astype(np.float32)
     acts = e["action_id"].astype(int)
-    cyc = e["amount_cycles"].astype(np.float32) if "amount_cycles" in e.files else np.ones(T, np.float32)
-    yaw0 = float(wrap(base_yaw0(e) + (math.pi if rot else 0.0)))
+    cyc = e["amount_cycles"].astype(np.float32) if "amount_cycles" in e else np.ones(T, np.float32)
     f = E3aB1(start="home", yaw0=yaw0, pan_max=PAN_MAX, motion=motion_for(st))
     X, B, SEEN = [], [], []
     for t in range(T):
@@ -217,9 +252,7 @@ def build(st, enc, rot=False, rng=None):
     if rot:
         g[:, :2] *= -1; g[:, 2] = wrap(g[:, 2] + np.pi); cans *= -1
     okp = e["gt_valid"] & (np.abs(e["gt_dt_ms"]) <= 60.0)
-    cm = e["gt_cans_valid"].copy()
-    for k, f0 in BAD.get(st, {}).items():
-        cm[f0:, k] = False
+    cm = cm_full
     return {"x": np.array(X), "lat": o["latent"].astype(np.float32), "b1": np.array(B), "g": g, "cans": cans,
             "okp": okp, "cm": cm & known & okp[:, None], "known": known, "age": age, "st": st, "rot": rot}
 
@@ -379,10 +412,15 @@ def main():
     ap.add_argument("--headlook", action="store_true", help="with --stack: add e3a_stack_sim_v7_headlook (val seed 306)")
     ap.add_argument("--live-all", action="store_true", help="with --live2: also train on vg3 vc1 va1 vb1 vb2 (no live push "
                     "test left; for deployment)")
+    ap.add_argument("--stall-keep", type=float, default=1.0, help="share of stalled walk steps (< 0.5 cm by the truth) "
+                    "kept in the training sequences (H8: 0.3)")
+    ap.add_argument("--hold-out", nargs="*", default=[], help="live series left out of training and every split")
     ap.add_argument("--compare-enc", default="", help="encoder for the --compare weights (default --enc)")
     a = ap.parse_args()
-    global PAN_MAX
+    global PAN_MAX, STALL_KEEP, HOLD_OUT
     PAN_MAX = a.pan_max
+    STALL_KEEP = a.stall_keep
+    HOLD_OUT = tuple(a.hold_out)
     if a.stack:
         return main_stack(a)
     if a.hybrid:
