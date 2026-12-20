@@ -11574,8 +11574,35 @@ Diagnose (rohe Sichtungen bei Kopf geradeaus, Peilung |Fehler| Median, v17t → 
 
 **Belege:** `scripts/hexa_e3a_learn.py` (`--compare-enc`, `live_ab`), `scripts/hexa_e3a_meas.py`, `results/hexa_e3a_learn.jsonl`, `results/hexa_e3a_meas.jsonl`, Gewichte `e3a_h5_v18c@1_s0/s1.pt` auf dem Share, Vorhersage-Commit aa7da44.
 
+## 2026-12-20 — HexaPush N2: H6 = E3aH auf v18c-s1 mit Kopfblick-/Schlupf-Sim und gelockerter Pan-Sperre
+
+**Frage:** Hilft der neue Sim-Datensatz mit Kopfblicken und realem Schiebe-/Banden-Schlupf (HexaPush 73f81d7) der gelernten Pose auf v18c-s1 – auch auf echten Schiebeläufen ohne Kopfschwenk?
+
+**Vorhersage** (aus „Laufend / offen“, vor Training und Test):
+
+> - HexaPush N2, H6 = E3aH auf v18c-s1 mit Kopfblick-/Schlupf-Sim (HexaPush 73f81d7, e3a_stack_sim_v7_headlook: 120 Eps push_cross, 9,1 % geschwenkt, Schiebe-/Banden-Schlupf aus hexa_push_motion; 301–305 Train, 306 Val) und Pan-Sperre 65°, Vorhersage vor Training und Test (2026-12-20, Auftrag der Architektin mit Nutzer-Go): `hexa_e3a_learn.py --enc v18c@1 --stack --live2 --headlook --oversample 6 --pan-max 65 --seeds 0 1 --test --yvs 1.5 --tag h6 --compare e3a_h4a_v17t_s1.pt --compare-enc v17t`; danach H6all (`--live-all`, alle Live-Schiebeläufe im Training, kein Live-Schiebe-Test, nur für den Einsatz). Vorher gesehen: alles aus dem H5-Eintrag (H5 live_ab 12,3 / 26,6, vg3+vc1 10,7 / 45,5, alte 28 5,5 / 9,5; H4a-s1 9,7 / 21,0, 8,6 / 36,4, 3,6 / 7,3); Datensatz-Kennzahlen aus dem Manifest; antigravitys Rauchtest in der Sim (headlook senkt E3aB1-Fehler push_goal 9,2 → 7,8 cm). Vorhersage: (1) live_ab Pose p90 H6 > 21,0 (H4a bleibt live vorn, Kopf schwenkt dort nicht); (2) live_ab Pose p90 H6 ≤ 26,6 (H5); (3) vg3+vc1 Pose p90 H6 ≤ 45,5 (H5); (4) alte 28 Pose p90 H6 ≤ 9,5 (H5).
+
+**Gemacht:** wie in der Vorhersage (Commit 84f9e48, lokal). H6: 2640 Trainingsfolgen, gewählt H6-s1 (Val-NLL −8,39; s0 −8,14; die Val-Menge enthält jetzt 20 Kopfblick-Episoden, mit H4a/H5 nicht vergleichbar). H6all (`--live-all`, 16 weitere Live-Schiebeläufe im Training): gewählt s0 (−8,22). Alle Gewichte tragen `pan_max` 65 im state_dict (geprüft: E3aH1 und das innere E3aB1 lesen 65).
+
+**Ergebnis** (Pose med / p90 cm, Gier p90 °; Dosen im Blick med cm):
+
+| Testmenge | H4a-s1 (v17t) | H5-s0 (v18c) | H6-s1 (v18c) |
+|---|---|---|---|
+| vg3+vc1 Schieben (5) | **8,6** / 36,4, 114°; 19,0 | 10,7 / 45,5, 127° | 10,0 / **25,1**, 97°; 19,8 |
+| live_ab va1/vb1/vb2 (12) | **9,7** / 21,0, 48°; 14,4 | 12,3 / 26,6, 58° | 9,8 / **19,0**, 53°; 15,0 |
+| vh1+vp1 (8) | **4,4 / 11,7** | 4,5 / 11,4 | 7,0 / 12,5 |
+| vo1 (2) | 6,8 / 34,5 | 11,8 / 33,2 | 8,7 / **22,2** |
+| alte 28 (gedreht) | **3,6 / 7,3** (3,9 / 7,9) | 5,5 / 9,5 | 4,3 / 8,6 (3,8 / 8,3) |
+
+E3aB1 mit Pan-Sperre 65 statt 7,5 auf den Live-Mengen gleich (live_ab identisch, Kopf schwenkt dort nicht).
+
+**Vergleich mit der Vorhersage:** (1) live_ab p90 19,0 > 21,0: nicht getroffen (H6 ist dort leicht besser). (2) 19,0 ≤ 26,6: getroffen. (3) vg3+vc1 25,1 ≤ 45,5: getroffen. (4) alte 28 8,6 ≤ 9,5: getroffen. **3 von 4.**
+
+**Schluss:** Anders als die Sim-Schiebebahnen in H3 überträgt sich dieser Sim-Datensatz: auf echten Schiebeläufen sinkt das p90 deutlich (vg3+vc1 25,1 gegen 36,4 cm, live_ab 19,0 gegen 21,0, Gier-p90 97 gegen 114°), vermutlich durch das Schlupfmodell an Dose und Bande – die Ausreißer kommen aus Bandenläufen. Der Median bleibt gleich oder etwas schlechter, und auf den ruhigen Läufen ohne Schieben (vh1+vp1, alte 28) ist H4a genauer. Weil H6 auf v18c läuft, darf es mit Kopfblicken (Pan-Sperre 65°) Dosen auch bei geschwenktem Kopf eintragen – das ist live noch ungetestet. Kandidat für den nächsten Live-A/B: H6all-s0 (für den Einsatz, alle Live-Schiebeläufe im Training) gegen H4a-s1, mit und ohne Kopfblicke; vorher antigravitys Sim-Prüfung.
+
+**Belege:** `scripts/hexa_e3a_learn.py` (`--headlook`, `--live-all`), `results/hexa_e3a_learn.jsonl`, Gewichte `e3a_h6_v18c@1_s0/s1.pt`, `e3a_h6all_v18c@1_s0/s1.pt` auf dem Share, Vorhersage-Commit 84f9e48.
+
 ## Laufend / offen
 
-- HexaPush N2, H6 = E3aH auf v18c-s1 mit Kopfblick-/Schlupf-Sim (HexaPush 73f81d7, e3a_stack_sim_v7_headlook: 120 Eps push_cross, 9,1 % geschwenkt, Schiebe-/Banden-Schlupf aus hexa_push_motion; 301–305 Train, 306 Val) und Pan-Sperre 65°, Vorhersage vor Training und Test (2026-12-20, Auftrag der Architektin mit Nutzer-Go): `hexa_e3a_learn.py --enc v18c@1 --stack --live2 --headlook --oversample 6 --pan-max 65 --seeds 0 1 --test --yvs 1.5 --tag h6 --compare e3a_h4a_v17t_s1.pt --compare-enc v17t`; danach H6all (`--live-all`, alle Live-Schiebeläufe im Training, kein Live-Schiebe-Test, nur für den Einsatz). Vorher gesehen: alles aus dem H5-Eintrag (H5 live_ab 12,3 / 26,6, vg3+vc1 10,7 / 45,5, alte 28 5,5 / 9,5; H4a-s1 9,7 / 21,0, 8,6 / 36,4, 3,6 / 7,3); Datensatz-Kennzahlen aus dem Manifest; antigravitys Rauchtest in der Sim (headlook senkt E3aB1-Fehler push_goal 9,2 → 7,8 cm). Vorhersage: (1) live_ab Pose p90 H6 > 21,0 (H4a bleibt live vorn, Kopf schwenkt dort nicht); (2) live_ab Pose p90 H6 ≤ 26,6 (H5); (3) vg3+vc1 Pose p90 H6 ≤ 45,5 (H5); (4) alte 28 Pose p90 H6 ≤ 9,5 (H5).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
