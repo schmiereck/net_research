@@ -50,7 +50,8 @@ def home_start(e):
     return i <= 3 and math.hypot(g[0], g[1]) < 0.10 and abs(math.degrees(wrap(g[2] - base_yaw0(e)))) < 25
 
 
-SHARE = Path(r"C:\Users\thomas\OneDrive\Dokumente\#Projekte\NetResearch\data\hexapush")
+from netresearch.hexa_percept import share_dir  # noqa: E402
+SHARE = share_dir()                         # <OneDrive>/.../NetResearch/data/hexapush on this PC or the worker
 SIM_VAL_SEEDS = (113, 114, 115)
 LIVE_TEST = ("vh1", "vp1", "vo1")          # live planner-stack series held out (vo1: obstacle by hand, own row)
 LIVE_NEW = ("vh2", "vf1")                  # exported 2026-12-18 (vf1 with the new RaspClaws straight-walk calibration): held out

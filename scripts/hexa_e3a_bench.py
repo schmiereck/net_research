@@ -23,7 +23,10 @@ import hexa_overhead_export as ex  # noqa: E402
 from netresearch import hexa_percept as hp  # noqa: E402
 
 sys.path.insert(0, r"C:\Users\thomas\Projekte\HexaPush")
-from robot.target_memory import MOTION_LIVE  # noqa: E402
+try:
+    from robot.target_memory import MOTION_LIVE  # noqa: E402
+except ImportError:                  # worker PC without HexaPush: only B0 / calibrate_motion need it, not E3aB1 / E3aH1
+    MOTION_LIVE = None
 
 GOALS = np.array([[-0.75, 0.0], [0.75, 0.0]])
 TABLE = (0.75, 0.40)

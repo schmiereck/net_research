@@ -40,6 +40,8 @@ def side_edge(rel, pan):
     return abs(abs(np.degrees(np.arctan2(dy, dx)) - pan) - lim) < EDGE_DEG
 
 EP = Path(r"C:\Users\thomas\Projekte\HexaPush\data\episodes\live_fsm")
+if not EP.exists():                 # worker PC without the HexaPush data: copy of the live_fsm episodes on the share
+    EP = share_dir() / "live_fsm"
 SCAN = Path(r"C:\Users\thomas\Projekte\HexaPush\data\episodes\live_scan")
 # run number -> episode stamp (ProveNet ACC notes 2026-12-07)
 RUNS = {"43": "1796634215", "44": "1796634343", "45": "1796634487", "46": "1796634623", "47": "1796634838",
