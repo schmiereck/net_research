@@ -11602,8 +11602,33 @@ E3aB1 mit Pan-Sperre 65 statt 7,5 auf den Live-Mengen gleich (live_ab identisch,
 
 **Belege:** `scripts/hexa_e3a_learn.py` (`--headlook`, `--live-all`), `results/hexa_e3a_learn.jsonl`, Gewichte `e3a_h6_v18c@1_s0/s1.pt`, `e3a_h6all_v18c@1_s0/s1.pt` auf dem Share, Vorhersage-Commit 84f9e48.
 
+## 2026-12-20 — HexaPush N2: erste echte Läufe mit Kopfblicken (vh6) – H4a-s1 gegen H6/H6all offline
+
+**Frage:** Wie schlagen sich die gelernten Posen auf den ersten echten Schiebeläufen mit Kopfblicken, die in keinem Training waren – insgesamt und in den Schritten mit geschwenktem Kopf, in denen H6/H6all (Pan-Sperre 65°) Dosen eintragen, H4a (7,5°) aber nicht?
+
+**Vorhersage** (aus „Laufend / offen“, vor der Auswertung):
+
+> - HexaPush N2, erste echte Läufe mit Kopfblicken (vh6, ProveNet 2026-12-20: v18c@1 + H6all-s0 + `--stack-look-head`, 4 Läufe, 799 Schritte, 6,4 % mit |Pan| ≥ 7,5°), Offline-Vergleich und H7all, Vorhersage vor der Auswertung (2026-12-20, Auftrag der Architektin mit Nutzer-Go): `scripts/hexa_e3a_series_eval.py --series vh6` – H4a-s1 (v17t, Pan-Sperre 7,5), H6-s1 und H6all-s0 (v18c@1, Sperre 65), E3aB1 auf beiden Encodern; Teilmengen geschwenkt / geradeaus; vh6 war in keinem Training. Danach H7all = H6all-Rezept + vh6 im Training (Einsatzgewichte, kein Test). Vorher gesehen: ProveNets Meldung (H6all-s0 gepoolt dxy med/p90 9,1 / 21,8 cm, Gier 12 / 59°, L1 Gier-Kipper bis 158°); antigravity: 0 von 5 Mittel-Schiebe-Blicken mit Dosenverlust. Vorhersage: (1) alle Schritte Pose p90 H6all-s0 ≤ H4a-s1; (2) geschwenkte Schritte Pose p90 H6all-s0 ≤ H4a-s1; (3) geschwenkte Schritte erinnerte Dosen Median H6all-s0 < H4a-s1; (4) H6-s1 und H6all-s0 alle Schritte Pose p90 höchstens 15 % auseinander.
+
+**Gemacht:** wie in der Vorhersage (Commit 9feb425), alle Modelle offline auf denselben aufgezeichneten Beobachtungen von vh6 (gefahren wurde live mit H6all-s0). Geschwenkt mit gültiger Overhead-Wahrheit sind nur 45 Schritte, 34 davon aus Lauf 2 (1797766985).
+
+**Ergebnis** (Pose med / p90 cm, Gier med / p90 °; erinnerte Dosen med cm):
+
+| vh6 (4 Läufe) | H4a-s1 (v17t) | H6-s1 (v18c) | H6all-s0 (v18c) | E3aB1 v17t | E3aB1 v18c |
+|---|---|---|---|---|---|
+| alle Schritte (677) | 10,7 / 30,8, 11 / 119°; 24,2 | 10,0 / 24,3, 15 / 84°; 21,6 | **9,1 / 22,1**, 12 / 60°; 25,0 | 16,2 / 71,2 | 18,0 / 62,4 |
+| geschwenkt (45) | 14,1 / 28,1, 11 / 20°; 33,7 | 9,0 / 24,1, 28 / 85°; 20,7 | 12,7 / **17,1**, 34 / 79°; 34,3 | 58,6 / 74,8 | 47,4 / 65,9 |
+| geradeaus (632) | 10,6 / 30,7 | 10,0 / 24,3 | 9,1 / 22,9 | 13,8 / 70,3 | 14,7 / 61,9 |
+
+Diagnose ohne Vorhersage: In Lauf 2 liegt die Gier von H6all im Median bei 34° (geschwenkt) und 20° (geradeaus) daneben, bei H4a bei 10° und 8°; in den übrigen Läufen ist H6all bei der Gier gleich oder besser (Lauf 1 geradeaus 15° gegen 60°, H4a kippt dort). Dosen im Blick bei geschwenktem Kopf: H6all 36,7 cm Median gegen 24,7 cm geradeaus – Sichtungen mit falscher Gier landen falsch in der Karte. Die gelernten Modelle haben auf vh6 eine schlechtere Dosenkarte als E3aB1 (Dosen im Blick 22–26 gegen 17–20 cm).
+
+**Vergleich mit der Vorhersage:** (1) alle Schritte p90 22,1 ≤ 30,8: getroffen. (2) geschwenkt p90 17,1 ≤ 28,1: getroffen. (3) geschwenkt erinnerte Dosen 34,3 nicht < 33,7: nicht getroffen. (4) H6-s1 24,3 gegen H6all-s0 22,1 (10 %): getroffen. **3 von 4.**
+
+**Schluss:** Auf echten Läufen mit Kopfblicken ist die Pose von H6all im Ganzen besser als H4a (p90 22 gegen 31 cm, Gier-p90 60 gegen 119°); die Kopfblicke selbst kosten die Pose nichts, das Pan-Sperren-Lockern ist auf echter Hardware nicht schädlich für die Lage. Für die Dosenkarte bringt es noch nichts: geschwenkte Sichtungen werden mit der Gier des Modells eingetragen, und die ist in Lauf 2 schlecht. Nur 45 geschwenkte Schritte, fast alle aus einem Lauf – kein belastbarer Nachweis. Nächste Hebel: Dosen-Eintrag bei geschwenktem Kopf nur bei kleiner Gier-Varianz; die Dosenkarte der gelernten Modelle gegen E3aB1 prüfen (auf vh6 schlechter). H7all (mit vh6 im Training) wird als Einsatzgewicht gebaut.
+
+**Belege:** `scripts/hexa_e3a_series_eval.py`, `results/hexa_e3a_series_eval.jsonl`, Vorhersage-Commit 9feb425.
+
 ## Laufend / offen
 
-- HexaPush N2, erste echte Läufe mit Kopfblicken (vh6, ProveNet 2026-12-20: v18c@1 + H6all-s0 + `--stack-look-head`, 4 Läufe, 799 Schritte, 6,4 % mit |Pan| ≥ 7,5°), Offline-Vergleich und H7all, Vorhersage vor der Auswertung (2026-12-20, Auftrag der Architektin mit Nutzer-Go): `scripts/hexa_e3a_series_eval.py --series vh6` – H4a-s1 (v17t, Pan-Sperre 7,5), H6-s1 und H6all-s0 (v18c@1, Sperre 65), E3aB1 auf beiden Encodern; Teilmengen geschwenkt / geradeaus; vh6 war in keinem Training. Danach H7all = H6all-Rezept + vh6 im Training (Einsatzgewichte, kein Test). Vorher gesehen: ProveNets Meldung (H6all-s0 gepoolt dxy med/p90 9,1 / 21,8 cm, Gier 12 / 59°, L1 Gier-Kipper bis 158°); antigravity: 0 von 5 Mittel-Schiebe-Blicken mit Dosenverlust. Vorhersage: (1) alle Schritte Pose p90 H6all-s0 ≤ H4a-s1; (2) geschwenkte Schritte Pose p90 H6all-s0 ≤ H4a-s1; (3) geschwenkte Schritte erinnerte Dosen Median H6all-s0 < H4a-s1; (4) H6-s1 und H6all-s0 alle Schritte Pose p90 höchstens 15 % auseinander.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
