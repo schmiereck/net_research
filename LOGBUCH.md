@@ -11630,5 +11630,6 @@ Diagnose ohne Vorhersage: In Lauf 2 liegt die Gier von H6all im Median bei 34° 
 
 ## Laufend / offen
 
+- HexaPush N2, vh7 offline (zweite Kopfblick-Serie, ProveNet 2026-12-20 mit H7all-s0 + HexaPush 2d3fae3; sauber nur L1 1797788159 und L4 1797789045), Vorhersage vor der Auswertung (2026-12-20, Auftrag der Architektin mit Nutzer-Go): `hexa_e3a_series_eval.py --series vh7` – H4a-s1, H6-s1, H6all-s0, H7all-s0, E3aB1 (v18c@1); vh7 war in keinem Training; dazu L4 t=80..96 (16× ARC_LEFT beim Schieben) Weg in x je Modell gegen GT. Vorher gesehen: ProveNets Meldung (H7all-s0 L1 dxy 7,4/19,3 cm, Gier-Kipper ab t≈195; L4 dxy 31,5/55,3 cm, E3a x bleibt beim Schieben bei −0,19..−0,10 während GT 0,01→0,40), antigravitys Meldung (L4 t=80..96 GT +35 cm, H7all +9 cm; Vermutung Stillstands-Prior aus contact_slip-Sim + vh6). Vorhersage: (1) alle Schritte Pose p90 H7all-s0 höchstens 10 % von H6all-s0 entfernt; (2) H6all-s0 und H7all-s0 Pose p90 < H4a-s1; (3) L4 t=80..96: alle vier gelernten Modelle integrieren < 50 % des GT-Wegs in x (Unterintegration nicht H7all-eigen); (4) E3aB1 ebenfalls < 50 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
