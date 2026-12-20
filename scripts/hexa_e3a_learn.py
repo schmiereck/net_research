@@ -61,7 +61,7 @@ LEGACY_TRAIN = ("vs1", "vs2", "vs3")       # live train series of H2 / H3 (manif
 LIVE2_TRAIN = ("vs1", "vs2", "vs3", "vh2", "vf1", "vg1", "vg2")
 LIVE2_TEST = ("vg3", "vc1")                 # live push series held out
 LIVE_AB = ("va1", "vb1", "vb2")             # live A/B H2-s0 vs H4a-s1 (2026-12-19), held out, own row with --live2
-POST_CAL = ("vf1", "vg1", "vg2", "vg3", "vc1")
+POST_CAL = ("vf1", "vg1", "vg2", "vg3", "vc1", "va1", "vb1", "vb2")
 POST_CAL_TRAIN = ("vf1", "vg1", "vg2")
 
 
@@ -109,7 +109,7 @@ def motion_for(st):
     return MOTION_B1
 
 
-def stack_episodes(push=False, live2=False):
+def stack_episodes(push=False, live2=False, headlook=False, live_all=False):
     """Planner-stack episodes (HexaPush tools/export_e3a_stack_episodes.py): sim_s1_v7 full_trip (train seeds 101-112,
     val 113-115) and live --home-stack (vs1-vs3 home starts for training; vh1, vp1, vo1 held out)."""
     sim = json.load(open(SHARE / "e3a_stack_sim_v7" / "manifest.json"))
@@ -121,6 +121,9 @@ def stack_episodes(push=False, live2=False):
         for f in sorted((SHARE / "e3a_stack_sim_v7_push").glob("*.npz")):
             seed = int(np.load(f)["scene_seed"])
             (va if seed in PUSH_VAL_SEEDS else tr).append(str(f))
+    if headlook:                           # HexaPush 73f81d7: push_cross, v18c-s1 head looks, contact slip; 306 val
+        for f in sorted((SHARE / "e3a_stack_sim_v7_headlook").glob("*.npz")):
+            (va if int(np.load(f)["scene_seed"]) == 306 else tr).append(str(f))
     tn, ab = [], []
     live = json.load(open(SHARE / "e3a_stack_live" / "manifest.json"))
     for ep in live["episodes"]:
@@ -128,6 +131,9 @@ def stack_episodes(push=False, live2=False):
         if live2:
             if ep["series"] == "vo1":
                 vo.append(f)
+            elif live_all and ep["series"] in LIVE_AB + LIVE2_TEST:
+                if home_start(np.load(f)):
+                    tr.append(f)
             elif ep["series"] in LIVE_AB:
                 ab.append(f)
             elif ep["series"] in LIVE2_TEST:
@@ -369,6 +375,9 @@ def main():
                     "motion table measured on vf1 vg1 vg2")
     ap.add_argument("--pan-max", type=float, default=7.5, help="camera sightings used only below this |pan| (deg); "
                     "saved into the weights when not 7.5 (camera-frame encoders, v18c)")
+    ap.add_argument("--headlook", action="store_true", help="with --stack: add e3a_stack_sim_v7_headlook (val seed 306)")
+    ap.add_argument("--live-all", action="store_true", help="with --live2: also train on vg3 vc1 va1 vb1 vb2 (no live push "
+                    "test left; for deployment)")
     ap.add_argument("--compare-enc", default="", help="encoder for the --compare weights (default --enc)")
     a = ap.parse_args()
     global PAN_MAX
@@ -426,7 +435,7 @@ def main_stack(a):
     if a.motion2:
         MOTION_ERA.update(on=True, v2=calibrate_post_cal())
         print("post-calibration motion table:", json.dumps(MOTION_ERA["v2"]), flush=True)
-    s_tr, s_va, s_te, s_vo, n_sim = stack_episodes(push=a.push, live2=a.live2)
+    s_tr, s_va, s_te, s_vo, n_sim = stack_episodes(push=a.push, live2=a.live2, headlook=a.headlook, live_all=a.live_all)
     s_tn = stack_episodes.live_new
     print(f"old train {len(tr_st)} val {len(va_st)} test {len(te_st)}; stack train {len(s_tr)} val {len(s_va)} "
           f"live test {len(s_te)} new {len(s_tn)} vo1 {len(s_vo)} (sim manifest {n_sim})", flush=True)
