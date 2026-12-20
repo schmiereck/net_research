@@ -11656,8 +11656,33 @@ Die H7all-Zahlen je Lauf decken sich mit ProveNets Live-Meldung (L1 7,4 / 19,3, 
 
 **Belege:** `results/hexa_e3a_series_eval.jsonl` (series vh7), `results/hexa_e3a_vh7_diag.txt`, `scripts/hexa_e3a_series_eval.py`, `scripts/hexa_e3a_vh7_window.py`, `scripts/hexa_e3a_arc_stats.py`; vh7 jetzt in `LIVE_LOOK` / `POST_CAL` von `scripts/hexa_e3a_learn.py` (Training nur mit `--live-all`).
 
+## 2026-12-20 — HexaPush N2: H8, weniger Stillstand im Training
+
+**Frage:** Zählt das gelernte E3a beim Schieben mehr vom echten Weg mit, wenn man im Training die Schritte ausdünnt, in denen der Roboter trotz Laufbefehl feststeckt? Die vh7-Auswertung (ae169e6) hatte vermutet, dass H6all/H7all „Bogen beim Schieben = Stillstand“ gelernt haben.
+
+**Vorhersage** (vor dem Lauf, Commit 03bcefe):
+> HexaPush N2, H8 (weniger Stillstand im Training), Vorhersage vor dem Lauf (2026-12-20, Auftrag der Architektin mit Nutzer-Go): H7all-Rezept (v18c@1, Kopfblick-Sim, alle Live-Schiebeläufe 6-fach, pan_max 65), aber in den Trainingskopien wird jeder Lauf-Schritt, bei dem der Roboter laut Wahrheit < 0,5 cm in Befehlsrichtung vorankam, mit Wahrscheinlichkeit 0,5 herausgeschnitten (`--stall-keep 0.5`; Stillstand Kopfblick-Sim 12 → ~6 %, vg3 23 → ~12 %, etwa wie vh6/vh7 5–10 %). Test-Variante H8 mit vh7 draußen (`--hold-out vh7`, sonst gleiche 379 Episoden wie H7all), Seeds 0/1, Wahl nach val NLL; Vergleich mit H7all-s0 auf vh7 (series_eval + L4-Fenster) und auf live_ab va1/vb1/vb2 (dort ist es nur Passung, beide trainierten darauf). Einsatzgewichte H8all mit vh7. Vorher gesehen: die vh7-Auswertung (ae169e6). Vorhersage: (1) vh7 L4 t=80..96: H8 zählt ≥ 50 % des GT-Wegs (H7all-s0 27 %); (2) vh7 alle Schritte Pose p90 H8 < H7all-s0 (45,6 cm); (3) vh7 L1 Pose-Median H8 ≤ 10 cm (H7all-s0 7,4); (4) live_ab Pose p90 H8 höchstens 15 % über H7all-s0.
+
+**Gemacht:** `hexa_e3a_learn.py --enc v18c@1 --stack --live2 --headlook --live-all --oversample 6 --pan-max 65 --stall-keep 0.5 --hold-out vh7 --seeds 0 1 --yvs 1.5 --tag h8`; gleiche 379 Episoden wie H7all. Stillstand = Lauf-Aktion (vor, zurück, Bogen) mit < 0,5 cm Vorankommen in Befehlsrichtung laut Wahrheit von oben; Anteil vorher Kopfblick-Sim 12 %, vg3 23 %, vg2 19 %, vb1/vb2 12–13 %, vh6 5 %, vh7 10 %. Gewählt nach val NLL: s1 (−8,47; s0 −8,29; H7all-s0 −8,28). Vergleich mit `hexa_e3a_series_eval.py` auf vh7 und va1/vb1/vb2 und mit `hexa_e3a_vh7_window.py`.
+
+**Ergebnis:** Pose Median / p90 cm.
+
+| | H7all-s0 | H8-s1 (gewählt) | H8-s0 |
+|---|---|---|---|
+| vh7 alle Schritte | 14,2 / 45,6 | 12,5 / 40,5 | 13,5 / 36,4 |
+| vh7 L1 | 7,4 / 19,3 | 8,6 / 33,7 | 10,2 / 33,0 |
+| vh7 L4 | 31,5 / 55,3 | 21,6 / 49,0 | 25,1 / 41,7 |
+| L4 t=80..96 Weg in x (GT +35 cm) | 9,4 cm = 27 % | 13,2 cm = 38 % | 12,4 cm = 35 % |
+| vh7 Gier p90 | 84° | 124° | 108° |
+| va1/vb1/vb2 (Passung) | 3,2 / 7,4 | 4,0 / 11,2 | 4,8 / 11,7 |
+
+**Vergleich mit der Vorhersage:** (1) verfehlt: H8-s1 zählt 38 %, nicht ≥ 50 %. (2) getroffen: p90 40,5 < 45,6 cm. (3) getroffen: L1-Median 8,6 ≤ 10 cm. (4) verfehlt: auf va1/vb1/vb2 p90 11,2 gegen 7,4 cm, 51 % schlechter. 2 von 4.
+
+**Schluss:** Weniger Stillstand im Training hilft beim Schiebebogen nur wenig (27 → 35–38 %) und ist weit von E3aB1 (89 %) und H4a (67 %) entfernt. Dafür passt H8 schlechter auf die Läufe, in denen der Roboter tatsächlich an der Bande hängt, und L1 bekommt grobe Ausreißer (p90 34 statt 19 cm). Der Stillstand-Anteil der Trainingsdaten ist also höchstens ein kleiner Teil der Ursache; die Vermutung aus der vh7-Auswertung trägt nicht. H8 ist kein klarer Fortschritt gegenüber H7all. Offene Ursache: warum die gelernten Modelle beim Schieben dem Bild bzw. dem Laufbefehl weniger folgen als E3aB1 mit festen Schrittweiten.
+
+**Belege:** `results/hexa_e3a_learn.jsonl` (tag h8), `results/hexa_e3a_series_eval.jsonl` (H8-s0/-s1, H7all-s0 auf vh7 und va1/vb1/vb2), `results/hexa_e3a_vh7_diag.txt` (Abschnitt H8), `scripts/hexa_e3a_learn.py` (`--stall-keep`, `--hold-out`).
+
 ## Laufend / offen
 
-- HexaPush N2, H8 (weniger Stillstand im Training), Vorhersage vor dem Lauf (2026-12-20, Auftrag der Architektin mit Nutzer-Go): H7all-Rezept (v18c@1, Kopfblick-Sim, alle Live-Schiebeläufe 6-fach, pan_max 65), aber in den Trainingskopien wird jeder Lauf-Schritt, bei dem der Roboter laut Wahrheit < 0,5 cm in Befehlsrichtung vorankam, mit Wahrscheinlichkeit 0,5 herausgeschnitten (`--stall-keep 0.5`; Stillstand Kopfblick-Sim 12 → ~6 %, vg3 23 → ~12 %, etwa wie vh6/vh7 5–10 %). Test-Variante H8 mit vh7 draußen (`--hold-out vh7`, sonst gleiche 379 Episoden wie H7all), Seeds 0/1, Wahl nach val NLL; Vergleich mit H7all-s0 auf vh7 (series_eval + L4-Fenster) und auf live_ab va1/vb1/vb2 (dort ist es nur Passung, beide trainierten darauf). Einsatzgewichte H8all mit vh7. Vorher gesehen: die vh7-Auswertung (ae169e6). Vorhersage: (1) vh7 L4 t=80..96: H8 zählt ≥ 50 % des GT-Wegs (H7all-s0 27 %); (2) vh7 alle Schritte Pose p90 H8 < H7all-s0 (45,6 cm); (3) vh7 L1 Pose-Median H8 ≤ 10 cm (H7all-s0 7,4); (4) live_ab Pose p90 H8 höchstens 15 % über H7all-s0.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

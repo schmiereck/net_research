@@ -31,3 +31,15 @@ live ab+vg3vc1               n   316 fwd med  2.04 cm  stall(<0.5cm)    8%  dyaw
 vh6                          n    52 fwd med  2.03 cm  stall(<0.5cm)    2%  dyaw med  -6.2
 vh7                          n    33 fwd med  1.78 cm  stall(<0.5cm)    3%  dyaw med  -7.8
 vh7 L4 t80-96                n     3 fwd med  1.74 cm  stall(<0.5cm)    0%  dyaw med  -3.2
+
+# H8 (2026-12-20): scripts/hexa_e3a_vh7_window.py H7all-s0 H8-s1 H8-s0
+== 1797788159 T 240
+H7all-s0  dxy med/p90   7.4/ 19.3
+H8-s1     dxy med/p90   8.6/ 33.7
+H8-s0     dxy med/p90  10.2/ 33.0
+== 1797789045 T 240
+actions 80..96 [np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(6), np.uint8(6), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(5), np.uint8(6)]
+GT x@80,96,136: [-0.209, 0.141, 0.421]
+H7all-s0  dxy med/p90  31.5/ 55.3 | x@80,96,136 -0.251 -0.157 -0.085  dx80-96   9.4 cm =   27% GT | t80-136 dxy med/p90  43.0/ 55.7
+H8-s1     dxy med/p90  21.6/ 49.0 | x@80,96,136 -0.258 -0.126 -0.113  dx80-96  13.2 cm =   38% GT | t80-136 dxy med/p90  36.5/ 51.4
+H8-s0     dxy med/p90  25.1/ 41.7 | x@80,96,136 -0.243 -0.119 0.020  dx80-96  12.4 cm =   35% GT | t80-136 dxy med/p90  35.1/ 44.1
