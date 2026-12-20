@@ -11628,8 +11628,35 @@ Diagnose ohne Vorhersage: In Lauf 2 liegt die Gier von H6all im Median bei 34° 
 
 **Belege:** `scripts/hexa_e3a_series_eval.py`, `results/hexa_e3a_series_eval.jsonl`, Vorhersage-Commit 9feb425.
 
+## 2026-12-20 — HexaPush N2: vh7 offline, Unterintegration beim Schieben
+
+**Frage:** Auf der zweiten echten Kopfblick-Serie vh7 (ProveNet, gefahren mit H7all-s0 und HexaPush 2d3fae3; sauber nur L1 1797788159 und L4 1797789045, L2 Kabelhänger und L3 Fehlstart ausgeschlossen): Wie schlagen sich H7all-s0, H6all-s0, H6-s1, H4a-s1 und E3aB1? Ist die in L4 gemeldete Unterintegration beim Schieben (t=80..96, 16× Bogen beim Schieben) eine Eigenheit von H7all (durch vh6 im Training) oder älter?
+
+**Vorhersage** (vor der Auswertung, Commit f46fa35):
+> HexaPush N2, vh7 offline (zweite Kopfblick-Serie, ProveNet 2026-12-20 mit H7all-s0 + HexaPush 2d3fae3; sauber nur L1 1797788159 und L4 1797789045), Vorhersage vor der Auswertung (2026-12-20, Auftrag der Architektin mit Nutzer-Go): `hexa_e3a_series_eval.py --series vh7` – H4a-s1, H6-s1, H6all-s0, H7all-s0, E3aB1 (v18c@1); vh7 war in keinem Training; dazu L4 t=80..96 (16× ARC_LEFT beim Schieben) Weg in x je Modell gegen GT. Vorher gesehen: ProveNets Meldung (H7all-s0 L1 dxy 7,4/19,3 cm, Gier-Kipper ab t≈195; L4 dxy 31,5/55,3 cm, E3a x bleibt beim Schieben bei −0,19..−0,10 während GT 0,01→0,40), antigravitys Meldung (L4 t=80..96 GT +35 cm, H7all +9 cm; Vermutung Stillstands-Prior aus contact_slip-Sim + vh6). Vorhersage: (1) alle Schritte Pose p90 H7all-s0 höchstens 10 % von H6all-s0 entfernt; (2) H6all-s0 und H7all-s0 Pose p90 < H4a-s1; (3) L4 t=80..96: alle vier gelernten Modelle integrieren < 50 % des GT-Wegs in x (Unterintegration nicht H7all-eigen); (4) E3aB1 ebenfalls < 50 %.
+
+**Gemacht:** `scripts/hexa_e3a_series_eval.py --series vh7` mit allen sechs Modellen (E3aB1 auf v18c@1 und auf v17t); vh7 war in keinem Training. `scripts/hexa_e3a_vh7_window.py`: Fehler je Lauf und in L4 der Weg in x von t=80 bis 96 gegen die Wahrheit von oben. Ohne Vorhersage als Diagnose: `scripts/hexa_e3a_arc_stats.py`, Vorwärtsschritt je Bogen-Aktion und Anteil Stillstand (< 0,5 cm) in den Sim-Stapeln und Live-Serien.
+
+**Ergebnis:** 370 Pose-Schritte, 43 mit geschwenktem Kopf. Pose Median / p90 cm, alle Schritte:
+
+| Modell | alle | L1 | L4 | L4 t=80..96 Weg in x (GT +35 cm) | Gier p90 |
+|---|---|---|---|---|---|
+| H4a-s1 (v17t) | 17,2 / **29,4** | 18,4 / 28,2 | 16,2 / 39,4 | 23,3 cm = 67 % | 108° |
+| H6-s1 | 16,2 / 56,9 | 10,7 / 32,5 | 40,5 / 67,9 | 17,5 cm = 50 % | 137° |
+| H6all-s0 | 13,6 / 49,0 | 9,9 / 17,1 | 30,0 / 57,6 | 9,7 cm = 28 % | 47° |
+| H7all-s0 | 14,2 / 45,6 | **7,4** / 19,3 | 31,5 / 55,3 | 9,4 cm = 27 % | 84° |
+| E3aB1 v18c@1 | 14,3 / 42,5 | 34,7 / 45,1 | 10,2 / 21,5 | 31,2 cm = 89 % | 130° |
+| E3aB1 v17t | 14,7 / 36,4 | 23,9 / 41,6 | 12,0 / 17,8 | 31,1 cm = 89 % | 126° |
+
+Die H7all-Zahlen je Lauf decken sich mit ProveNets Live-Meldung (L1 7,4 / 19,3, L4 31,5 / 55,3). In L4 bleibt E3aB1 von t=80 bis 136 bei 6 / 7 cm, H6all und H7all bei 47 / 60 und 43 / 56 cm. Diagnose Bogen links, Vorwärtsschritt Median und Stillstandsanteil: Sim-Kopfblick-Stapel (contact_slip) 1,6 cm / 25 %, alter Sim-Schiebestapel 2,3 cm / 3 %, Live-Trainingsserien vf1..vg2 2,1 cm / 10 %, Live va1/vb1/vb2/vg3/vc1 (bei H6all/H7all mit 6-fach-Gewicht im Training) 1,6 cm / 27 %, vh6 2,0 cm / 5 %, vh7 L4 t=80..96 2,2 cm / 0 %.
+
+**Vergleich mit der Vorhersage:** (1) getroffen: H7all-s0 p90 45,6 gegen H6all-s0 49,0 cm, 7 % auseinander. (2) verfehlt: H4a-s1 hat mit 29,4 cm das kleinste p90 aller Modelle; H6all/H7all sind im Median besser, in L4 aber viel schlechter. (3) verfehlt: H6all-s0 und H7all-s0 integrieren nur 27–28 %, H6-s1 50 %, H4a-s1 aber 67 %. (4) verfehlt: E3aB1 integriert 89 %. 1 von 4.
+
+**Schluss:** Die Unterintegration beim Schieben ist nicht durch vh6 in H7all entstanden; H6all-s0 hat sie genauso (28 %). Sie wächst mit dem Rezept: H4a (ohne Kopfblick-Sim) 67 %, H6-s1 (mit Kopfblick-Sim, contact_slip) 50 %, H6all/H7all (dazu die Live-Schiebeläufe va1/vb1/vb2/vg3/vc1 mit 6-fach-Gewicht) 27–28 %. Beide Zusätze haben beim Bogen links rund ein Viertel Stillstandsschritte, vh6 und vh7 nur 0–12 %. Vermutung, nicht geprüft: Die gelernten Modelle haben „Bogen beim Schieben = oft Stillstand“ gelernt und folgen dem stärker als dem Bild. E3aB1 mit festen Schrittweiten folgt in L4 der Wahrheit, verliert aber L1. Auf zwei Läufen ist kein Modell klar vorn; die gelernte Pose ist im Median besser, hat aber beim Schieben grobe Ausreißer.
+
+**Belege:** `results/hexa_e3a_series_eval.jsonl` (series vh7), `results/hexa_e3a_vh7_diag.txt`, `scripts/hexa_e3a_series_eval.py`, `scripts/hexa_e3a_vh7_window.py`, `scripts/hexa_e3a_arc_stats.py`; vh7 jetzt in `LIVE_LOOK` / `POST_CAL` von `scripts/hexa_e3a_learn.py` (Training nur mit `--live-all`).
+
 ## Laufend / offen
 
-- HexaPush N2, vh7 offline (zweite Kopfblick-Serie, ProveNet 2026-12-20 mit H7all-s0 + HexaPush 2d3fae3; sauber nur L1 1797788159 und L4 1797789045), Vorhersage vor der Auswertung (2026-12-20, Auftrag der Architektin mit Nutzer-Go): `hexa_e3a_series_eval.py --series vh7` – H4a-s1, H6-s1, H6all-s0, H7all-s0, E3aB1 (v18c@1); vh7 war in keinem Training; dazu L4 t=80..96 (16× ARC_LEFT beim Schieben) Weg in x je Modell gegen GT. Vorher gesehen: ProveNets Meldung (H7all-s0 L1 dxy 7,4/19,3 cm, Gier-Kipper ab t≈195; L4 dxy 31,5/55,3 cm, E3a x bleibt beim Schieben bei −0,19..−0,10 während GT 0,01→0,40), antigravitys Meldung (L4 t=80..96 GT +35 cm, H7all +9 cm; Vermutung Stillstands-Prior aus contact_slip-Sim + vh6). Vorhersage: (1) alle Schritte Pose p90 H7all-s0 höchstens 10 % von H6all-s0 entfernt; (2) H6all-s0 und H7all-s0 Pose p90 < H4a-s1; (3) L4 t=80..96: alle vier gelernten Modelle integrieren < 50 % des GT-Wegs in x (Unterintegration nicht H7all-eigen); (4) E3aB1 ebenfalls < 50 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

@@ -61,8 +61,8 @@ LEGACY_TRAIN = ("vs1", "vs2", "vs3")       # live train series of H2 / H3 (manif
 LIVE2_TRAIN = ("vs1", "vs2", "vs3", "vh2", "vf1", "vg1", "vg2")
 LIVE2_TEST = ("vg3", "vc1")                 # live push series held out
 LIVE_AB = ("va1", "vb1", "vb2")             # live A/B H2-s0 vs H4a-s1 (2026-12-19), held out, own row with --live2
-LIVE_LOOK = ("vh6",)                        # first live runs with head looks (H6all-s0, 2026-12-20); train only with --live-all
-POST_CAL = ("vf1", "vg1", "vg2", "vg3", "vc1", "va1", "vb1", "vb2", "vh6")
+LIVE_LOOK = ("vh6", "vh7")                 # live runs with head looks (vh6 H6all-s0, vh7 H7all-s0, 2026-12-20); train only with --live-all
+POST_CAL = ("vf1", "vg1", "vg2", "vg3", "vc1", "va1", "vb1", "vb2", "vh6", "vh7")
 POST_CAL_TRAIN = ("vf1", "vg1", "vg2")
 
 
