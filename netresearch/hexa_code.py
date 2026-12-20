@@ -73,8 +73,12 @@ class Reader:
     """Our perception -> code v0 for one observation."""
 
     def __init__(self, encoder_tag, seed=0, pan_map="live"):
-        """pan_map (camera-frame encoders v18+ only): "live" = the head pan in obs / head is the COMMANDED pan of the
-        real robot (mapped to the actual pan, hp.pan_actual); "sim" = the head turns as commanded (sim_s1_v7)."""
+        """encoder_tag may carry the seed as "<tag>@<seed>" (e.g. "v18c@1", policy_server hexa_load); it wins over seed.
+        pan_map (camera-frame encoders v18+ only): "live" = the head pan in obs / head is the COMMANDED pan and the
+        head turns less (real robot, and sim_s1_v7 since HexaPush d43759d: gain 0.60-0.68), mapped to the actual pan
+        with hp.pan_actual; "sim" = the head turns 1:1 as commanded (older sims, e.g. sim_s1 v4-v6)."""
+        if "@" in str(encoder_tag):
+            encoder_tag, seed = encoder_tag.split("@")[0], int(encoder_tag.split("@")[1])
         ck = torch.load(hp.enc_path(encoder_tag, seed), map_location="cpu")
         self.E = hp.Encoder()
         self.E.load_state_dict(ck["state_dict"])

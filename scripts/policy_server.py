@@ -27,6 +27,7 @@ Requests:
         -> arrays [["cells", "int64", [n, 2]]]: the hand's fovea cell (col, row; 16 = out of view) as the frozen net
         reads it (ProveNet coupling K-A (b), PLAN_TRAINER section 10)
     {"op": "hexa_load", "encoder": "v4_aug", "mem": "mem_v4" | null, "cip_encoder": "v13" | null}  -> {"ok": true}
+        encoder names may carry the seed: "v18c@1" = v18c seed 1 (default seed 0)
         HexaPush (PLAN_TRAINER section 10): our perception encoder (hexa_percept) and optionally the GRU memory planner
         (hexa_memory); resets the memory; cip_encoder: a second encoder used only for op hexa_cip (its pusher head),
         so the code stays with "encoder"
