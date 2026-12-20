@@ -168,3 +168,5 @@
 {"tag": "h7all", "seed": 1, "val_nll": -8.1891, "n_train": 3120, "weights": "e3a_h7all_v18c@1_s1.pt"}
 {"tag": "h8", "seed": 0, "val_nll": -8.2867, "n_train": 3120, "weights": "e3a_h8_v18c@1_s0.pt"}
 {"tag": "h8", "seed": 1, "val_nll": -8.4658, "n_train": 3120, "weights": "e3a_h8_v18c@1_s1.pt"}
+{"tag": "h8all", "seed": 0, "val_nll": -8.3142, "n_train": 3168, "weights": "e3a_h8all_v18c@1_s0.pt"}
+{"tag": "h8all", "seed": 1, "val_nll": -8.3692, "n_train": 3168, "weights": "e3a_h8all_v18c@1_s1.pt"}
