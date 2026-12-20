@@ -11604,5 +11604,6 @@ E3aB1 mit Pan-Sperre 65 statt 7,5 auf den Live-Mengen gleich (live_ab identisch,
 
 ## Laufend / offen
 
+- HexaPush N2, erste echte Läufe mit Kopfblicken (vh6, ProveNet 2026-12-20: v18c@1 + H6all-s0 + `--stack-look-head`, 4 Läufe, 799 Schritte, 6,4 % mit |Pan| ≥ 7,5°), Offline-Vergleich und H7all, Vorhersage vor der Auswertung (2026-12-20, Auftrag der Architektin mit Nutzer-Go): `scripts/hexa_e3a_series_eval.py --series vh6` – H4a-s1 (v17t, Pan-Sperre 7,5), H6-s1 und H6all-s0 (v18c@1, Sperre 65), E3aB1 auf beiden Encodern; Teilmengen geschwenkt / geradeaus; vh6 war in keinem Training. Danach H7all = H6all-Rezept + vh6 im Training (Einsatzgewichte, kein Test). Vorher gesehen: ProveNets Meldung (H6all-s0 gepoolt dxy med/p90 9,1 / 21,8 cm, Gier 12 / 59°, L1 Gier-Kipper bis 158°); antigravity: 0 von 5 Mittel-Schiebe-Blicken mit Dosenverlust. Vorhersage: (1) alle Schritte Pose p90 H6all-s0 ≤ H4a-s1; (2) geschwenkte Schritte Pose p90 H6all-s0 ≤ H4a-s1; (3) geschwenkte Schritte erinnerte Dosen Median H6all-s0 < H4a-s1; (4) H6-s1 und H6all-s0 alle Schritte Pose p90 höchstens 15 % auseinander.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
