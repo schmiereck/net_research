@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import hexa_e3a_learn as L  # noqa: E402
 from netresearch import hexa_percept as hp  # noqa: E402
 from netresearch.hexa_e3a import E3aH1  # noqa: E402
+from hexa_e3a_meas import episode_errors  # noqa: E402
 
 JUMP_K = 5.0
 RHO_MAX = 0.995
@@ -119,6 +120,16 @@ def fit(series, weights, enc="v18c@1"):
            for b in bins if ((ca[:, 0] >= b[0]) & (ca[:, 0] < b[1])).sum() >= 20]
     slope = float(np.polyfit([m_[0] for m_ in med], [m_[1] for m_ in med], 1)[0]) if len(med) >= 2 else 0.0
     sp, sf = np.array(scales_push), np.array(scales_free)
+    # raw per-sighting measurement noise of the encoder (vis > 0.5, |pan| < 7.5), body frame, before E3a filtering
+    M = np.array([x for f in files for x in episode_errors(f, enc)])
+    rr, bb = M[:, 2], M[:, 3]
+    core = np.abs(bb) <= 15.0
+    meas = {"can_meas_range_bias_m": round(float(np.median(rr)), 4), "can_meas_range_sd_m": round(rs(rr), 4),
+            "can_meas_bearing_sd_deg": round(rs(bb[core]), 2), "can_meas_bearing_outlier_p": round(float((~core).mean()), 4),
+            "can_meas_bearing_outlier_sd_deg": round(float(np.sqrt(np.mean(bb[~core] ** 2))), 1) if (~core).any() else 0.0}
+    r_med = float(np.median(M[:, 1]))
+    meas["can_meas_iso_sd_m"] = round(math.sqrt((meas["can_meas_range_sd_m"] ** 2
+                                                + (r_med * math.radians(meas["can_meas_bearing_sd_deg"])) ** 2) / 2), 4)
     out = {
         "pose_ar_rho": px["rho"], "pose_step_sd_m": round(px["step_sd"], 4),
         "yaw_ar_rho": py_["rho"], "yaw_step_sd_deg": round(py_["step_sd"], 3),
@@ -129,7 +140,9 @@ def fit(series, weights, enc="v18c@1"):
         "push_arc_scale_sd": round(rs(sp), 3) if len(sp) else None,
         "free_arc_scale_mean": round(float(np.median(sf)), 3) if len(sf) else None,
         "free_arc_scale_sd": round(rs(sf), 3) if len(sf) else None,
-        "can_in_view_sd_m": round(float(np.mean([rs(cs[:, 0]), rs(cs[:, 1])])), 4),
+        # per-sighting noise for the env (v2); the map error of seen cans is a check target, not sighting noise
+        "can_in_view_sd_m": None,
+        **meas,
         "can_miss_p": round(float((~vi[vi[:, 0], 1]).mean()), 4),
         "can_fp_p": round(float(vi[~vi[:, 0], 1].mean()), 4),
         "can_age_drift_m_per_step": round(slope, 5),
@@ -142,6 +155,8 @@ def fit(series, weights, enc="v18c@1"):
             "yaw_err_deg_median": round(float(np.median(erry)), 1), "yaw_err_deg_p90": round(float(np.percentile(erry, 90)), 1),
             "ar_stationary_sd_m": round(px["step_sd"] / math.sqrt(max(1 - px["rho"] ** 2, 1e-6)), 4),
             "empirical_axis_sd_m": round(emp, 4),
+            "can_map_err_axis_sd_m_seen": round(float(np.mean([rs(cs[:, 0]), rs(cs[:, 1])])), 4),
+            "can_meas_range_median_m": round(r_med, 3), "n_meas": len(M),
             "n_pose_pairs": px["n_pairs"], "n_push_arc": len(sp), "n_free_arc": len(sf),
             "n_can_seen": len(cs), "n_can_in_view_gt": int(vi[:, 0].sum()), "cip_n": cip["n"],
             "cip_switch_p_per_step": round(cip["switch"] / max(cip["n"], 1), 4),
@@ -154,13 +169,18 @@ def fit(series, weights, enc="v18c@1"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/e3a_noise_v1.json")
+    ap.add_argument("--out", default="results/e3a_noise_v2.json")
     a = ap.parse_args()
-    res = {"schema": "E3aNoiseParams v1", "units": "m, deg, per planner step",
+    res = {"schema": "E3aNoiseParams v2", "units": "m, deg, per planner step",
+           "v2": "can_in_view_sd_m of v1 was the world error of seen cans in the E3a map (it already contains the pose "
+                 "error); used as per-sighting noise it double-counts. v2: per-sighting body-frame noise can_meas_* "
+                 "(raw encoder vs overhead truth) and can_in_view_sd_m = can_meas_iso_sd_m (isotropic equivalent at the "
+                 "median sighting range); the v1 value moved to check.can_map_err_axis_sd_m_seen.",
            "note": "nominal = current deployment (v18c@1 + H8all-s1); stress = older weights with yaw flips and "
                    "push under-integration, for domain randomisation"}
     for name, (series, w) in SETS.items():
         res[name] = fit(series, w)
+        res[name]["can_in_view_sd_m"] = res[name]["can_meas_iso_sd_m"]
         print(name, json.dumps(res[name]), flush=True)
     Path(a.out).write_text(json.dumps(res, indent=1), encoding="utf-8")
     print("wrote", a.out)

@@ -11708,6 +11708,29 @@ Die H7all-Zahlen je Lauf decken sich mit ProveNets Live-Meldung (L1 7,4 / 19,3, 
 
 **Belege:** `results/e3a_noise_v1.json` (auch auf dem Share `data/hexapush/e3a_noise_v1.json`), `scripts/hexa_e3a_noise_fit.py`.
 
+## 2026-12-21 — HexaPush RL: Lehrer im State-Env, Rauschmodell v2 (ohne Vorhersage)
+
+**Frage:** Bevor Behaviour Cloning startet: Wie gut liefert der Skript-Lehrer (E3b + E2 + E1, wie in HexaPush `tools/export_rl_bc.py`) in antigravitys State-Env (HexaPush f2c911f, push_cross, Rauschmodell v1)? Diagnose, daher ohne Vorhersage.
+
+**Gemacht:** `netresearch/hexa_rl.py` (neu: Lehrer-Export, BC, PPO, Auswertung auf den festen Szenen 7 und 11, je mit und ohne Rutschen gepaart). Lehrer auf 2×5 Szenen je Regime, 400 Schritte; dann Rauschanteile einzeln abgeschaltet. Dazu `scripts/hexa_e3a_noise_fit.py` um das Rauschen der einzelnen Sichtung erweitert (rohe Encoder-Sichtung gegen die Wahrheit von oben, vh8 + vh9s, |Pan| < 7,5°) → `results/e3a_noise_v2.json`.
+
+**Ergebnis:** Lehrer geliefert (≤ 35 cm), n = 20 (bzw. 40 bei der letzten Reihe):
+
+| Rauschen | geliefert | Abstand Dose–Tor Median |
+|---|---|---|
+| clean | 85 % | 24 cm |
+| nominal v1 | 15 % | 116 cm |
+| v1 ohne cip-Rauschen | 15 % | 109 cm |
+| v1 ohne Lage-Rauschen | 30 % | 104 cm |
+| v1 ohne Dosen-Rauschen | 75 % | 23 cm |
+| v1, Dosen-Sichtung 3,3 / 6 / 9 cm (n = 40) | 58 / 48 / 33 % | 31 / 49 / 103 cm |
+
+Rohe Sichtung (nominal): Entfernung 3,4 cm SD (Bias +0,7 cm), Peilung 7,4° SD im Kern, aber 26 % Ausreißer > 15° (RMS 70°), mediane Sichtweite 0,26 m; isotrop gleichwertig 3,3 cm.
+
+**Schluss:** Das Env war zu hart, und zwar durch meine Feldbenennung: `can_in_view_sd_m` = 13,6 cm aus v1 ist der Weltfehler gesehener Dosen in der E3a-Karte, der den Lagefehler schon enthält; das Env setzt ihn als Rauschen jeder einzelnen Sichtung an und zählt den Lagefehler doppelt. Der Lehrer liefert damit nur 15 % statt etwa 40 % wie in der Pixel-Sim mit echtem E3a. v2 gibt das Sichtungsrauschen getrennt an (Entfernung, Peilung, Ausreißer) und führt den Kartenfehler nur noch als Prüfziel. Der Lehrer reagiert empfindlich auf diesen einen Wert (58 % bei 3,3 cm, 33 % bei 9 cm); das Env sollte so kalibriert werden, dass sein Kartenfehler den 13,6 cm je Achse und die Lehrer-Lieferquote der Pixel-Sim entspricht, bevor BC-Daten erzeugt werden.
+
+**Belege:** `results/e3a_noise_v2.json` (auch auf dem Share), `scripts/hexa_e3a_noise_fit.py`, `netresearch/hexa_rl.py`; Lehrer-Läufe nur in der Konsole (n klein, Diagnose).
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
