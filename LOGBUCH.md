@@ -11733,5 +11733,6 @@ Rohe Sichtung (nominal): Entfernung 3,4 cm SD (Bias +0,7 cm), Peilung 7,4° SD i
 
 ## Laufend / offen
 
+- HexaPush RL-Schiebe-Skill BC → PPO, Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin mit Nutzer-Go): State-Env HexaPush 073a223 (kalibriert auf `e3a_noise_v2.json` nominal, push_cross), `netresearch/hexa_rl.py`. Lehrer-Export 2000 Episoden (max 400 Schritte, Slip-Anteil 0,7), BC (MLP 2×128 tanh, CE mit E0-Maske + Wertkopf), dann PPO A (lokal, nominal, 2 M Schritte, KL-Anker an BC 0,5 → 0 über die halbe Laufzeit) und PPO B (Worker, wie A, aber 30 % Episoden mit stress-Rauschen). Auswertung gierig auf Szenen 7 und 11, je 30 Episoden mit und ohne Slip (n = 120 gepaart), dazu der Lehrer auf denselben 120. Vorher gesehen: Lehrer im Env n = 40: 60 % geliefert; antigravity n = 60: 43 %. Vorhersage: (1) BC liefert höchstens 15 Prozentpunkte weniger als der Lehrer; (2) PPO A liefert ≥ 10 Prozentpunkte mehr als der Lehrer; (3) PPO A in_goal > Lehrer; (4) PPO B auf nominal höchstens 5 Prozentpunkte von PPO A entfernt; (5) PPO A Fremddosen-Verschiebung Median ≤ Lehrer + 3 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
