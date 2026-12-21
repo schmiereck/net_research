@@ -32,6 +32,21 @@ def hexapush():
         sys.path.insert(0, str(HEXAPUSH))
 
 
+def pin_hexapush(commit):
+    """Check the HexaPush checkout out at `commit` (worker PC); refuses when it has local changes. -> HEAD commit."""
+    import subprocess
+    git = lambda *x: subprocess.run(["git", "-C", str(HEXAPUSH), *x], capture_output=True, text=True)
+    if commit:
+        if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+            raise SystemExit(f"{HEXAPUSH} has local changes; not switching to {commit}")
+        if git("cat-file", "-e", commit + "^{commit}").returncode:
+            git("fetch", "--quiet", "origin")
+        r = git("checkout", "--quiet", "--detach", commit)
+        if r.returncode:
+            raise SystemExit(f"HexaPush checkout {commit} failed: {r.stderr.strip()}")
+    return git("rev-parse", "--short", "HEAD").stdout.strip()
+
+
 def rl_dir():
     from .hexa_percept import share_dir
     d = share_dir() / "rl"
@@ -476,12 +491,17 @@ def main():
     ap.add_argument("--eval-eps", type=int, default=30, help="episodes per eval seed and regime")
     ap.add_argument("--policy", default="teacher", help="eval: 'teacher' or a checkpoint tag")
     ap.add_argument("--episodes-out", default="", help="eval: append per-episode rows here")
+    ap.add_argument("--hexapush-commit", default="", help="check HexaPush out at this commit first (worker PC)")
     a = ap.parse_args()
     if a.lr is None:
         a.lr = 1e-3 if a.stage == "bc" else 3e-4
     if a.epochs is None:
         a.epochs = 40 if a.stage == "bc" else 4
+    hp_commit = pin_hexapush(a.hexapush_commit)
+    print(f"HexaPush {HEXAPUSH} at {hp_commit}", flush=True)
     rows = {"export": export, "bc": bc, "ppo": ppo, "eval": eval_stage}[a.stage](a)
+    for r in rows:
+        r["hexapush"] = hp_commit
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "a", encoding="utf-8") as f:
         for r in rows:
