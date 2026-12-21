@@ -25,6 +25,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 HEXAPUSH = Path(os.environ.get("HEXAPUSH_ROOT", ROOT.parent / "HexaPush"))
 EVAL_SEEDS = (7, 11)
+NOISE_FILE = os.environ.get("HEXA_RL_NOISE", "e3a_noise_v2.json")     # on the share (data/hexapush)
 
 
 def hexapush():
@@ -61,8 +62,7 @@ def noise_params(profile):
     from sim.rl_push_env import E3aNoiseParams
     from .hexa_percept import share_dir
     base, *over = profile.split("+")
-    p = E3aNoiseParams.clean() if base == "clean" else E3aNoiseParams.from_json(share_dir() / "e3a_noise_v1.json",
-                                                                                profile=base)
+    p = E3aNoiseParams.clean() if base == "clean" else E3aNoiseParams.from_json(share_dir() / NOISE_FILE, profile=base)
     kw = {}
     for o in over:
         k, v = o.split("=", 1)
