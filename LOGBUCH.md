@@ -11792,8 +11792,77 @@ Dass BC den Lehrer übertrifft, hatte ich nicht erwartet. Vermutlich mittelt das
 - Code: `netresearch/hexa_rl.py`.
 - Worker-Jobs: `20261221-164822-rl_ppo_b`, `rl_evst_*`.
 
+## 2026-12-21 — RL-Schiebe-Skill PPO C: schärfere Strafen für fremde Dosen und falsches Greifen
+
+**Frage:** Drücken stärkere Strafen das Verschieben fremder Dosen und das falsche Greifen der PPO-Policy, ohne das Abliefern zu kosten? Anlass war antigravitys Pixel-Abnahme: Dort verschob B fremde Dosen im Median 18,9 cm weit und griff in 37,5 % der Episoden die falsche Dose.
+
+**Vorhersage** (vor dem Lauf, Commit cb00cc0):
+
+> HexaPush RL PPO C (schärfere Fremddosen-/Falschgriff-Strafe), Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin mit Nutzer-Go): wie PPO B (bc_v1-Start, 2 M Schritte, 30 % stress, Worker), aber HexaPush 39db73c: foreign_move_penalty −4 → −15 pro m, wrong_capture_penalty −0,5 → −1,5 pro Schritt, in_goal enger (≤ 11 cm statt ≤ 14 cm). Vergleich im State-Env auf 39db73c, n = 120 gleiche Episoden nominal, gegen PPO B und den Lehrer, die beide erst nach dieser Vorhersage auf 39db73c neu gemessen werden. Vorher gesehen: alle Zahlen auf 073a223 (LOGBUCH-Eintrag davor) und antigravitys Pixel-Abnahme (B 70 % geliefert, Fremddosen-Median 18,9 cm, falsch gegriffen 37,5 %; Skript 40 % / 7,5 cm / 20,8 %). Vorhersage: (1) C Fremddosen-Median mindestens 4 cm unter B; (2) C falsch gegriffen mindestens 10 Prozentpunkte unter B; (3) C geliefert höchstens 5 Prozentpunkte unter B; (4) C in_goal höchstens 5 Prozentpunkte unter B; (5) C Fremddosen-Median ≤ Lehrer + 3 cm.
+
+**Gemacht:**
+- PPO C auf dem Worker-PC, Job `20261221-210550-rl_ppo_c`, 61,5 min.
+- Einstellungen wie B, aber auf HexaPush 39db73c.
+- Gespeichert ist das beste Zwischen-Eval: Update 300 von 372, `ppo_c.pt`.
+- Lehrer, A und B erst nach der Vorhersage lokal auf 39db73c neu gemessen.
+- C ebenfalls lokal gemessen, auf denselben 120 Episoden.
+- Für alle Policies gibt es Zeilen je Episode, mit gepaarten Vorzeichentests.
+- Stress-Profil ohne Vorhersage.
+
+**Ergebnis** (n = 120 gepaart, HexaPush 39db73c, lokal):
+
+| nominal | geliefert | in_goal | Zielabstand | Fremddosen | falsch gegriffen |
+|---|---|---|---|---|---|
+| Lehrer | 55 % | 34 % | 28,1 cm | 8,2 cm | 23 % |
+| PPO A | 95 % | 82,5 % | 11,8 cm | 12,4 cm | 29 % |
+| PPO B | 95,8 % | 81,7 % | 11,6 cm | 16,5 cm | 36 % |
+| **PPO C** | **82,5 %** | **78,3 %** | 12,4 cm | **8,3 cm** | **19 %** |
+
+| stress (ohne Vorhersage) | geliefert | in_goal | Fremddosen | falsch gegriffen |
+|---|---|---|---|---|
+| Lehrer | 17,5 % | 7,5 % | 10,1 cm | 42 % |
+| PPO A | 92,5 % | 76 % | 13,8 cm | 32,5 % |
+| PPO B | 94 % | 73 % | 16,1 cm | 38 % |
+| **PPO C** | **63 %** | **54 %** | 9,0 cm | 25 % |
+
+Gepaart nominal, C gegen B:
+- geliefert: 2 gewonnen, 18 verloren, p = 0,0004;
+- in_goal: 16 zu 20, p = 0,62;
+- falsch gegriffen: C 14-mal allein, B 34-mal allein, p = 0,006;
+- Fremddosen: C 74-mal kleiner, 36-mal größer, p = 0,0004.
+
+C gegen den Lehrer: Fremddosen 52 zu 61, p = 0,45, also gleichauf.
+
+Unter stress verliert C gegen B beim Abliefern 3 zu 40, p < 10⁻⁸.
+
+In den Zwischen-Evals schwankt C stark:
+- geliefert 69–87 %,
+- Fremddosen-Median 4,3–18,1 cm,
+- Update 372, der letzte Stand: 76 % geliefert, 4,3 cm.
+
+Das Zwischen-Eval auf dem Worker ergab für Update 300 84 % / 5,6 cm / 17 %. Die lokale Messung desselben Checkpoints weicht davon etwas ab: Die Episoden sind empfindlich gegen kleine Gleitkomma-Unterschiede zwischen den Rechnern.
+
+**Vergleich mit der Vorhersage:** 4 von 5 getroffen.
+- (1) Treffer: 8,3 gegen 16,5 cm.
+- (2) Treffer: 19 gegen 36 %.
+- (3) Daneben: 82,5 statt mindestens 90,8 % geliefert, 13 Prozentpunkte unter B.
+- (4) Treffer: 78,3 gegen 81,7 %.
+- (5) Treffer: 8,3 cm gegen die Grenze 11,2 cm.
+
+**Schluss:**
+- Die Strafen wirken: C schiebt fremde Dosen nur noch so viel wie der Lehrer und greift halb so oft falsch wie B.
+- Der Preis ist ein vorsichtigerer Schieber: 13 Prozentpunkte weniger geliefert. in_goal bleibt fast gleich, also verliert C vor allem Episoden, die B nur knapp „geliefert“ hat.
+- Unter stress fällt C stark ab (63 gegen 94 %). Mit hoher Strafe für fremde Dosen und unsicherer Karte bricht C offenbar eher ab oder fährt Umwege, statt zu schieben. Die Robustheit von A und B war also zum Teil ein Ergebnis der rücksichtslosen Strategie.
+- Das Training ist mit den neuen Gewichten unruhig. Ein Lauf mit einem Seed ist hier keine sichere Grundlage.
+- Nächster Schritt: ein Zwischenwert (etwa −8 / −1,0) und 2–3 Seeds. Der Worker ist frei.
+- Die Pixel-Abnahme von C macht antigravity.
+
+**Belege:**
+- `results/hexa_rl.jsonl`: C-Zwischen-Evals vom Worker, lokale Evals auf 39db73c.
+- `results/hexa_rl_episodes.jsonl`: die letzten 120 Zeilen je (Policy, Rauschen) sind 39db73c.
+- Checkpoints: Share `data/hexapush/rl/ppo_c.pt` und `ppo_c_u<N>.pt`.
+
 ## Laufend / offen
 
-- HexaPush RL PPO C (schärfere Fremddosen-/Falschgriff-Strafe), Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin mit Nutzer-Go): wie PPO B (bc_v1-Start, 2 M Schritte, 30 % stress, Worker), aber HexaPush 39db73c: foreign_move_penalty −4 → −15 pro m, wrong_capture_penalty −0,5 → −1,5 pro Schritt, in_goal enger (≤ 11 cm statt ≤ 14 cm). Vergleich im State-Env auf 39db73c, n = 120 gleiche Episoden nominal, gegen PPO B und den Lehrer, die beide erst nach dieser Vorhersage auf 39db73c neu gemessen werden. Vorher gesehen: alle Zahlen auf 073a223 (LOGBUCH-Eintrag davor) und antigravitys Pixel-Abnahme (B 70 % geliefert, Fremddosen-Median 18,9 cm, falsch gegriffen 37,5 %; Skript 40 % / 7,5 cm / 20,8 %). Vorhersage: (1) C Fremddosen-Median mindestens 4 cm unter B; (2) C falsch gegriffen mindestens 10 Prozentpunkte unter B; (3) C geliefert höchstens 5 Prozentpunkte unter B; (4) C in_goal höchstens 5 Prozentpunkte unter B; (5) C Fremddosen-Median ≤ Lehrer + 3 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
