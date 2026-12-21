@@ -11731,8 +11731,68 @@ Rohe Sichtung (nominal): Entfernung 3,4 cm SD (Bias +0,7 cm), Peilung 7,4° SD i
 
 **Belege:** `results/e3a_noise_v2.json` (auch auf dem Share), `scripts/hexa_e3a_noise_fit.py`, `netresearch/hexa_rl.py`; Lehrer-Läufe nur in der Konsole (n klein, Diagnose).
 
+## 2026-12-21 — RL-Schiebe-Skill: Lehrer → BC → PPO in der kalibrierten State-Sim
+
+**Frage:** Lernt eine kleine Policy (MLP 2×128, obs_v1 mit 36 Werten, 7 Aktionen, E0-Maske) im kalibrierten State-Env (HexaPush 073a223, Rauschmodell `e3a_noise_v2.json`) erst durch Nachahmen (BC) und dann durch PPO das Schieben besser als der handgeschriebene Lehrer, ohne mehr fremde Dosen herumzuschieben?
+
+**Vorhersage** (vor dem Lauf, Commit ba310c1):
+
+> HexaPush RL-Schiebe-Skill BC → PPO, Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin mit Nutzer-Go): State-Env HexaPush 073a223 (kalibriert auf `e3a_noise_v2.json` nominal, push_cross), `netresearch/hexa_rl.py`. Lehrer-Export 2000 Episoden (max 400 Schritte, Slip-Anteil 0,7), BC (MLP 2×128 tanh, CE mit E0-Maske + Wertkopf), dann PPO A (lokal, nominal, 2 M Schritte, KL-Anker an BC 0,5 → 0 über die halbe Laufzeit) und PPO B (Worker, wie A, aber 30 % Episoden mit stress-Rauschen). Auswertung gierig auf Szenen 7 und 11, je 30 Episoden mit und ohne Slip (n = 120 gepaart), dazu der Lehrer auf denselben 120. Vorher gesehen: Lehrer im Env n = 40: 60 % geliefert; antigravity n = 60: 43 %. Vorhersage: (1) BC liefert höchstens 15 Prozentpunkte weniger als der Lehrer; (2) PPO A liefert ≥ 10 Prozentpunkte mehr als der Lehrer; (3) PPO A in_goal > Lehrer; (4) PPO B auf nominal höchstens 5 Prozentpunkte von PPO A entfernt; (5) PPO A Fremddosen-Verschiebung Median ≤ Lehrer + 3 cm.
+
+**Gemacht:**
+- Lehrer-Export auf dem Worker-PC: 2000 Episoden, 650 674 Schritte, 48,7 % geliefert.
+- BC lokal: Validierung CE 0,937, Treffer 0,663.
+- PPO A lokal: nominal, 390 Updates, 212,6 min. Gespeichert ist das beste Zwischen-Eval, Update 350, als `ppo_a.pt`.
+- PPO B auf dem Worker: 30 % stress-Episoden, 372 Updates, 60 min. Der letzte Stand ist auch der beste, `ppo_b.pt`.
+- Auswertung gierig auf denselben 120 Episoden: Szenen 7 und 11, je 30 mit und ohne Slip, 400 Schritte.
+- Der Lehrer wurde erst nach der Vorhersage auf diesen 120 Episoden gemessen.
+- Nachgeschoben ohne Vorhersage: alle vier Policies auch mit dem stress-Profil (vh6+vh7-Fit), Worker-Jobs.
+
+**Ergebnis** (n = 120; Median über Episoden):
+
+| nominal | geliefert | in_goal | Zielabstand | Fremddosen | falsch gegriffen | gegriffen |
+|---|---|---|---|---|---|---|
+| Lehrer | 55 % | 35 % | 28,1 cm | 8,1 cm | 23 % | 80 % |
+| BC bc_v1 | 69 % | 46 % | 16,6 cm | 14,2 cm | 44 % | – |
+| PPO A (Update 350) | 95 % | 83 % | 13,3 cm | 11,7 cm | 29 % | 100 % |
+| PPO A (Update 390, letzter Stand) | 92,5 % | 83 % | 13,3 cm | 10,3 cm | 28 % | 100 % |
+| PPO B (Update 372) | 96,7 % | 82 % | 13,4 cm | 15,0 cm | 34 % | 100 % |
+
+| stress (ohne Vorhersage) | geliefert | in_goal | Zielabstand | Fremddosen | falsch gegriffen | gegriffen |
+|---|---|---|---|---|---|---|
+| Lehrer | 18 % | 10 % | 104,9 cm | 10,6 cm | 34 % | 73 % |
+| BC bc_v1 | 31 % | 18 % | 64,9 cm | 17,0 cm | 48 % | 87 % |
+| PPO A | 95 % | 87,5 % | 13,2 cm | 13,4 cm | 31 % | 100 % |
+| PPO B | 92 % | 83 % | 13,3 cm | 17,6 cm | 38 % | 100 % |
+
+PPO A stieg in den Zwischen-Evals stetig: 72,5 / 78 / 84 / 85 / 94 / 92 / 95 / 92,5 % geliefert, bei den Updates 50 bis 390. Die Fremddosen-Mediane schwanken dabei zwischen 10 und 22 cm. Der Lehrer wird vom E0-Schutz im Mittel 5,3-mal pro Episode blockiert (stress); die maskierten Policies 0-mal.
+
+**Vergleich mit der Vorhersage:** 4 von 5 getroffen.
+- (1) Treffer: BC liegt sogar 14 Prozentpunkte über dem Lehrer.
+- (2) Treffer: PPO A 95 % gegen 55 %.
+- (3) Treffer: in_goal 83 % gegen 35 %.
+- (4) Treffer: B 96,7 % gegen A 95 %, Abstand 1,7 Prozentpunkte.
+- (5) Knapp daneben: Fremddosen-Median 11,7 cm gegen die Grenze 8,1 + 3 = 11,1 cm. Der letzte Stand (Update 390, 10,3 cm) läge darunter. Gewertet wird aber der gespeicherte Checkpoint, und der Median schwankt zwischen den Evals um ±5 cm.
+
+Dass BC den Lehrer übertrifft, hatte ich nicht erwartet. Vermutlich mittelt das Netz einzelne Fehlentscheidungen des Lehrers unter Rauschen weg.
+
+**Schluss:**
+- Im State-Env ist PPO ab BC klar besser als der Lehrer, mit fast 40 Prozentpunkten mehr geliefert.
+- Die Robustheit überrascht: PPO A hat nie stress gesehen und hält trotzdem 95 %, während Lehrer und BC auf 18 / 31 % fallen. Die geübte Policy fängt verrutschte Dosen offenbar selbst wieder ein, statt einem Plan zu folgen.
+- Das stress-Training von B bringt nominal nichts und kostet Fremddosen: B schiebt mehr herum als A (15 / 17,6 gegen 11,7 / 13,4 cm).
+- Offene Schwäche aller gelernten Policies: Sie schieben fremde Dosen mehr herum als der Lehrer, und sie greifen in 29–38 % der Episoden zwischendurch die falsche Dose. Die Belohnung bestraft das offenbar zu schwach.
+- Einschränkungen:
+  - Das ist nur das State-Env. Die 1:1-Pixel-Abnahme (`sim_obstacle.py`, antigravity) und erst recht live stehen aus.
+  - Die Auswahl von A unter 8 Zwischen-Evals auf derselben Eval-Menge hebt A leicht. Der letzte Stand liegt 2,5 Prozentpunkte darunter.
+- Einsatzkandidat für die Pixel-Abnahme: `ppo_a.pt`; `ppo_b.pt` als Vergleich.
+
+**Belege:**
+- Zeilen: `results/hexa_rl.jsonl` (Export, Lehrer-Eval, BC, Zwischen-Evals, stress-Evals) und `results/hexa_rl_episodes.jsonl` (Lehrer je Episode).
+- Checkpoints auf dem Share: `data/hexapush/rl/{bc_v1,ppo_a,ppo_b}.pt`, mit Zwischenständen `_u<N>.pt`.
+- Code: `netresearch/hexa_rl.py`.
+- Worker-Jobs: `20261221-164822-rl_ppo_b`, `rl_evst_*`.
+
 ## Laufend / offen
 
-- HexaPush RL-Schiebe-Skill BC → PPO, Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin mit Nutzer-Go): State-Env HexaPush 073a223 (kalibriert auf `e3a_noise_v2.json` nominal, push_cross), `netresearch/hexa_rl.py`. Lehrer-Export 2000 Episoden (max 400 Schritte, Slip-Anteil 0,7), BC (MLP 2×128 tanh, CE mit E0-Maske + Wertkopf), dann PPO A (lokal, nominal, 2 M Schritte, KL-Anker an BC 0,5 → 0 über die halbe Laufzeit) und PPO B (Worker, wie A, aber 30 % Episoden mit stress-Rauschen). Auswertung gierig auf Szenen 7 und 11, je 30 Episoden mit und ohne Slip (n = 120 gepaart), dazu der Lehrer auf denselben 120. Vorher gesehen: Lehrer im Env n = 40: 60 % geliefert; antigravity n = 60: 43 %. Vorhersage: (1) BC liefert höchstens 15 Prozentpunkte weniger als der Lehrer; (2) PPO A liefert ≥ 10 Prozentpunkte mehr als der Lehrer; (3) PPO A in_goal > Lehrer; (4) PPO B auf nominal höchstens 5 Prozentpunkte von PPO A entfernt; (5) PPO A Fremddosen-Verschiebung Median ≤ Lehrer + 3 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
