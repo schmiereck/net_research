@@ -11794,5 +11794,6 @@ Dass BC den Lehrer übertrifft, hatte ich nicht erwartet. Vermutlich mittelt das
 
 ## Laufend / offen
 
+- HexaPush RL PPO C (schärfere Fremddosen-/Falschgriff-Strafe), Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin mit Nutzer-Go): wie PPO B (bc_v1-Start, 2 M Schritte, 30 % stress, Worker), aber HexaPush 39db73c: foreign_move_penalty −4 → −15 pro m, wrong_capture_penalty −0,5 → −1,5 pro Schritt, in_goal enger (≤ 11 cm statt ≤ 14 cm). Vergleich im State-Env auf 39db73c, n = 120 gleiche Episoden nominal, gegen PPO B und den Lehrer, die beide erst nach dieser Vorhersage auf 39db73c neu gemessen werden. Vorher gesehen: alle Zahlen auf 073a223 (LOGBUCH-Eintrag davor) und antigravitys Pixel-Abnahme (B 70 % geliefert, Fremddosen-Median 18,9 cm, falsch gegriffen 37,5 %; Skript 40 % / 7,5 cm / 20,8 %). Vorhersage: (1) C Fremddosen-Median mindestens 4 cm unter B; (2) C falsch gegriffen mindestens 10 Prozentpunkte unter B; (3) C geliefert höchstens 5 Prozentpunkte unter B; (4) C in_goal höchstens 5 Prozentpunkte unter B; (5) C Fremddosen-Median ≤ Lehrer + 3 cm.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
