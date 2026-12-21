@@ -70,6 +70,18 @@ def noise_params(profile):
     return dataclasses.replace(p, **kw) if kw else p
 
 
+def reward_params(spec):
+    """'' = HexaPush defaults; else overrides 'foreign_move_penalty=-8+wrong_capture_penalty=-1.0'."""
+    hexapush()
+    import dataclasses
+    from sim.rl_push_env import RewardParams
+    kw = {}
+    for o in filter(None, (spec or "").split("+")):
+        k, v = o.split("=", 1)
+        kw[k] = json.loads(v)
+    return dataclasses.replace(RewardParams(), **kw)
+
+
 # ---------------------------------------------------------------- policies run inside the env processes
 
 def make_net(hidden=128):
@@ -278,11 +290,12 @@ def bc(a):
 
 # ---------------------------------------------------------------- PPO
 
-def _env_worker(conn, k, base_seed, prof, max_steps, slip_p, stress_p):
+def _env_worker(conn, k, base_seed, prof, max_steps, slip_p, stress_p, reward=""):
     hexapush()
     from sim.rl_push_env import RLPushEnv
+    rp = reward_params(reward)
     envs = [RLPushEnv(family="push_cross", max_steps=max_steps, slip_p=slip_p, noise=noise_params(prof),
-                      noise_stress_p=stress_p, split="train") for _ in range(k)]
+                      noise_stress_p=stress_p, split="train", reward_params=rp) for _ in range(k)]
     ep_ret = [0.0] * k
     try:
         while True:
@@ -333,7 +346,7 @@ def ppo(a):
     for w in range(a.workers):
         p_, c_ = ctx.Pipe()
         pr = ctx.Process(target=_env_worker, args=(c_, a.envs_per_worker, a.seed * 1_000_003 + w * 7919, a.noise,
-                                                   a.max_steps, a.slip_p, a.stress_p), daemon=True)
+                                                   a.max_steps, a.slip_p, a.stress_p, a.reward), daemon=True)
         pr.start(); pipes.append(p_); procs.append(pr)
     for p_ in pipes:
         p_.send(("reset", None))
@@ -434,7 +447,7 @@ def ppo(a):
     rows.append({"stage": "ppo", "tag": a.tag, "init": a.init, "seed": a.seed, "steps": step, "updates": upd,
                  "best_update": best[1], "minutes": round((time.time() - t0) / 60, 1), "file": f"{a.tag}.pt",
                  "args": {k: getattr(a, k) for k in ("lr", "ent_coef", "clip", "gamma", "lam", "rollout", "epochs",
-                                                     "minibatch", "bc_coef", "bc_decay", "slip_p", "stress_p", "noise",
+                                                     "minibatch", "bc_coef", "bc_decay", "slip_p", "stress_p", "noise", "reward",
                                                      "workers", "envs_per_worker")}})
     return rows
 
@@ -469,6 +482,7 @@ def main():
     ap.add_argument("--max-steps", type=int, default=200)
     ap.add_argument("--slip-p", type=float, default=0.7)
     ap.add_argument("--stress-p", type=float, default=0.0)
+    ap.add_argument("--reward", default="", help="ppo: RewardParams overrides, e.g. 'foreign_move_penalty=-8+wrong_capture_penalty=-1.0'")
     ap.add_argument("--episodes", type=int, default=2000, help="export: teacher episodes")
     ap.add_argument("--data", default="bc_v1", help="bc: export tag")
     ap.add_argument("--only-delivered", action="store_true")

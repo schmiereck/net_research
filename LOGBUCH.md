@@ -11864,5 +11864,6 @@ Das Zwischen-Eval auf dem Worker ergab für Update 300 84 % / 5,6 cm / 17 %. Die
 
 ## Laufend / offen
 
+- HexaPush RL PPO D (Strafen-Zwischenwert, 3 Seeds), Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin, Nutzer-Go für die PPO-Reihe): wie C (bc_v1-Start, 2 M Schritte, 30 % stress, HexaPush 39db73c gepinnt), aber per Override foreign_move_penalty −8 und wrong_capture_penalty −1,0 (C: −15 / −1,5; B: −4 / −0,5); Seeds 0, 1, 2 auf dem Worker; je Seed der gespeicherte beste Checkpoint, lokal auf 39db73c gemessen (n = 120 gepaart, wie im C-Eintrag). Vorher gesehen: alle State-Env-Zahlen von Lehrer, A, B, C auf 39db73c und antigravitys Pixel-Abnahme von C (47,5 % geliefert, Fremddosen 10,9 cm, falsch gegriffen 23 %) und B mit Release-Fix (78 %). Vorhersage, gemittelt über die 3 Seeds: (1) Fremddosen-Median ≤ 13 cm; (2) falsch gegriffen ≤ 30 %; (3) geliefert nominal ≥ 90 %; (4) geliefert unter stress ≥ 80 %; (5) Spanne der Lieferquote nominal über die Seeds ≤ 10 Prozentpunkte.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
