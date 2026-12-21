@@ -11682,6 +11682,32 @@ Die H7all-Zahlen je Lauf decken sich mit ProveNets Live-Meldung (L1 7,4 / 19,3, 
 
 **Belege:** `results/hexa_e3a_learn.jsonl` (tag h8), `results/hexa_e3a_series_eval.jsonl` (H8-s0/-s1, H7all-s0 auf vh7 und va1/vb1/vb2), `results/hexa_e3a_vh7_diag.txt` (Abschnitt H8), `scripts/hexa_e3a_learn.py` (`--stall-keep`, `--hold-out`).
 
+## 2026-12-21 — HexaPush: E3a-Rauschmodell für das RL-Schiebe-Env (ohne Vorhersage)
+
+**Frage:** Wie sehen die Fehler der Lageschätzung, der Dosenkarte und des Dose-im-Schieber-Signals auf echten Läufen aus? Daraus soll antigravitys schnelles State-Env (HexaPush `sim/rl_push_env.py`, `E3aNoiseParams.from_json`) sein Rauschen nehmen, damit eine dort gelernte Schiebe-Policy mit dem echten E3a zurechtkommt. Messung, keine Hypothese, daher ohne Vorhersage.
+
+**Gemacht:** `scripts/hexa_e3a_noise_fit.py`. Pose: die Lage, die der Planer live benutzt hat (`stack_pose_xy_yaw`), gegen die Wahrheit von oben; AR(1) je Achse (ρ gepoolt, Innovation robust, Sprünge = Innovation > 5 robuste SD; ρ auf 0,995 gekappt, dann SD so, dass die stationäre Streuung der gemessenen gleicht). Bogen-Skala: geschätzter Schritt auf den wahren projiziert. Dosenkarte: E3aH1 offline auf denselben Läufen, „gesehen“ gegen das geometrische Sichtfeld. Dose im Schieber: gelernter cip der Zieldose gegen `gt_can_in_pusher`. Zwei Sätze: nominal = vh8 + vh9s (8 Läufe, gefahren mit H8all-s1, nicht in dessen Training), stress = vh6 + vh7 (6 Läufe, ältere Gewichte mit Gier-Kippern; Dosenkarte mit H7all-s0, vh6 war in dessen Training).
+
+**Ergebnis:**
+
+| | nominal | stress |
+|---|---|---|
+| Pose Median / p90 | 7,9 / 17,8 cm | 9,6 / 36,8 cm |
+| Gier Median / p90 | 8,0 / 23° | 12,1 / 64,5° |
+| Pose AR ρ / Schritt-SD | 0,995 / 0,78 cm (stationär 7,8 cm je Achse) | 0,995 (gekappt, roh 1,001) / 1,39 cm |
+| Gier AR ρ / Schritt-SD | 0,94 / 4,1° | 0,66 / 8,9° |
+| Sprünge Pose / Gier je Schritt | 0 / 0,3 % (SD 25°) | 0,9 % (4 cm) / 6,7 % (130°) |
+| Bogen-Skala (Schieben / frei) | 0,80 / 0,78 (SD ~0,3) | 0,74 / 0,74 |
+| Dose in Sicht, Fehler je Achse (robuste SD) | 13,6 cm | 10,5 cm |
+| Dose im Sichtfeld nicht gesehen / außerhalb gesehen | 29 % / 2,6 % | 25 % / 1,9 % |
+| erinnerte Dose, Fehler über Alter | 18–23 cm, wächst nicht | 8–12 cm |
+| Dose im Schieber verpasst (R / G / B / Y) | 18 / 52 / 35 / **82 %** | 19 / 18 / 31 / **86 %** |
+| Dose im Schieber fälschlich gemeldet | 3,2 % | 3,6 % |
+
+**Schluss:** Mit H8all-s1 ist der Lagefehler live ein langsamer, zur Mitte zurückkehrender Drift (ρ 0,995, etwa 8 cm Streuung je Achse), ohne Positionssprünge; die Gier hat selten Sprünge. Im Bogen zählt die Live-Lage etwa 80 % des Wegs, beim Schieben wie frei; die starke Unterintegration aus vh7 L4 ist in vh8/vh9s nicht mehr zu sehen. Die Dosenkarte ist der grobere Teil (13,6 cm je Achse in Sicht, 29 % Aussetzer). Neuer Befund: Das gelernte Dose-im-Schieber-Signal erkennt Gelb fast nie (82–86 % verpasst), Rot meist (18 %). Das gehört ins Rauschmodell und ist ein Wahrnehmungsfehler, der unabhängig vom RL behoben werden sollte. Vorbehalt: 8 bzw. 6 Läufe, `gt_can_in_pusher` ist ein Overhead-Label.
+
+**Belege:** `results/e3a_noise_v1.json` (auch auf dem Share `data/hexapush/e3a_noise_v1.json`), `scripts/hexa_e3a_noise_fit.py`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
