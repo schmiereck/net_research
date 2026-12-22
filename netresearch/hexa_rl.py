@@ -516,6 +516,7 @@ def main():
     rows = {"export": export, "bc": bc, "ppo": ppo, "eval": eval_stage}[a.stage](a)
     for r in rows:
         r["hexapush"] = hp_commit
+        r["noise_file"] = NOISE_FILE
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "a", encoding="utf-8") as f:
         for r in rows:

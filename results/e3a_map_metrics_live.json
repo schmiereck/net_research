@@ -1,0 +1,185 @@
+{
+ "foreign": {
+  "episodes": 10,
+  "total_can_steps": 4965,
+  "known_rate": 0.8675,
+  "known_flip_per_100_can_steps": 0.262,
+  "in_view_rate": 0.1301,
+  "in_view_flip_per_100_can_steps": 7.009,
+  "err_world_m": {
+   "n": 4307,
+   "mean": 0.2599,
+   "med": 0.1788,
+   "p75": 0.3642,
+   "p90": 0.5664,
+   "p95": 0.6301
+  },
+  "err_body_m": {
+   "n": 4307,
+   "mean": 0.2699,
+   "med": 0.2119,
+   "p75": 0.3757,
+   "p90": 0.5736,
+   "p95": 0.6642
+  },
+  "err_body_in_view_m": {
+   "n": 646,
+   "mean": 0.1717,
+   "med": 0.1265,
+   "p75": 0.2321,
+   "p90": 0.3677,
+   "p95": 0.4534
+  },
+  "err_body_mem_m": {
+   "n": 3661,
+   "mean": 0.2872,
+   "med": 0.226,
+   "p75": 0.3996,
+   "p90": 0.5899,
+   "p95": 0.6815
+  },
+  "ghost_world_gt25cm_rate": 0.4342,
+  "ghost_body_gt25cm_rate": 0.4112,
+  "jump_world_m": {
+   "n": 3670,
+   "mean": 0.0038,
+   "med": 0.0,
+   "p75": 0.0,
+   "p90": 0.0039,
+   "p95": 0.017
+  },
+  "jump_world_gt5cm_rate": 0.0196,
+  "jump_world_gt10cm_rate": 0.0093,
+  "jump_world_gt20cm_rate": 0.0027,
+  "jump_body_m": {
+   "n": 3670,
+   "mean": 0.0533,
+   "med": 0.0342,
+   "p75": 0.0689,
+   "p90": 0.1198,
+   "p95": 0.1606
+  },
+  "jump_body_gt10cm_rate": 0.1455,
+  "jump_body_gt20cm_rate": 0.0275,
+  "age_steps_when_known": {
+   "n": 4307,
+   "mean": 21.5888,
+   "med": 14.0,
+   "p75": 33.0,
+   "p90": 54.0,
+   "p95": 68.0
+  },
+  "pose_err_m": {
+   "n": 1655,
+   "mean": 0.0798,
+   "med": 0.0719,
+   "p75": 0.1068,
+   "p90": 0.1532,
+   "p95": 0.178
+  },
+  "yaw_err_deg": {
+   "n": 1655,
+   "mean": 10.2569,
+   "med": 7.7159,
+   "p75": 13.8997,
+   "p90": 21.74,
+   "p95": 27.492
+  }
+ },
+ "target": {
+  "episodes": 10,
+  "total_can_steps": 1655,
+  "known_rate": 0.9656,
+  "known_flip_per_100_can_steps": 0.363,
+  "in_view_rate": 0.4798,
+  "in_view_flip_per_100_can_steps": 10.393,
+  "err_world_m": {
+   "n": 1598,
+   "mean": 0.2813,
+   "med": 0.2485,
+   "p75": 0.3994,
+   "p90": 0.5524,
+   "p95": 0.6253
+  },
+  "err_body_m": {
+   "n": 1598,
+   "mean": 0.2627,
+   "med": 0.2075,
+   "p75": 0.4054,
+   "p90": 0.5538,
+   "p95": 0.639
+  },
+  "err_body_in_view_m": {
+   "n": 794,
+   "mean": 0.2491,
+   "med": 0.204,
+   "p75": 0.4074,
+   "p90": 0.544,
+   "p95": 0.6225
+  },
+  "err_body_mem_m": {
+   "n": 804,
+   "mean": 0.2762,
+   "med": 0.2106,
+   "p75": 0.4013,
+   "p90": 0.5628,
+   "p95": 0.6543
+  },
+  "ghost_world_gt25cm_rate": 0.4962,
+  "ghost_body_gt25cm_rate": 0.4443,
+  "jump_world_m": {
+   "n": 1352,
+   "mean": 0.0013,
+   "med": 0.0,
+   "p75": 0.0,
+   "p90": 0.0042,
+   "p95": 0.0073
+  },
+  "jump_world_gt5cm_rate": 0.0007,
+  "jump_world_gt10cm_rate": 0.0,
+  "jump_world_gt20cm_rate": 0.0,
+  "jump_body_m": {
+   "n": 1352,
+   "mean": 0.0402,
+   "med": 0.0265,
+   "p75": 0.0473,
+   "p90": 0.0837,
+   "p95": 0.1181
+  },
+  "jump_body_gt10cm_rate": 0.0732,
+  "jump_body_gt20cm_rate": 0.0133,
+  "age_steps_when_known": {
+   "n": 1598,
+   "mean": 5.5501,
+   "med": 1.0,
+   "p75": 8.0,
+   "p90": 18.0,
+   "p95": 26.0
+  },
+  "pose_err_m": {
+   "n": 1655,
+   "mean": 0.0798,
+   "med": 0.0719,
+   "p75": 0.1068,
+   "p90": 0.1532,
+   "p95": 0.178
+  },
+  "yaw_err_deg": {
+   "n": 1655,
+   "mean": 10.2569,
+   "med": 7.7159,
+   "p75": 13.8997,
+   "p90": 21.74,
+   "p95": 27.492
+  }
+ },
+ "source": {
+  "series": [
+   "vh8",
+   "vh9s",
+   "vh10"
+  ],
+  "episodes": 10,
+  "e3a": "offline replay e3a_h8all_v18c@1_s1.pt on v18c@1"
+ }
+}

@@ -11931,9 +11931,69 @@ Unter stress ist die Seed-Spanne mit 22,5 Prozentpunkten groß; dazu hatte ich n
 - Worker-Jobs: `20261221-22493x-rl_ppo_d_s*`.
 - Code: `netresearch/hexa_rl.py` (`--reward`).
 
+## 2026-12-22 — E3a-Rauschmodell v3: live statt Pixel-Sim als Maßstab
+
+**Frage:** antigravity hat gemessen, dass das State-Env (v2) bei Fremddosen 2–4× zahmer ist als die Pixel-Sim. Aber welche der beiden liegt näher an der Wirklichkeit? Und reproduziert ein Rauschmodell, das an den Live-Kartenfehlern kalibriert ist, die Pixel-Rangfolge der Policies?
+
+**Vorhersage** (vor der Messung, Commit a4038e3):
+
+> HexaPush E3a-Rauschmodell v3 gegen live (statt gegen die Pixel-Sim), Vorhersage vor der Messung (2026-12-22, Anlass: antigravitys Messung `e3a_foreign_noise_pixel.json`, State v2 bei Fremddosen 2–4× zu zahm gegen Pixel): neue Messung `scripts/hexa_e3a_map_metrics.py` mit derselben Metrik-Implementierung (HexaPush bc2fece `_record_step`) auf live vh8 + vh9s + vh10 (H8all-s1-Replay, Decke als Wahrheit); danach v3 an live anpassen und im State-Env prüfen. Vorher gesehen: antigravitys Datei (Gier med/p90 State v2 7,8/18°, Pixel 16,5/72–91°; Fremddosen err_body p90 32 / 73 cm; ghost_body 17 / 34–41 %) und meine Diagnose der Live-Lage (stack_pose, 11 Episoden ab 17.12.: Lage 7,3/17,1 cm, Gier 9,3/35°). Vorhersage: (1) live Fremddosen err_body p90 liegt zwischen State v2 und Pixel (32–73 cm); (2) live ghost_body > 25 cm zwischen 17 und 34 %; (3) live Gier p90 im Replay zwischen 18 und 72°; (4) State v3 (mit ppo_b, 240 Schritte) trifft live err_body p90, ghost_body, jump_body > 10 cm und Gier p90 je auf ±25 %; (5) im State-Env v3 (240 Schritte, n = 120) liefert B ≥ D s2 ≥ C wie in der Pixel-Abnahme.
+
+**Gemacht:**
+- `scripts/hexa_e3a_map_metrics.py`: H8all-s1-Replay (v18c@1) auf live vh8 + vh9s + vh10 (10 Episoden), Decke als Wahrheit. Die Metriken kommen aus derselben Implementierung wie bei antigravity (HexaPush bc2fece, `_record_step`).
+- `scripts/hexa_e3a_noise_v3.py`: v2 nominal bleibt, denn Lage und Gier passen schon (s. u.). Neu angepasst wird nur das Sichtungsrauschen der Dosen:
+  - Gitter über Entfernungs-SD, Peilungs-SD und Ausreißeranteil, 36 Kandidaten;
+  - gemessen mit `measure_state_env` (ppo_b, 240 Schritte, 32 Episoden);
+  - Verlust = Summe der quadrierten Log-Verhältnisse von 6 Fremddosen-Zielen.
+- Bestes v3: Entfernungs-SD 0,11 m, Peilungs-SD 36°, Ausreißeranteil 0,45. Abgelegt als `e3a_noise_v3.json` (Share und `results/`).
+- Danach Lehrer, B, D s2 und C im State-Env mit 240 Schritten wie die Pixel-Abnahme, n = 120 gepaart, je mit v3 und v2.
+
+**Ergebnis** (Fremddosen, Median / p90):
+
+| | State v2 (ppo_d_s2) | Pixel-Sim B | **live** | State v3 (ppo_b) |
+|---|---|---|---|---|
+| Lage | 7,2 / 13,6 cm | 9,5 / 28,2 cm | **7,2 / 15,3 cm** | wie v2 |
+| Gier | 7,8 / 18° | 16,5 / 72° | **7,7 / 21,7°** | – / 18,7° |
+| err_body in Sicht | 4,6 / 12,3 cm | 8,5 / 23 cm | **12,6 / 36,8 cm** | 14,4 / 36,1 cm |
+| err_body gesamt | 9,9 / 31,7 cm | 16,7 / 73,8 cm | **21,2 / 57,4 cm** | 20,0 / 51,6 cm |
+| ghost_body > 25 cm | 17 % | 34 % | **41 %** | 40 % |
+| jump_body > 10 cm | 8,6 % | 17,6 % | **14,6 %** | 15,0 % |
+
+| geliefert (240 Schritte, n = 120) | State v2 | State v3 | Pixel (antigravity, 39db73c) | live |
+|---|---|---|---|---|
+| Lehrer / Skript | 39 % | 7,5 % | 40 % | etwa 5 von 12 (vh6–vh9s, lange Starts) |
+| PPO B | 96 % | 53 % | 78 % | 1 von 2 (vh10) |
+| PPO D s2 | 88 % | 37 % | 58 % | – |
+| PPO C | 76 % | 29 % | 48 % | – |
+
+**Vergleich mit der Vorhersage:** 4 von 5 getroffen.
+- (1) Treffer: live err_body p90 57 cm.
+- (2) Daneben: live ghost_body 41 % liegt über der Pixel-Sim.
+- (3) Treffer: Gier-p90 21,7°, knapp über 18°.
+- (4) Treffer, aber großteils in der Stichprobe angepasst: err_body p90 −10 %, ghost −3 %, jump +3 %, Gier −14 %.
+- (5) Treffer: B > D s2 > C in v3.
+
+**Schluss:**
+- Lage und Gier sind in der Pixel-Sim viel schlechter als live; das State-Env v2 trifft sie. H8all-s1 läuft auf Sim-Pixeln schlechter als auf echten Bildern.
+- Die Dosenkarte des gelernten E3a ist live dagegen noch schlechter als in der Pixel-Sim. Schon gesehene Dosen liegen im Median 12,6 cm daneben, obwohl die rohen Encoder-Sichtungen nur etwa 3,3 cm streuen.
+- Die Karte ist damit der eigentliche Schwachpunkt von E3a. Das ist ein Arbeitsauftrag für E3a selbst, nicht nur fürs Rauschmodell.
+- v3 trifft die Live-Kartenmetriken und die Pixel-Rangfolge. Es ist aber viel zu hart: Der Lehrer liefert nur 7,5 % gegen etwa 40 % live und in Pixeln.
+- Unabhängiges, großes Sichtungsrauschen in jedem Schritt (Peilungs-SD 36°) ist also die falsche Form. Live ist der Kartenfehler vermutlich eher ein beständiger Versatz je Dose, mit dem ein Planer leben kann.
+- v3 ist deshalb **kein Trainings-Default**. Das Training bleibt auf v2.
+- Nächster Schritt: v4 mit korreliertem Kartenfehler je Dose. Das ist ein AR(1)-Versatz, der beim Wiedererfassen neu gezogen wird; es braucht neue Parameter in `E3aNoiseParams`, mit Default 0, also HexaPush-Code.
+  - Angepasst wird gegen die Live-Kartenmetriken und zugleich gegen die Live-Lieferquote des Skripts.
+- Einschränkungen:
+  - Live sind es nur 10 Episoden.
+  - Die Lieferquoten live und State stammen aus verschiedenen Aufstellungen.
+
+**Belege:**
+- `results/e3a_map_metrics_live.json`, `results/e3a_noise_v3_fit.jsonl` (Gitter), `results/e3a_noise_v3.json`.
+- `results/hexa_rl_v3.jsonl` und `results/hexa_rl_episodes_v3.jsonl` (v3 / v2, je 240 Schritte).
+- Code: `scripts/hexa_e3a_map_metrics.py`, `scripts/hexa_e3a_noise_v3.py`.
+- `hexa_rl` schreibt jetzt `noise_file` in jede Zeile.
+
 ## Laufend / offen
 
 - HexaPush RL PPO E (Fremddosen-Strafe um goal_progress_scale = 6), Vorhersage vor dem Lauf (2026-12-22, Vorschlag der Architektin): wie D (bc_v1, 2 M, 30 % stress, HexaPush 39db73c), Override E5 = foreign −5 / wrong_capture −0,8 und E6 = foreign −6 / wrong_capture −0,8, je Seeds 0 und 1 auf dem Worker; State-Env lokal n = 120 gepaart; Pixel-Abnahme macht antigravity. Vorher gesehen: alle State-Env-Zahlen bis D, antigravitys Pixel-Abnahme von B, C, D s1/s2 (geliefert 78 / 48 / 57 / 58 %, spin 24 / 48 / 55 / 48 %) und ihre These eines Schwellen-Effekts bei |foreign| > 6. Meine Lesart: kein Schwellen-, sondern ein gleitender Effekt, und das State-Env sagt die Pixel-Übertragung schlecht voraus (D s2 State 95 % → Pixel 58 %, B 96 → 78 %). Vorhersage: (1) State nominal geliefert im Seed-Mittel ≥ 92 % für E5 und E6; (2) State Fremddosen-Median im Seed-Mittel für E5 zwischen D (11,8) und B (16,5 cm); (3) Pixel: keine E-Variante erreicht B (78,3 % geliefert); (4) Pixel: spin von E6 höchstens 10 Prozentpunkte über E5 (kein scharfer Sprung an der Schwelle 6).
-- HexaPush E3a-Rauschmodell v3 gegen live (statt gegen die Pixel-Sim), Vorhersage vor der Messung (2026-12-22, Anlass: antigravitys Messung `e3a_foreign_noise_pixel.json`, State v2 bei Fremddosen 2–4× zu zahm gegen Pixel): neue Messung `scripts/hexa_e3a_map_metrics.py` mit derselben Metrik-Implementierung (HexaPush bc2fece `_record_step`) auf live vh8 + vh9s + vh10 (H8all-s1-Replay, Decke als Wahrheit); danach v3 an live anpassen und im State-Env prüfen. Vorher gesehen: antigravitys Datei (Gier med/p90 State v2 7,8/18°, Pixel 16,5/72–91°; Fremddosen err_body p90 32 / 73 cm; ghost_body 17 / 34–41 %) und meine Diagnose der Live-Lage (stack_pose, 11 Episoden ab 17.12.: Lage 7,3/17,1 cm, Gier 9,3/35°). Vorhersage: (1) live Fremddosen err_body p90 liegt zwischen State v2 und Pixel (32–73 cm); (2) live ghost_body > 25 cm zwischen 17 und 34 %; (3) live Gier p90 im Replay zwischen 18 und 72°; (4) State v3 (mit ppo_b, 240 Schritte) trifft live err_body p90, ghost_body, jump_body > 10 cm und Gier p90 je auf ±25 %; (5) im State-Env v3 (240 Schritte, n = 120) liefert B ≥ D s2 ≥ C wie in der Pixel-Abnahme.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
