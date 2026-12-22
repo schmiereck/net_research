@@ -12102,8 +12102,64 @@ State-Env, dann erst neu anpassen.
 `results/hexa_rl_v4.jsonl` und `results/hexa_rl_episodes_v4.jsonl` (Reihenfolge c0, c1, c2 je Lehrer/B/D s2/C, dann
 Lehrer sd 0,06 / 0,10; Zeilen mit noise_file); `scripts/hexa_e3a_noise_v4.py`; HexaPush cecd2b5.
 
+## 2026-12-22 — HexaPush RL PPO E: Fremddosen-Strafe −5 / −6
+
+**Frage.** D (−8 / −1,0) schob fremde Dosen kaum mehr als der Planer, war unter Stress aber über die Seeds
+unzuverlässig und in der Pixel-Simulation nur 58 %. Liegt der beste Kompromiss zwischen B (−4 / −0,5) und D?
+
+**Gemacht.** Wie D (bc_v1, 2 M Schritte, 30 % stress, HexaPush 39db73c gepinnt) mit `--reward` E5 = foreign −5 /
+wrong_capture −0,8 und E6 = −6 / −0,8, je Seeds 0 und 1 auf dem Worker (Jobs 20261222-075955/56/57-rl_ppo_e*).
+State-Env lokal auf HexaPush cecd2b5 (v4-Felder Default 0; Kontrolle: ppo_d_s2 in allen 120 Episoden identisch
+wie auf 39db73c), nominal und stress, 400 Schritte, n = 120, gepaart gegen B und D s2. Pixel-Abnahme von antigravity
+auf cecd2b5 (v18c@1 + H8all-s1, sim_s1_v7, push_cross 240 Schritte, n = 120, Glance 14/24); deren Zahlen habe ich
+nicht nachgerechnet. Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> HexaPush RL PPO E (Fremddosen-Strafe um goal_progress_scale = 6), Vorhersage vor dem Lauf (2026-12-22, Vorschlag der Architektin): wie D (bc_v1, 2 M, 30 % stress, HexaPush 39db73c), Override E5 = foreign −5 / wrong_capture −0,8 und E6 = foreign −6 / wrong_capture −0,8, je Seeds 0 und 1 auf dem Worker; State-Env lokal n = 120 gepaart; Pixel-Abnahme macht antigravity. Vorher gesehen: alle State-Env-Zahlen bis D, antigravitys Pixel-Abnahme von B, C, D s1/s2 (geliefert 78 / 48 / 57 / 58 %, spin 24 / 48 / 55 / 48 %) und ihre These eines Schwellen-Effekts bei |foreign| > 6. Meine Lesart: kein Schwellen-, sondern ein gleitender Effekt, und das State-Env sagt die Pixel-Übertragung schlecht voraus (D s2 State 95 % → Pixel 58 %, B 96 → 78 %). Vorhersage: (1) State nominal geliefert im Seed-Mittel ≥ 92 % für E5 und E6; (2) State Fremddosen-Median im Seed-Mittel für E5 zwischen D (11,8) und B (16,5 cm); (3) Pixel: keine E-Variante erreicht B (78,3 % geliefert); (4) Pixel: spin von E6 höchstens 10 Prozentpunkte über E5 (kein scharfer Sprung an der Schwelle 6).
+
+**Ergebnis.** State-Env nominal (geliefert / im Ziel / Fehlgriff / Fremd-Median) und stress geliefert:
+
+| Policy | nominal | stress geliefert |
+|---|---|---|
+| E5 s0 (best u350) | 95,8 / 82,5 / 29,2 % / 13,4 cm | 88,3 % |
+| E5 s1 (u372) | 94,2 / 86,7 / 26,7 % / 11,7 cm | 86,7 % |
+| E6 s0 (u350) | 91,7 / 79,2 / 26,7 % / 12,2 cm | 87,5 % |
+| E6 s1 (u250) | 93,3 / 78,3 / 40,0 % / 13,7 cm | 88,3 % |
+| B | 95,8 / 81,7 / 35,8 % / 16,5 cm | 94,2 % |
+| D s0 / s1 / s2 | 90,8–95,0 / 80,8–82,5 / 23–32 % / 10,7–12,9 cm | 63 / 78 / 86 % |
+
+Seed-Mittel nominal: E5 95,0 % / Fremd 12,5 cm, E6 92,5 % / 12,9 cm. Gepaart nominal kein signifikanter
+Liefer-Unterschied zu B oder D s2; E5 s1 schiebt fremde Dosen seltener als B (73:37, p = 0,0008); E6 s1 greift öfter
+falsch als D s2 (37:17, p = 0,009). Stress: E5 s1 liefert seltener als B (4:13, p = 0,049).
+
+Pixel (antigravity, cecd2b5, n = 120; geliefert / im Ziel / Fehlgriff / spin):
+
+| Policy | geliefert | im Ziel | Fehlgriff | spin | mit real-slip (n = 60) geliefert |
+|---|---|---|---|---|---|
+| Skript | 40,0 % | 11,7 % | 20,8 % | 75,0 % | – |
+| B | 69,2 % | 20,8 % | 40,0 % | 27,5 % | 60,0 % |
+| E5 s1 | 59,2 % | 21,7 % | 39,2 % | 30,8 % | 60,0 % |
+| E6 s0 | 63,3 % | 22,5 % | 33,3 % | 36,7 % | 65,0 % |
+| D s2 | 58,3 % | 19,2 % | 26,7 % | 56,7 % | 53,3 % |
+
+Laut antigravity gepaart: B gegen E6 s0 geliefert 27:20 (p = 0,38), gegen E5 s1 30:18 (p = 0,11); spin E6 gegen E5
+p = 0,39, E6 gegen D s2 +20 Prozentpunkte (p = 0,0007).
+
+**Vergleich mit der Vorhersage.** (1) ja: 95,0 und 92,5 %. (2) ja: 12,5 cm zwischen 11,8 und 16,5. (3) ja: E6 s0
+63,3 % und E5 s1 59,2 % unter 78,3 %, auch unter B auf demselben Stand (69,2 %). (4) ja: +5,8 Prozentpunkte.
+**4 von 4.**
+
+**Schluss.** Die Fremddosen-Strafe wirkt in der Pixel-Simulation gleitend: von −4 über −5 / −6 zu −8 sinken
+Fehlgriffe (40 → 33–39 → 27 %), der spin steigt erst bei −8 deutlich, die Lieferquote fällt leicht und nicht
+signifikant. Im State-Env ist E über die Seeds unter Stress viel stabiler als D (87–88 % gegen 63–86 %). E6 s0 ist der
+beste Kompromiss (Pixel 63 %, mit real-slip 65 %, weniger Fehlgriffe als B); B liefert im Pixel-Mittel weiter am
+meisten. Das State-Env bleibt ein schwacher Vorhersager der Pixel-Lieferquote (92–96 % → 58–69 %). Kandidat für
+den echten Roboter: `rl/ppo_e6_s0.pt` neben B, Test nur mit Nutzer-Go.
+
+**Belege.** `results/hexa_rl.jsonl` (PPO-Zeilen der 4 Jobs, Eval-Zeilen), `results/hexa_rl_episodes.jsonl` (je 120
+Episoden nominal / stress); Checkpoints `rl/ppo_e5_s*.pt`, `rl/ppo_e6_s*.pt` auf dem Share; Pixel-Zahlen: antigravitys
+ACC-Antwort vom 2026-12-22 (message_8EVWOmzVAIOGf6gGDO4Msw).
+
 ## Laufend / offen
 
-- HexaPush RL PPO E (Fremddosen-Strafe um goal_progress_scale = 6), Vorhersage vor dem Lauf (2026-12-22, Vorschlag der Architektin): wie D (bc_v1, 2 M, 30 % stress, HexaPush 39db73c), Override E5 = foreign −5 / wrong_capture −0,8 und E6 = foreign −6 / wrong_capture −0,8, je Seeds 0 und 1 auf dem Worker; State-Env lokal n = 120 gepaart; Pixel-Abnahme macht antigravity. Vorher gesehen: alle State-Env-Zahlen bis D, antigravitys Pixel-Abnahme von B, C, D s1/s2 (geliefert 78 / 48 / 57 / 58 %, spin 24 / 48 / 55 / 48 %) und ihre These eines Schwellen-Effekts bei |foreign| > 6. Meine Lesart: kein Schwellen-, sondern ein gleitender Effekt, und das State-Env sagt die Pixel-Übertragung schlecht voraus (D s2 State 95 % → Pixel 58 %, B 96 → 78 %). Vorhersage: (1) State nominal geliefert im Seed-Mittel ≥ 92 % für E5 und E6; (2) State Fremddosen-Median im Seed-Mittel für E5 zwischen D (11,8) und B (16,5 cm); (3) Pixel: keine E-Variante erreicht B (78,3 % geliefert); (4) Pixel: spin von E6 höchstens 10 Prozentpunkte über E5 (kein scharfer Sprung an der Schwelle 6).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
