@@ -505,8 +505,12 @@ def main():
     ap.add_argument("--eval-eps", type=int, default=30, help="episodes per eval seed and regime")
     ap.add_argument("--policy", default="teacher", help="eval: 'teacher' or a checkpoint tag")
     ap.add_argument("--episodes-out", default="", help="eval: append per-episode rows here")
+    ap.add_argument("--noise-file", default="", help="E3aNoiseParams JSON on the share (or absolute path); default env HEXA_RL_NOISE or e3a_noise_v2.json")
     ap.add_argument("--hexapush-commit", default="", help="check HexaPush out at this commit first (worker PC)")
     a = ap.parse_args()
+    if a.noise_file:                      # env too: spawned env/eval workers re-read NOISE_FILE at import
+        global NOISE_FILE
+        os.environ["HEXA_RL_NOISE"] = NOISE_FILE = a.noise_file
     if a.lr is None:
         a.lr = 1e-3 if a.stage == "bc" else 3e-4
     if a.epochs is None:

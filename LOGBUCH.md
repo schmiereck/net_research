@@ -12250,5 +12250,6 @@ eigener Versuch (PPO mit v5 oder Mischung v2/v5, Abnahme in Pixeln), nicht still
 
 ## Laufend / offen
 
+- HexaPush RL PPO F (Training mit v5-Rauschen), Vorhersage vor dem Lauf (2026-12-22, Nutzer-Go): wie E6 (bc_v1, 2 M, 30 % stress, 400 Schritte, foreign −6 / wrong_capture −0,8), aber `--noise-file e3a_noise_v5.json` (nominal = v5, stress = v2 stress + v5-Felder) und HexaPush bbb0116, Seeds 0 und 1 auf dem Worker. Auswertung lokal: v5 240 Schritte n = 120 (wie Stufe 2 von v5) und v2 nominal / stress 400 Schritte n = 120, gepaart gegen E6 s0; Pixel-Abnahme durch antigravity gegen E6 s0. Vorher gesehen: alle Zahlen bis v5 (E6 s0 unter v5 84,2 %, unter v2 91,7 % / stress 87,5 %, Pixel 63,3 % / Fehlgriff 33 %). Vorhersage: (1) unter v5 Seed-Mittel geliefert ≥ 89 % (E6 s0 + 5); (2) unter v2 nominal Seed-Mittel ≥ 90 %; (3) Pixel: bester F-Seed geliefert ≥ 63,3 % (E6 s0); (4) Pixel: Fehlgriffe des besten F-Seeds höchstens 5 Prozentpunkte über E6 s0.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
