@@ -11933,5 +11933,6 @@ Unter stress ist die Seed-Spanne mit 22,5 Prozentpunkten groß; dazu hatte ich n
 
 ## Laufend / offen
 
+- HexaPush RL PPO E (Fremddosen-Strafe um goal_progress_scale = 6), Vorhersage vor dem Lauf (2026-12-22, Vorschlag der Architektin): wie D (bc_v1, 2 M, 30 % stress, HexaPush 39db73c), Override E5 = foreign −5 / wrong_capture −0,8 und E6 = foreign −6 / wrong_capture −0,8, je Seeds 0 und 1 auf dem Worker; State-Env lokal n = 120 gepaart; Pixel-Abnahme macht antigravity. Vorher gesehen: alle State-Env-Zahlen bis D, antigravitys Pixel-Abnahme von B, C, D s1/s2 (geliefert 78 / 48 / 57 / 58 %, spin 24 / 48 / 55 / 48 %) und ihre These eines Schwellen-Effekts bei |foreign| > 6. Meine Lesart: kein Schwellen-, sondern ein gleitender Effekt, und das State-Env sagt die Pixel-Übertragung schlecht voraus (D s2 State 95 % → Pixel 58 %, B 96 → 78 %). Vorhersage: (1) State nominal geliefert im Seed-Mittel ≥ 92 % für E5 und E6; (2) State Fremddosen-Median im Seed-Mittel für E5 zwischen D (11,8) und B (16,5 cm); (3) Pixel: keine E-Variante erreicht B (78,3 % geliefert); (4) Pixel: spin von E6 höchstens 10 Prozentpunkte über E5 (kein scharfer Sprung an der Schwelle 6).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
