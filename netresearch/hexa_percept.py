@@ -323,8 +323,35 @@ def load_overhead(name, runs, rep=None):
     return O
 
 
+def load_cip_live(name, before, cols=(1, 3), yw=4.0):
+    """Live pusher-head frames (scripts/hexa_cip_ft_data.py) of the episodes with stamp < before. Weight per colour:
+    trusted mask cip_m, x yw for the colours in cols on positives (can k in the pusher) and on hard negatives (can k
+    trusted, not in the pusher, and either the pixel bit set with the can > 0.22 m away, or the can 0.15-0.40 m ahead).
+    focus = rows with a positive of those colours, hard = rows with a hard negative of them (sampled half / half)."""
+    p = Path(name) if Path(name).exists() else share_dir() / name
+    d = np.load(p)
+    k = np.flatnonzero(d["stamp"] < before)
+    CL = {x: d[x][k] for x in ("fov", "per", "head", "pos", "cip", "cip_m", "safety", "stamp")}
+    w = CL["cip_m"].astype(np.float32)
+    posk = np.zeros(len(k), bool)
+    hardk = np.zeros(len(k), bool)
+    pix = (CL["safety"] >> 2) & 1 == 1
+    for c in cols:
+        r = np.linalg.norm(CL["pos"][:, c], axis=-1)
+        neg = CL["cip_m"][:, c] & ~CL["cip"][:, c]
+        hard = neg & ((pix & (r > 0.22)) | ((CL["pos"][:, c, 0] > 0) & (r > 0.15) & (r < 0.40)))
+        pk = CL["cip"][:, c] & CL["cip_m"][:, c]
+        w[:, c] *= np.where(pk | hard, yw, 1.0)
+        posk |= pk
+        hardk |= hard
+    CL["w"] = w
+    CL["focus"], CL["hard"] = np.flatnonzero(posk), np.flatnonzero(hardk & ~posk)
+    return CL
+
+
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
-          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None, ov_pos_w=None, ov_bear_w=None, cam=False):
+          ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None, ov_pos_w=None, ov_bear_w=None, cam=False,
+          finetune=None, CL=None, cl_n=32, cl_w=1.0, cl_focus=0.5):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal.
     O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
@@ -335,6 +362,11 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
     rng_w > 0 (v16): the range head Rg (see RangeHead) on sim frames and on the overhead frames (trusted objects only).
     init (v16d): tag of a trained encoder; it is loaded and FROZEN (with its pusher head), only the range head learns
     (the colour / position heads stay exactly as in that encoder).
+    finetune (2026-12-22): tag of a trained encoder; encoder, pusher head and range head start from it and ALL of them
+    keep learning (lr as given, one-cycle) on the same losses as above.
+    CL (2026-12-22, yellow in the pusher): live frames with overhead truth (load_cip_live) for the pusher head only;
+    each update adds cl_n of them, a share cl_focus drawn from the focus rows (positives / hard negatives of the
+    weighted colours, half of them positives, half hard negatives), BCE x CL["w"] (trusted mask x colour weight), weight cl_w.
     Returns E, or (E, C) with the pusher head, or (E, C, Rg) with the range head (C may be None)."""
     torch.manual_seed(seed)
     E = Encoder()
@@ -342,6 +374,13 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
         E.cam.fill_(1.0)
     C = nn.Linear(LAT, 4) if cip_w > 0 else None
     Rg = RangeHead() if rng_w > 0 else None
+    if finetune:
+        ck = torch.load(enc_path(finetune, 0), map_location="cpu")
+        E.load_state_dict(ck["state_dict"])
+        if C is not None and "cip_head" in ck:
+            C.load_state_dict(ck["cip_head"])
+        if Rg is not None and "rng_head" in ck:
+            Rg.load_state_dict(ck["rng_head"])
     if init:
         ck = torch.load(enc_path(init, 0), map_location="cpu")
         E.load_state_dict(ck["state_dict"])
@@ -418,6 +457,17 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
                 CM = CM * torch.from_numpy(np.where(O["head"][j, 1] < -5, cip_down_w, 1.0).astype(np.float32))[:, None]
                 cb = nn.functional.binary_cross_entropy_with_logits(C(oh), torch.from_numpy(O["cip"][j]).float(), reduction="none")
                 loss = loss + ov_w * cip_w * (cb * CM).sum() / CM.sum().clamp(min=1)
+        if CL is not None and C is not None and cl_n > 0:
+            nf = int(round(cl_n * cl_focus / 2))
+            j = np.concatenate([CL["focus"][g.integers(0, len(CL["focus"]), nf)], CL["hard"][g.integers(0, len(CL["hard"]), nf)],
+                                g.integers(0, len(CL["w"]), cl_n - 2 * nf)])
+            cf, cp = torch.from_numpy(CL["fov"][j]), torch.from_numpy(CL["per"][j])
+            if aug:
+                cf, cp = augment(cf, cp, g)
+            ch = E.latent(cf, cp, torch.from_numpy(CL["head"][j]))
+            CW = torch.from_numpy(CL["w"][j])
+            cb = nn.functional.binary_cross_entropy_with_logits(C(ch), torch.from_numpy(CL["cip"][j]).float(), reduction="none")
+            loss = loss + cl_w * (cb * CW).sum() / CW.sum().clamp(min=1)
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -554,14 +604,24 @@ def run(a):
         print("overhead frames", len(O["m"]), "labelled in view", (O["vis"] & O["m"]).sum(0).tolist(), flush=True)
         if a.cam_frame:                      # live frames: commanded -> actual pan (sim frames: the sim head turns 1:1)
             O["head"] = live_head(O["head"])
-    E = train(D, tr, a.updates, a.seed, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
+    CL = None
+    if a.cip_live:
+        CL = load_cip_live(a.cip_live, a.cip_live_before, tuple(int(x) for x in a.cip_live_cols.split(",")), a.cip_live_yw)
+        print("cip-live frames", len(CL["w"]), "episodes", len(np.unique(CL["stamp"])), "focus", len(CL["focus"]), "hard", len(CL["hard"]),
+              "positives", CL["cip"].sum(0).tolist(), flush=True)
+        if a.cam_frame:
+            CL["head"] = live_head(CL["head"])
+    E = train(D, tr, a.updates, a.seed, lr=a.lr, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
               O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w, init=a.init,
-              ov_pos_w=kv(a.ov_pos_w), ov_bear_w=kv(a.ov_bear_w), cam=a.cam_frame)
+              ov_pos_w=kv(a.ov_pos_w), ov_bear_w=kv(a.ov_bear_w), cam=a.cam_frame,
+              finetune=a.finetune, CL=CL, cl_n=a.cip_live_n, cl_w=a.cip_live_w, cl_focus=a.cip_live_focus)
     E, C, Rg = (E + (None,) if len(E) == 2 else E) if isinstance(E, tuple) else (E, None, None)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "lr": a.lr, "finetune": a.finetune, "cip_live": a.cip_live,
+           "cip_live_before": a.cip_live_before, "cip_live_n": a.cip_live_n, "cip_live_w": a.cip_live_w,
+           "cip_live_yw": a.cip_live_yw, "cip_live_cols": a.cip_live_cols, "cip_live_focus": a.cip_live_focus, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     if C is not None:
         row["check_cip"] = check_cip(E, C, D, te)
@@ -635,6 +695,15 @@ def main():
     ap.add_argument("--ov-bear-w", default="", help="obj:weight,... extra bearing loss (radians) per object on overhead frames")
     ap.add_argument("--cam-frame", action="store_true", help="v18: camera-frame encoder (no pan input, positions "
                     "rotated analytically by the actual head pan; live frames mapped with pan_actual)")
+    ap.add_argument("--lr", type=float, default=2e-3, help="peak lr of the one-cycle schedule")
+    ap.add_argument("--finetune", default=None, help="tag of a trained encoder: start encoder + pusher + range head from it, all keep learning")
+    ap.add_argument("--cip-live", default=None, help="live pusher-head frames npz (scripts/hexa_cip_ft_data.py), pusher loss only")
+    ap.add_argument("--cip-live-before", type=int, default=0, help="only episodes with stamp < this (temporal holdout)")
+    ap.add_argument("--cip-live-n", type=int, default=32)
+    ap.add_argument("--cip-live-w", type=float, default=1.0)
+    ap.add_argument("--cip-live-yw", type=float, default=4.0, help="weight of positives / hard negatives of --cip-live-cols")
+    ap.add_argument("--cip-live-cols", default="1,3")
+    ap.add_argument("--cip-live-focus", type=float, default=0.5, help="share of the cip-live frames drawn from the focus rows")
     ap.add_argument("--init", default=None, help="tag of a trained encoder: load and freeze it, train only the range head")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
     a = ap.parse_args()
