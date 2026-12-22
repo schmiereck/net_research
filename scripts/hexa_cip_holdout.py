@@ -97,7 +97,9 @@ def table(p, D, te):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bases", nargs="+", required=True)
-    ap.add_argument("--holdout", required=True)
+    ap.add_argument("--holdout", default="", help="held-out series names (export SERIES_OF)")
+    ap.add_argument("--holdout-from", type=int, default=0,
+                    help="also hold out every episode with stamp >= this (episodes after the export's series table are all 's4')")
     ap.add_argument("--yw", type=float, default=4.0)
     ap.add_argument("--l2", type=float, default=1e-3)
     ap.add_argument("--steps", type=int, default=3000)
@@ -110,9 +112,11 @@ def main():
     a = ap.parse_args()
     torch.set_num_threads(12)
     D = load_frames()
-    hold = set(a.holdout.split(","))
+    hold = set(a.holdout.split(",")) - {""}
     ser = np.array([ex.series_of(u.split(":")[1]) for u in D["run"]])
     te = np.isin(ser, list(hold))
+    if a.holdout_from:
+        te |= np.array([int(u.split(":")[1]) >= a.holdout_from for u in D["run"]])
     print("frames", len(D["run"]), "held out", int(te.sum()), "episodes", len(np.unique(D["run"][te])), flush=True)
     Y = torch.from_numpy(D["cip"].astype(np.float32))
     Wn = D["cip_m"].astype(np.float32)
@@ -137,7 +141,7 @@ def main():
         H = latents(E, D)
         tr = torch.from_numpy(~te)
         C = fit(H[tr], Y[tr], W[tr], C0, a.l2, steps=a.steps, seed=a.seed)
-        row = {"base": base, "holdout": a.holdout, "yw": a.yw, "l2": a.l2, "steps": a.steps, "cols": a.cols,
+        row = {"base": base, "holdout": a.holdout, "holdout_from": a.holdout_from, "yw": a.yw, "l2": a.l2, "steps": a.steps, "cols": a.cols,
                "seed": a.seed}
         with torch.no_grad():
             for nm, head in (("old", C0), ("new", C)):
