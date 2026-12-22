@@ -11992,10 +11992,66 @@ Unter stress ist die Seed-Spanne mit 22,5 Prozentpunkten groß; dazu hatte ich n
 - Code: `scripts/hexa_e3a_map_metrics.py`, `scripts/hexa_e3a_noise_v3.py`.
 - `hexa_rl` schreibt jetzt `noise_file` in jede Zeile.
 
+## 2026-12-22 — HexaPush Schieber-Kopf v17s: Gelb im Schieber nachtrainiert, zeitlich ehrlicher Test
+
+**Frage.** Live vh10 L1 (task6_1797926367) hatte Gelb 100 Schritte im Schieber, der Live-Kopf (v17s, eigener Kopf)
+stimmte nur in 17 % mit p ≥ 0,1. Hilft ein auf allen älteren Live-Episoden nachtrainierter linearer Kopf auf den
+jüngsten Episoden, ohne im Stopp-Bereich falsch zu fangen?
+
+**Gemacht.** `scripts/hexa_cip_holdout.py` mit neuem `--holdout-from 1797840622` (alle Episoden nach der
+Serien-Tabelle des Exports zählen dort als „s4“, damit ist auch das vh10-Namensdoppel umgangen). Training 60461
+Bilder aller Live-Episoden mit Deckenkamera vor 1797840622, Test 2380 Bilder aus 11 Episoden ab 1797840622
+(in der Vorhersage stand 10: die Gelb-Episode 1797851474 ohne GT-Schieber-Bild liegt nur im Export-Ordner, nicht in
+e3a_stack_live). Basis v17s, Encoder eingefroren, Grün + Gelb Gewicht 4 bzw. 8, Seed 0. Danach Diagnose ohne Vorhersage
+(`scripts/hexa_cip_roc.py`): Gelb-Recall bei gleicher Stopp-Fehlalarm-Rate und AUC (im Schieber gegen 0,20–0,27 m).
+Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> HexaPush Schieber-Kopf v17s, Gelb im Schieber nachtrainieren (Nutzer-Go 2026-12-22 „nach PPO E starten“), Vorhersage vor dem Lauf (2026-12-22): live vh10 L1 (task6_1797926367) hatte Gelb 100 Schritte im Schieber, v17s stimmte nur in 17 % mit p ≥ 0,1. Alle Live-Episoden bis 1797926632 liegen schon im Export-Ordner (HexaPush data/episodes/live_fsm, 868 Gelb-im-Schieber-Bilder); `hexa_cip_holdout.py` bekommt `--holdout-from <Stempel>`, weil alle Episoden nach der Serien-Tabelle des Exports als „s4“ gelten (vh10-Namensdoppel umgangen). Zeitlich ehrlich: Training alle Episoden vor 1797840622, Test die letzten 10 Episoden ab 1797840622 (drei Sitzungen, 344 Gelb-im-Schieber-Bilder); Basis v17s (live), Kopf linear, Encoder eingefroren, Grün + Gelb Gewicht 4 und als Variante 8. Vorher gesehen: je Episode den Live-Recall von v17s (Testepisoden Gelb p ≥ 0,1: 0,19 / 0,41 / 0,30 / 0,15, gepoolt ≈ 0,26), den Eintrag vom 2026-12-15. Vorhersage: (1) Test-Gelb im Schieber p ≥ 0,1 neuer Kopf (Gewicht 4) ≥ 0,50; (2) Gelb-Fehlalarm p ≥ 0,1 bei der Dose 0,20–0,27 m voraus, nicht im Schieber, neu ≤ 0,20; (3) Rot/Blau im Schieber p ≥ 0,5 neu höchstens 0,05 unter alt; (4) Nachspielen der Live-Regel: in den Test-Gelb-Episoden fängt der neue Kopf nie später als der alte und in mindestens 2 früher; (5) Gewicht 8 gegen 4: Gelb-Recall p ≥ 0,1 mindestens 0,05 höher, Stopp-Fehlalarm ebenfalls höher.
+
+**Ergebnis.** Testepisoden, Anteil p ≥ 0,1 (Recall bei 344 Gelb-im-Schieber-Bildern; Fehlalarm bei Gelb nicht im
+Schieber 0,15–0,40 m voraus (609) bzw. 0,20–0,27 m (239)):
+
+| Kopf | Gelb im Schieber ≥ 0,1 / ≥ 0,5 | Fehlalarm 0,15–0,40 m | 0,20–0,27 m | Rot / Blau im Schieber ≥ 0,5 | Grün ≥ 0,1 / Stopp-FA |
+|---|---|---|---|---|---|
+| v17s alt (live) | 0,26 / 0,15 | 0,04 | 0,07 | 0,85 / 0,63 | 0,60 / 0,07 |
+| neu, Gewicht 4 | 0,76 / 0,45 | 0,20 | 0,27 | 0,86 / 0,63 | 0,74 / 0,13 |
+| neu, Gewicht 8 | 0,83 / 0,53 | 0,26 | 0,38 | 0,86 / 0,63 | 0,76 / 0,17 |
+
+Nachspielen Gelb-Fang (erster GT-Schritt; Live-Regel Pixel-Gate + maxdist 1 / mit Kopf-Stimmen hv2, live seit vh1):
+
+| Episode (GT ab) | alt | neu (Gewicht 4 und 8 gleich) |
+|---|---|---|
+| 1797840622 (23) | 135 / 25 | 25 / **falsch 18** |
+| 1797852121 (27) | 63 / 45 | 29 / 29 (Gewicht 8: 27) |
+| 1797926367 vh10 L1 (10) | 17 / 13 | 12 / 12 |
+| 1797851474 (kein GT) | kein / falsch 57 | kein / falsch 55 |
+
+Diagnose bei gleicher Stopp-Fehlalarm-Rate (Gelb-Recall; AUC im Schieber gegen 0,20–0,27 m):
+
+| Kopf | FA 0,03 | FA 0,067 (alt bei 0,1) | FA 0,10 | FA 0,15 | AUC |
+|---|---|---|---|---|---|
+| alt | 0,17 | 0,28 | 0,31 | 0,42 | 0,69 |
+| neu, Gewicht 1 | 0,18 | 0,34 | 0,45 | 0,53 | 0,77 |
+| neu, Gewicht 4 | 0,20 | 0,33 | 0,43 | 0,56 | 0,79 |
+| neu, Gewicht 8 | 0,21 | 0,35 | 0,42 | 0,58 | 0,80 |
+
+**Vergleich mit der Vorhersage.** (1) ja: 0,76. (2) nein: 0,27 statt ≤ 0,20. (3) ja. (4) nein: mit der Pixel-Regel
+nie später und dreimal früher, aber mit der live aktiven Kopf-Stimmen-Regel ein Fehlfang 5 Schritte vor GT, wo der alte
+Kopf richtig fing; ich werte nach der Live-Regel. (5) ja: +0,07 Recall, Stopp-FA 0,38. **3 von 5.**
+
+**Schluss.** Der Recall-Sprung (0,26 → 0,76) ist größtenteils eine verschobene Schwelle: bei gleicher
+Stopp-Fehlalarm-Rate wie der alte Kopf live (0,067) erkennt der neue nur 0,33–0,35 statt 0,28 der Gelb-Bilder im
+Schieber; die Trennung steigt mäßig (AUC 0,69 → 0,79), das Gewicht spielt kaum eine Rolle. Der eingefrorene
+v17s-Encoder trennt „Gelb im Schieber“ und „Gelb 20–27 cm voraus“ schlecht; ein linearer Kopf holt das nicht heraus.
+Kein neuer Kopf für live. Nächster Hebel: Encoder mit den neuen Gelb-Bildern feintunen (Schieber gegen Stopp-Bereich als
+harte Negative) oder den Fang für Gelb an eine zweite Größe (Pixel-Gate, Entfernung aus dem Kopf) koppeln.
+
+**Belege.** `results/hexa_cip_holdout.jsonl` (2 neue Zeilen, holdout_from 1797840622), `results/hexa_cip_roc_y.json`;
+`scripts/hexa_cip_holdout.py`, `scripts/hexa_cip_roc.py`.
+
 ## Laufend / offen
 
 - HexaPush RL PPO E (Fremddosen-Strafe um goal_progress_scale = 6), Vorhersage vor dem Lauf (2026-12-22, Vorschlag der Architektin): wie D (bc_v1, 2 M, 30 % stress, HexaPush 39db73c), Override E5 = foreign −5 / wrong_capture −0,8 und E6 = foreign −6 / wrong_capture −0,8, je Seeds 0 und 1 auf dem Worker; State-Env lokal n = 120 gepaart; Pixel-Abnahme macht antigravity. Vorher gesehen: alle State-Env-Zahlen bis D, antigravitys Pixel-Abnahme von B, C, D s1/s2 (geliefert 78 / 48 / 57 / 58 %, spin 24 / 48 / 55 / 48 %) und ihre These eines Schwellen-Effekts bei |foreign| > 6. Meine Lesart: kein Schwellen-, sondern ein gleitender Effekt, und das State-Env sagt die Pixel-Übertragung schlecht voraus (D s2 State 95 % → Pixel 58 %, B 96 → 78 %). Vorhersage: (1) State nominal geliefert im Seed-Mittel ≥ 92 % für E5 und E6; (2) State Fremddosen-Median im Seed-Mittel für E5 zwischen D (11,8) und B (16,5 cm); (3) Pixel: keine E-Variante erreicht B (78,3 % geliefert); (4) Pixel: spin von E6 höchstens 10 Prozentpunkte über E5 (kein scharfer Sprung an der Schwelle 6).
 - HexaPush E3a-Rauschmodell v4 (bleibender Kartenversatz je Dose), Vorhersage vor dem Lauf (2026-12-22): HexaPush cecd2b5 (antigravity) ergänzt E3aNoiseParams um can_bias_sd_m / can_bias_ar_rho / can_bias_redraw_after / can_bias_redraw_p / can_clear_misses (Default 0 = v2). Ausgang ist v2 nominal (Sichtungsrauschen v2), Gitter über bias_sd {0,06 0,10 0,14 0,18 m} × rho {0,7 0,9 0,98} × redraw_p {0 0,1} × clear_misses {0 6}, gemessen wie v3 (measure_state_env, ppo_b, 240 Schritte, 32 Ep.) gegen die sechs Live-Fremddosen-Ziele; Stufe 2: die drei besten Kandidaten mit Lehrer, B, D s2, C bei 240 Schritten, n = 120. Auswahlregel vorab: unter den Kandidaten mit Karten-Verlust ≤ 2 × bester der, dessen Lehrer-Lieferquote am nächsten an live ≈ 42 % (5 von 12 langen Starts) liegt. Vorher gesehen: alle v3-Zahlen (v2-Punkt Verlust 6,4, v3 0,033; live in Sicht 12,6 cm, gesamt 21 cm, Geister 41 %, Sprünge 14,6 %; Lehrer v2 / v3 39 / 7,5 %), der v4-Code. Vorhersage: (1) bester v4-Kartenverlust < 0,5, aber über v3 (0,033), weil ein bleibender Versatz die Sprünge schlechter trifft als iid-Rauschen; (2) bias_sd des besten Kandidaten zwischen 0,08 und 0,16 m; (3) Lehrer geliefert unter dem gewählten v4 zwischen 20 und 40 %; (4) Reihenfolge B > D s2 > Lehrer bleibt; (5) B geliefert unter v4 ≥ 70 %.
-- HexaPush Schieber-Kopf v17s, Gelb im Schieber nachtrainieren (Nutzer-Go 2026-12-22 „nach PPO E starten“), Vorhersage vor dem Lauf (2026-12-22): live vh10 L1 (task6_1797926367) hatte Gelb 100 Schritte im Schieber, v17s stimmte nur in 17 % mit p ≥ 0,1. Alle Live-Episoden bis 1797926632 liegen schon im Export-Ordner (HexaPush data/episodes/live_fsm, 868 Gelb-im-Schieber-Bilder); `hexa_cip_holdout.py` bekommt `--holdout-from <Stempel>`, weil alle Episoden nach der Serien-Tabelle des Exports als „s4“ gelten (vh10-Namensdoppel umgangen). Zeitlich ehrlich: Training alle Episoden vor 1797840622, Test die letzten 10 Episoden ab 1797840622 (drei Sitzungen, 344 Gelb-im-Schieber-Bilder); Basis v17s (live), Kopf linear, Encoder eingefroren, Grün + Gelb Gewicht 4 und als Variante 8. Vorher gesehen: je Episode den Live-Recall von v17s (Testepisoden Gelb p ≥ 0,1: 0,19 / 0,41 / 0,30 / 0,15, gepoolt ≈ 0,26), den Eintrag vom 2026-12-15. Vorhersage: (1) Test-Gelb im Schieber p ≥ 0,1 neuer Kopf (Gewicht 4) ≥ 0,50; (2) Gelb-Fehlalarm p ≥ 0,1 bei der Dose 0,20–0,27 m voraus, nicht im Schieber, neu ≤ 0,20; (3) Rot/Blau im Schieber p ≥ 0,5 neu höchstens 0,05 unter alt; (4) Nachspielen der Live-Regel: in den Test-Gelb-Episoden fängt der neue Kopf nie später als der alte und in mindestens 2 früher; (5) Gewicht 8 gegen 4: Gelb-Recall p ≥ 0,1 mindestens 0,05 höher, Stopp-Fehlalarm ebenfalls höher.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
