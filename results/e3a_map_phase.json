@@ -1,0 +1,3234 @@
+{
+ "live": {
+  "free": {
+   "steps": 1001,
+   "target": {
+    "episodes": 0,
+    "total_can_steps": 1001,
+    "known_rate": 0.9431,
+    "known_flip_per_100_can_steps": 0.599,
+    "in_view_rate": 0.3227,
+    "in_view_flip_per_100_can_steps": 9.69,
+    "err_world_m": {
+     "n": 944,
+     "mean": 0.2661,
+     "med": 0.2129,
+     "p75": 0.3712,
+     "p90": 0.538,
+     "p95": 0.621
+    },
+    "err_body_m": {
+     "n": 944,
+     "mean": 0.2593,
+     "med": 0.1727,
+     "p75": 0.4187,
+     "p90": 0.5781,
+     "p95": 0.6689
+    },
+    "err_body_in_view_m": {
+     "n": 323,
+     "mean": 0.1927,
+     "med": 0.0958,
+     "p75": 0.2882,
+     "p90": 0.5224,
+     "p95": 0.5876
+    },
+    "err_body_mem_m": {
+     "n": 621,
+     "mean": 0.2939,
+     "med": 0.2108,
+     "p75": 0.4413,
+     "p90": 0.604,
+     "p95": 0.6898
+    },
+    "ghost_world_gt25cm_rate": 0.4544,
+    "ghost_body_gt25cm_rate": 0.4174,
+    "jump_world_m": {
+     "n": 800,
+     "mean": 0.0017,
+     "med": 0.0,
+     "p75": 0.0,
+     "p90": 0.0052,
+     "p95": 0.0097
+    },
+    "jump_world_gt5cm_rate": 0.0013,
+    "jump_world_gt10cm_rate": 0.0,
+    "jump_world_gt20cm_rate": 0.0,
+    "jump_body_m": {
+     "n": 800,
+     "mean": 0.0485,
+     "med": 0.0305,
+     "p75": 0.0595,
+     "p90": 0.1083,
+     "p95": 0.1518
+    },
+    "jump_body_gt10cm_rate": 0.1125,
+    "jump_body_gt20cm_rate": 0.0225,
+    "age_steps_when_known": {
+     "n": 944,
+     "mean": 8.4481,
+     "med": 4.0,
+     "p75": 13.0,
+     "p90": 24.0,
+     "p95": 31.0
+    },
+    "pose_err_m": {
+     "n": 1001,
+     "mean": 0.0806,
+     "med": 0.07,
+     "p75": 0.108,
+     "p90": 0.156,
+     "p95": 0.177
+    },
+    "yaw_err_deg": {
+     "n": 1001,
+     "mean": 10.361,
+     "med": 7.3928,
+     "p75": 14.0683,
+     "p90": 22.2948,
+     "p95": 29.6762
+    }
+   },
+   "foreign": {
+    "episodes": 0,
+    "total_can_steps": 3003,
+    "known_rate": 0.8472,
+    "known_flip_per_100_can_steps": 0.3,
+    "in_view_rate": 0.1222,
+    "in_view_flip_per_100_can_steps": 5.894,
+    "err_world_m": {
+     "n": 2544,
+     "mean": 0.2757,
+     "med": 0.195,
+     "p75": 0.398,
+     "p90": 0.572,
+     "p95": 0.6632
+    },
+    "err_body_m": {
+     "n": 2544,
+     "mean": 0.2885,
+     "med": 0.2255,
+     "p75": 0.4233,
+     "p90": 0.5958,
+     "p95": 0.6892
+    },
+    "err_body_in_view_m": {
+     "n": 367,
+     "mean": 0.1786,
+     "med": 0.1284,
+     "p75": 0.2424,
+     "p90": 0.3714,
+     "p95": 0.4812
+    },
+    "err_body_mem_m": {
+     "n": 2177,
+     "mean": 0.307,
+     "med": 0.2426,
+     "p75": 0.466,
+     "p90": 0.6155,
+     "p95": 0.6936
+    },
+    "ghost_world_gt25cm_rate": 0.4379,
+    "ghost_body_gt25cm_rate": 0.4458,
+    "jump_world_m": {
+     "n": 2177,
+     "mean": 0.0036,
+     "med": 0.0,
+     "p75": 0.0,
+     "p90": 0.0025,
+     "p95": 0.0159
+    },
+    "jump_world_gt5cm_rate": 0.0179,
+    "jump_world_gt10cm_rate": 0.0087,
+    "jump_world_gt20cm_rate": 0.0028,
+    "jump_body_m": {
+     "n": 2177,
+     "mean": 0.0587,
+     "med": 0.0366,
+     "p75": 0.075,
+     "p90": 0.1383,
+     "p95": 0.1822
+    },
+    "jump_body_gt10cm_rate": 0.1723,
+    "jump_body_gt20cm_rate": 0.0381,
+    "age_steps_when_known": {
+     "n": 2544,
+     "mean": 21.1596,
+     "med": 14.0,
+     "p75": 32.0,
+     "p90": 54.7,
+     "p95": 69.0
+    },
+    "pose_err_m": {
+     "n": 1001,
+     "mean": 0.0806,
+     "med": 0.07,
+     "p75": 0.108,
+     "p90": 0.156,
+     "p95": 0.177
+    },
+    "yaw_err_deg": {
+     "n": 1001,
+     "mean": 10.361,
+     "med": 7.3928,
+     "p75": 14.0683,
+     "p90": 22.2948,
+     "p95": 29.6762
+    }
+   }
+  },
+  "push": {
+   "steps": 654,
+   "target": {
+    "episodes": 0,
+    "total_can_steps": 654,
+    "known_rate": 1.0,
+    "known_flip_per_100_can_steps": 0.0,
+    "in_view_rate": 0.7202,
+    "in_view_flip_per_100_can_steps": 11.468,
+    "err_world_m": {
+     "n": 654,
+     "mean": 0.3034,
+     "med": 0.2698,
+     "p75": 0.4146,
+     "p90": 0.5689,
+     "p95": 0.6469
+    },
+    "err_body_m": {
+     "n": 654,
+     "mean": 0.2677,
+     "med": 0.2423,
+     "p75": 0.3925,
+     "p90": 0.5218,
+     "p95": 0.6124
+    },
+    "err_body_in_view_m": {
+     "n": 471,
+     "mean": 0.2878,
+     "med": 0.2597,
+     "p75": 0.4349,
+     "p90": 0.5547,
+     "p95": 0.6396
+    },
+    "err_body_mem_m": {
+     "n": 183,
+     "mean": 0.216,
+     "med": 0.2092,
+     "p75": 0.3058,
+     "p90": 0.382,
+     "p95": 0.4192
+    },
+    "ghost_world_gt25cm_rate": 0.5566,
+    "ghost_body_gt25cm_rate": 0.4832,
+    "jump_world_m": {
+     "n": 552,
+     "mean": 0.0007,
+     "med": 0.0,
+     "p75": 0.0,
+     "p90": 0.0028,
+     "p95": 0.0045
+    },
+    "jump_world_gt5cm_rate": 0.0,
+    "jump_world_gt10cm_rate": 0.0,
+    "jump_world_gt20cm_rate": 0.0,
+    "jump_body_m": {
+     "n": 552,
+     "mean": 0.028,
+     "med": 0.0231,
+     "p75": 0.0357,
+     "p90": 0.0564,
+     "p95": 0.0679
+    },
+    "jump_body_gt10cm_rate": 0.0163,
+    "jump_body_gt20cm_rate": 0.0,
+    "age_steps_when_known": {
+     "n": 654,
+     "mean": 1.367,
+     "med": 0.0,
+     "p75": 1.0,
+     "p90": 4.0,
+     "p95": 7.0
+    },
+    "pose_err_m": {
+     "n": 654,
+     "mean": 0.0785,
+     "med": 0.0746,
+     "p75": 0.106,
+     "p90": 0.1459,
+     "p95": 0.1796
+    },
+    "yaw_err_deg": {
+     "n": 654,
+     "mean": 10.0976,
+     "med": 7.9957,
+     "p75": 13.8089,
+     "p90": 20.5428,
+     "p95": 25.6825
+    }
+   },
+   "foreign": {
+    "episodes": 0,
+    "total_can_steps": 1962,
+    "known_rate": 0.8986,
+    "known_flip_per_100_can_steps": 0.204,
+    "in_view_rate": 0.1422,
+    "in_view_flip_per_100_can_steps": 8.716,
+    "err_world_m": {
+     "n": 1763,
+     "mean": 0.2371,
+     "med": 0.1601,
+     "p75": 0.3488,
+     "p90": 0.503,
+     "p95": 0.5689
+    },
+    "err_body_m": {
+     "n": 1763,
+     "mean": 0.2431,
+     "med": 0.192,
+     "p75": 0.3278,
+     "p90": 0.511,
+     "p95": 0.627
+    },
+    "err_body_in_view_m": {
+     "n": 279,
+     "mean": 0.1627,
+     "med": 0.1233,
+     "p75": 0.2257,
+     "p90": 0.352,
+     "p95": 0.4376
+    },
+    "err_body_mem_m": {
+     "n": 1484,
+     "mean": 0.2582,
+     "med": 0.2066,
+     "p75": 0.3426,
+     "p90": 0.5305,
+     "p95": 0.6361
+    },
+    "ghost_world_gt25cm_rate": 0.4288,
+    "ghost_body_gt25cm_rate": 0.3613,
+    "jump_world_m": {
+     "n": 1493,
+     "mean": 0.0042,
+     "med": 0.0,
+     "p75": 0.0,
+     "p90": 0.0057,
+     "p95": 0.0181
+    },
+    "jump_world_gt5cm_rate": 0.0221,
+    "jump_world_gt10cm_rate": 0.01,
+    "jump_world_gt20cm_rate": 0.0027,
+    "jump_body_m": {
+     "n": 1493,
+     "mean": 0.0454,
+     "med": 0.0308,
+     "p75": 0.0593,
+     "p90": 0.1021,
+     "p95": 0.1274
+    },
+    "jump_body_gt10cm_rate": 0.1065,
+    "jump_body_gt20cm_rate": 0.0121,
+    "age_steps_when_known": {
+     "n": 1763,
+     "mean": 22.2082,
+     "med": 15.0,
+     "p75": 36.0,
+     "p90": 54.0,
+     "p95": 64.9
+    },
+    "pose_err_m": {
+     "n": 654,
+     "mean": 0.0785,
+     "med": 0.0746,
+     "p75": 0.106,
+     "p90": 0.1459,
+     "p95": 0.1796
+    },
+    "yaw_err_deg": {
+     "n": 654,
+     "mean": 10.0976,
+     "med": 7.9957,
+     "p75": 13.8089,
+     "p90": 20.5428,
+     "p95": 25.6825
+    }
+   }
+  },
+  "push_share": 0.3952,
+  "source": {
+   "series": [
+    "vh8",
+    "vh9s",
+    "vh10"
+   ],
+   "episodes": 10,
+   "e3a": "offline replay e3a_h8all_v18c@1_s1.pt on v18c@1"
+  }
+ },
+ "state": {
+  "v2/teacher": {
+   "free": {
+    "steps": 5793,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 5793,
+     "known_rate": 0.9764,
+     "known_flip_per_100_can_steps": 0.311,
+     "in_view_rate": 0.1576,
+     "in_view_flip_per_100_can_steps": 17.176,
+     "err_world_m": {
+      "n": 5656,
+      "mean": 0.2864,
+      "med": 0.2299,
+      "p75": 0.3911,
+      "p90": 0.6024,
+      "p95": 0.6751
+     },
+     "err_body_m": {
+      "n": 5656,
+      "mean": 0.2764,
+      "med": 0.201,
+      "p75": 0.3949,
+      "p90": 0.5921,
+      "p95": 0.9305
+     },
+     "err_body_in_view_m": {
+      "n": 913,
+      "mean": 0.116,
+      "med": 0.0567,
+      "p75": 0.1132,
+      "p90": 0.2858,
+      "p95": 0.4599
+     },
+     "err_body_mem_m": {
+      "n": 4743,
+      "mean": 0.3073,
+      "med": 0.2469,
+      "p75": 0.4237,
+      "p90": 0.6412,
+      "p95": 0.958
+     },
+     "ghost_world_gt25cm_rate": 0.4549,
+     "ghost_body_gt25cm_rate": 0.4323,
+     "jump_world_m": {
+      "n": 5621,
+      "mean": 0.0099,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0253,
+      "p95": 0.0514
+     },
+     "jump_world_gt5cm_rate": 0.0516,
+     "jump_world_gt10cm_rate": 0.0242,
+     "jump_world_gt20cm_rate": 0.0142,
+     "jump_body_m": {
+      "n": 5621,
+      "mean": 0.0522,
+      "med": 0.0298,
+      "p75": 0.0619,
+      "p90": 0.122,
+      "p95": 0.1836
+     },
+     "jump_body_gt10cm_rate": 0.1372,
+     "jump_body_gt20cm_rate": 0.0397,
+     "age_steps_when_known": {
+      "n": 5656,
+      "mean": 14.0831,
+      "med": 7.0,
+      "p75": 20.0,
+      "p90": 39.0,
+      "p95": 51.0
+     },
+     "pose_err_m": {
+      "n": 5793,
+      "mean": 0.1065,
+      "med": 0.0926,
+      "p75": 0.1382,
+      "p90": 0.1824,
+      "p95": 0.2373
+     },
+     "yaw_err_deg": {
+      "n": 5793,
+      "mean": 9.5006,
+      "med": 7.9676,
+      "p75": 13.4534,
+      "p90": 19.4056,
+      "p95": 23.2858
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 17379,
+     "known_rate": 0.6007,
+     "known_flip_per_100_can_steps": 0.616,
+     "in_view_rate": 0.0601,
+     "in_view_flip_per_100_can_steps": 6.174,
+     "err_world_m": {
+      "n": 10440,
+      "mean": 0.1389,
+      "med": 0.1166,
+      "p75": 0.1673,
+      "p90": 0.2407,
+      "p95": 0.2827
+     },
+     "err_body_m": {
+      "n": 10440,
+      "mean": 0.1236,
+      "med": 0.0913,
+      "p75": 0.1582,
+      "p90": 0.2421,
+      "p95": 0.3125
+     },
+     "err_body_in_view_m": {
+      "n": 1044,
+      "mean": 0.061,
+      "med": 0.0455,
+      "p75": 0.0754,
+      "p90": 0.1188,
+      "p95": 0.1574
+     },
+     "err_body_mem_m": {
+      "n": 9396,
+      "mean": 0.1305,
+      "med": 0.0979,
+      "p75": 0.1659,
+      "p90": 0.249,
+      "p95": 0.3277
+     },
+     "ghost_world_gt25cm_rate": 0.076,
+     "ghost_body_gt25cm_rate": 0.0904,
+     "jump_world_m": {
+      "n": 10340,
+      "mean": 0.0042,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0259
+     },
+     "jump_world_gt5cm_rate": 0.0209,
+     "jump_world_gt10cm_rate": 0.0056,
+     "jump_world_gt20cm_rate": 0.0056,
+     "jump_body_m": {
+      "n": 10340,
+      "mean": 0.04,
+      "med": 0.0307,
+      "p75": 0.0507,
+      "p90": 0.0771,
+      "p95": 0.0987
+     },
+     "jump_body_gt10cm_rate": 0.0485,
+     "jump_body_gt20cm_rate": 0.0099,
+     "age_steps_when_known": {
+      "n": 10440,
+      "mean": 28.613,
+      "med": 21.0,
+      "p75": 47.0,
+      "p90": 70.0,
+      "p95": 80.0
+     },
+     "pose_err_m": {
+      "n": 5793,
+      "mean": 0.1065,
+      "med": 0.0926,
+      "p75": 0.1382,
+      "p90": 0.1824,
+      "p95": 0.2373
+     },
+     "yaw_err_deg": {
+      "n": 5793,
+      "mean": 9.5006,
+      "med": 7.9676,
+      "p75": 13.4534,
+      "p90": 19.4056,
+      "p95": 23.2858
+     }
+    }
+   },
+   "push": {
+    "steps": 1034,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 1034,
+     "known_rate": 1.0,
+     "known_flip_per_100_can_steps": 0.0,
+     "in_view_rate": 0.8027,
+     "in_view_flip_per_100_can_steps": 31.141,
+     "err_world_m": {
+      "n": 1034,
+      "mean": 0.114,
+      "med": 0.0954,
+      "p75": 0.1396,
+      "p90": 0.2142,
+      "p95": 0.2509
+     },
+     "err_body_m": {
+      "n": 1034,
+      "mean": 0.0295,
+      "med": 0.02,
+      "p75": 0.0413,
+      "p90": 0.0663,
+      "p95": 0.0777
+     },
+     "err_body_in_view_m": {
+      "n": 830,
+      "mean": 0.0262,
+      "med": 0.0162,
+      "p75": 0.0353,
+      "p90": 0.0619,
+      "p95": 0.0728
+     },
+     "err_body_mem_m": {
+      "n": 204,
+      "mean": 0.0429,
+      "med": 0.0375,
+      "p75": 0.0594,
+      "p90": 0.0831,
+      "p95": 0.1022
+     },
+     "ghost_world_gt25cm_rate": 0.0522,
+     "ghost_body_gt25cm_rate": 0.0,
+     "jump_world_m": {
+      "n": 1034,
+      "mean": 0.0111,
+      "med": 0.002,
+      "p75": 0.015,
+      "p90": 0.0339,
+      "p95": 0.0476
+     },
+     "jump_world_gt5cm_rate": 0.0445,
+     "jump_world_gt10cm_rate": 0.0048,
+     "jump_world_gt20cm_rate": 0.001,
+     "jump_body_m": {
+      "n": 1034,
+      "mean": 0.0239,
+      "med": 0.0199,
+      "p75": 0.0327,
+      "p90": 0.0467,
+      "p95": 0.0583
+     },
+     "jump_body_gt10cm_rate": 0.0048,
+     "jump_body_gt20cm_rate": 0.001,
+     "age_steps_when_known": {
+      "n": 1034,
+      "mean": 0.2747,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 1.0,
+      "p95": 1.0
+     },
+     "pose_err_m": {
+      "n": 1034,
+      "mean": 0.1017,
+      "med": 0.0874,
+      "p75": 0.1322,
+      "p90": 0.1737,
+      "p95": 0.2395
+     },
+     "yaw_err_deg": {
+      "n": 1034,
+      "mean": 9.5608,
+      "med": 7.9822,
+      "p75": 13.1576,
+      "p90": 19.9705,
+      "p95": 25.1841
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 3102,
+     "known_rate": 0.6267,
+     "known_flip_per_100_can_steps": 0.516,
+     "in_view_rate": 0.0606,
+     "in_view_flip_per_100_can_steps": 6.19,
+     "err_world_m": {
+      "n": 1944,
+      "mean": 0.1226,
+      "med": 0.1004,
+      "p75": 0.172,
+      "p90": 0.1976,
+      "p95": 0.2604
+     },
+     "err_body_m": {
+      "n": 1944,
+      "mean": 0.1146,
+      "med": 0.0892,
+      "p75": 0.157,
+      "p90": 0.2343,
+      "p95": 0.2858
+     },
+     "err_body_in_view_m": {
+      "n": 188,
+      "mean": 0.0642,
+      "med": 0.0488,
+      "p75": 0.0802,
+      "p90": 0.1281,
+      "p95": 0.1995
+     },
+     "err_body_mem_m": {
+      "n": 1756,
+      "mean": 0.1199,
+      "med": 0.097,
+      "p75": 0.162,
+      "p90": 0.2398,
+      "p95": 0.2967
+     },
+     "ghost_world_gt25cm_rate": 0.0633,
+     "ghost_body_gt25cm_rate": 0.0802,
+     "jump_world_m": {
+      "n": 1937,
+      "mean": 0.0048,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0304
+     },
+     "jump_world_gt5cm_rate": 0.0227,
+     "jump_world_gt10cm_rate": 0.0067,
+     "jump_world_gt20cm_rate": 0.0067,
+     "jump_body_m": {
+      "n": 1937,
+      "mean": 0.0343,
+      "med": 0.0262,
+      "p75": 0.0433,
+      "p90": 0.0675,
+      "p95": 0.0854
+     },
+     "jump_body_gt10cm_rate": 0.0279,
+     "jump_body_gt20cm_rate": 0.0046,
+     "age_steps_when_known": {
+      "n": 1944,
+      "mean": 30.7932,
+      "med": 24.0,
+      "p75": 53.0,
+      "p90": 73.0,
+      "p95": 80.0
+     },
+     "pose_err_m": {
+      "n": 1034,
+      "mean": 0.1017,
+      "med": 0.0874,
+      "p75": 0.1322,
+      "p90": 0.1737,
+      "p95": 0.2395
+     },
+     "yaw_err_deg": {
+      "n": 1034,
+      "mean": 9.5608,
+      "med": 7.9822,
+      "p75": 13.1576,
+      "p90": 19.9705,
+      "p95": 25.1841
+     }
+    }
+   },
+   "push_share": 0.1515,
+   "delivered": 0.3438
+  },
+  "v2/ppo_b": {
+   "free": {
+    "steps": 1049,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 1049,
+     "known_rate": 0.897,
+     "known_flip_per_100_can_steps": 1.144,
+     "in_view_rate": 0.3251,
+     "in_view_flip_per_100_can_steps": 29.647,
+     "err_world_m": {
+      "n": 941,
+      "mean": 0.189,
+      "med": 0.1618,
+      "p75": 0.2417,
+      "p90": 0.3442,
+      "p95": 0.4648
+     },
+     "err_body_m": {
+      "n": 941,
+      "mean": 0.1512,
+      "med": 0.0909,
+      "p75": 0.2245,
+      "p90": 0.387,
+      "p95": 0.4223
+     },
+     "err_body_in_view_m": {
+      "n": 341,
+      "mean": 0.0679,
+      "med": 0.0459,
+      "p75": 0.0698,
+      "p90": 0.1341,
+      "p95": 0.2119
+     },
+     "err_body_mem_m": {
+      "n": 600,
+      "mean": 0.1986,
+      "med": 0.1586,
+      "p75": 0.3077,
+      "p90": 0.4135,
+      "p95": 0.4411
+     },
+     "ghost_world_gt25cm_rate": 0.2338,
+     "ghost_body_gt25cm_rate": 0.2189,
+     "jump_world_m": {
+      "n": 909,
+      "mean": 0.0187,
+      "med": 0.0,
+      "p75": 0.0164,
+      "p90": 0.0442,
+      "p95": 0.0653
+     },
+     "jump_world_gt5cm_rate": 0.0814,
+     "jump_world_gt10cm_rate": 0.0308,
+     "jump_world_gt20cm_rate": 0.0264,
+     "jump_body_m": {
+      "n": 909,
+      "mean": 0.0465,
+      "med": 0.0285,
+      "p75": 0.0509,
+      "p90": 0.0975,
+      "p95": 0.1368
+     },
+     "jump_body_gt10cm_rate": 0.0946,
+     "jump_body_gt20cm_rate": 0.0264,
+     "age_steps_when_known": {
+      "n": 941,
+      "mean": 3.5898,
+      "med": 1.0,
+      "p75": 5.0,
+      "p90": 11.0,
+      "p95": 15.0
+     },
+     "pose_err_m": {
+      "n": 1049,
+      "mean": 0.0935,
+      "med": 0.0888,
+      "p75": 0.1207,
+      "p90": 0.157,
+      "p95": 0.1849
+     },
+     "yaw_err_deg": {
+      "n": 1049,
+      "mean": 9.7583,
+      "med": 8.1425,
+      "p75": 14.504,
+      "p90": 20.2952,
+      "p95": 24.3908
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 3147,
+     "known_rate": 0.6641,
+     "known_flip_per_100_can_steps": 0.89,
+     "in_view_rate": 0.101,
+     "in_view_flip_per_100_can_steps": 9.088,
+     "err_world_m": {
+      "n": 2090,
+      "mean": 0.1293,
+      "med": 0.1227,
+      "p75": 0.1596,
+      "p90": 0.1868,
+      "p95": 0.2466
+     },
+     "err_body_m": {
+      "n": 2090,
+      "mean": 0.1112,
+      "med": 0.0783,
+      "p75": 0.148,
+      "p90": 0.2449,
+      "p95": 0.2985
+     },
+     "err_body_in_view_m": {
+      "n": 318,
+      "mean": 0.0559,
+      "med": 0.0428,
+      "p75": 0.0691,
+      "p90": 0.1063,
+      "p95": 0.1403
+     },
+     "err_body_mem_m": {
+      "n": 1772,
+      "mean": 0.1211,
+      "med": 0.0898,
+      "p75": 0.1648,
+      "p90": 0.2569,
+      "p95": 0.3088
+     },
+     "ghost_world_gt25cm_rate": 0.0459,
+     "ghost_body_gt25cm_rate": 0.0957,
+     "jump_world_m": {
+      "n": 2032,
+      "mean": 0.0047,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.008,
+      "p95": 0.0272
+     },
+     "jump_world_gt5cm_rate": 0.0207,
+     "jump_world_gt10cm_rate": 0.0054,
+     "jump_world_gt20cm_rate": 0.0054,
+     "jump_body_m": {
+      "n": 2032,
+      "mean": 0.0384,
+      "med": 0.0306,
+      "p75": 0.049,
+      "p90": 0.0736,
+      "p95": 0.0912
+     },
+     "jump_body_gt10cm_rate": 0.033,
+     "jump_body_gt20cm_rate": 0.0049,
+     "age_steps_when_known": {
+      "n": 2090,
+      "mean": 18.001,
+      "med": 10.0,
+      "p75": 26.0,
+      "p90": 51.0,
+      "p95": 67.0
+     },
+     "pose_err_m": {
+      "n": 1049,
+      "mean": 0.0935,
+      "med": 0.0888,
+      "p75": 0.1207,
+      "p90": 0.157,
+      "p95": 0.1849
+     },
+     "yaw_err_deg": {
+      "n": 1049,
+      "mean": 9.7583,
+      "med": 8.1425,
+      "p75": 14.504,
+      "p90": 20.2952,
+      "p95": 24.3908
+     }
+    }
+   },
+   "push": {
+    "steps": 1733,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 1733,
+     "known_rate": 1.0,
+     "known_flip_per_100_can_steps": 0.0,
+     "in_view_rate": 0.8217,
+     "in_view_flip_per_100_can_steps": 28.044,
+     "err_world_m": {
+      "n": 1733,
+      "mean": 0.0875,
+      "med": 0.0745,
+      "p75": 0.1196,
+      "p90": 0.1673,
+      "p95": 0.1916
+     },
+     "err_body_m": {
+      "n": 1733,
+      "mean": 0.0277,
+      "med": 0.0152,
+      "p75": 0.0362,
+      "p90": 0.0646,
+      "p95": 0.079
+     },
+     "err_body_in_view_m": {
+      "n": 1424,
+      "mean": 0.0228,
+      "med": 0.0131,
+      "p75": 0.0284,
+      "p90": 0.0508,
+      "p95": 0.0675
+     },
+     "err_body_mem_m": {
+      "n": 309,
+      "mean": 0.0504,
+      "med": 0.041,
+      "p75": 0.0689,
+      "p90": 0.0961,
+      "p95": 0.1177
+     },
+     "ghost_world_gt25cm_rate": 0.0069,
+     "ghost_body_gt25cm_rate": 0.0,
+     "jump_world_m": {
+      "n": 1733,
+      "mean": 0.0114,
+      "med": 0.0003,
+      "p75": 0.0146,
+      "p90": 0.0345,
+      "p95": 0.051
+     },
+     "jump_world_gt5cm_rate": 0.0508,
+     "jump_world_gt10cm_rate": 0.0098,
+     "jump_world_gt20cm_rate": 0.0,
+     "jump_body_m": {
+      "n": 1733,
+      "mean": 0.0246,
+      "med": 0.0203,
+      "p75": 0.0346,
+      "p90": 0.0476,
+      "p95": 0.0613
+     },
+     "jump_body_gt10cm_rate": 0.0121,
+     "jump_body_gt20cm_rate": 0.0,
+     "age_steps_when_known": {
+      "n": 1733,
+      "mean": 0.2291,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 1.0,
+      "p95": 1.0
+     },
+     "pose_err_m": {
+      "n": 1733,
+      "mean": 0.0799,
+      "med": 0.0725,
+      "p75": 0.1111,
+      "p90": 0.1498,
+      "p95": 0.1782
+     },
+     "yaw_err_deg": {
+      "n": 1733,
+      "mean": 8.0551,
+      "med": 6.3843,
+      "p75": 11.7599,
+      "p90": 17.5274,
+      "p95": 20.5605
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 5199,
+     "known_rate": 0.774,
+     "known_flip_per_100_can_steps": 0.673,
+     "in_view_rate": 0.0735,
+     "in_view_flip_per_100_can_steps": 7.444,
+     "err_world_m": {
+      "n": 4024,
+      "mean": 0.1308,
+      "med": 0.1095,
+      "p75": 0.1491,
+      "p90": 0.2466,
+      "p95": 0.3317
+     },
+     "err_body_m": {
+      "n": 4024,
+      "mean": 0.135,
+      "med": 0.0981,
+      "p75": 0.1699,
+      "p90": 0.2879,
+      "p95": 0.3592
+     },
+     "err_body_in_view_m": {
+      "n": 382,
+      "mean": 0.0648,
+      "med": 0.0465,
+      "p75": 0.0785,
+      "p90": 0.1203,
+      "p95": 0.1502
+     },
+     "err_body_mem_m": {
+      "n": 3642,
+      "mean": 0.1424,
+      "med": 0.1059,
+      "p75": 0.1806,
+      "p90": 0.3023,
+      "p95": 0.368
+     },
+     "ghost_world_gt25cm_rate": 0.0989,
+     "ghost_body_gt25cm_rate": 0.131,
+     "jump_world_m": {
+      "n": 3994,
+      "mean": 0.0038,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0245
+     },
+     "jump_world_gt5cm_rate": 0.0163,
+     "jump_world_gt10cm_rate": 0.0038,
+     "jump_world_gt20cm_rate": 0.0038,
+     "jump_body_m": {
+      "n": 3994,
+      "mean": 0.0396,
+      "med": 0.0294,
+      "p75": 0.0501,
+      "p90": 0.0799,
+      "p95": 0.1046
+     },
+     "jump_body_gt10cm_rate": 0.0571,
+     "jump_body_gt20cm_rate": 0.008,
+     "age_steps_when_known": {
+      "n": 4024,
+      "mean": 26.5691,
+      "med": 21.0,
+      "p75": 43.0,
+      "p90": 63.0,
+      "p95": 72.0
+     },
+     "pose_err_m": {
+      "n": 1733,
+      "mean": 0.0799,
+      "med": 0.0725,
+      "p75": 0.1111,
+      "p90": 0.1498,
+      "p95": 0.1782
+     },
+     "yaw_err_deg": {
+      "n": 1733,
+      "mean": 8.0551,
+      "med": 6.3843,
+      "p75": 11.7599,
+      "p90": 17.5274,
+      "p95": 20.5605
+     }
+    }
+   },
+   "push_share": 0.6229,
+   "delivered": 0.9375
+  },
+  "v3/teacher": {
+   "free": {
+    "steps": 6696,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 6696,
+     "known_rate": 0.9806,
+     "known_flip_per_100_can_steps": 0.343,
+     "in_view_rate": 0.0965,
+     "in_view_flip_per_100_can_steps": 15.024,
+     "err_world_m": {
+      "n": 6566,
+      "mean": 0.2987,
+      "med": 0.2557,
+      "p75": 0.3726,
+      "p90": 0.5918,
+      "p95": 0.6241
+     },
+     "err_body_m": {
+      "n": 6566,
+      "mean": 0.3102,
+      "med": 0.2613,
+      "p75": 0.4136,
+      "p90": 0.5709,
+      "p95": 0.7511
+     },
+     "err_body_in_view_m": {
+      "n": 646,
+      "mean": 0.2086,
+      "med": 0.1603,
+      "p75": 0.2522,
+      "p90": 0.4147,
+      "p95": 0.5532
+     },
+     "err_body_mem_m": {
+      "n": 5920,
+      "mean": 0.3213,
+      "med": 0.271,
+      "p75": 0.4263,
+      "p90": 0.5798,
+      "p95": 0.7623
+     },
+     "ghost_world_gt25cm_rate": 0.5204,
+     "ghost_body_gt25cm_rate": 0.5338,
+     "jump_world_m": {
+      "n": 6529,
+      "mean": 0.0105,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0586
+     },
+     "jump_world_gt5cm_rate": 0.0573,
+     "jump_world_gt10cm_rate": 0.0311,
+     "jump_world_gt20cm_rate": 0.0213,
+     "jump_body_m": {
+      "n": 6529,
+      "mean": 0.0553,
+      "med": 0.033,
+      "p75": 0.07,
+      "p90": 0.1291,
+      "p95": 0.1796
+     },
+     "jump_body_gt10cm_rate": 0.1565,
+     "jump_body_gt20cm_rate": 0.0391,
+     "age_steps_when_known": {
+      "n": 6566,
+      "mean": 14.9388,
+      "med": 9.0,
+      "p75": 21.0,
+      "p90": 38.0,
+      "p95": 52.0
+     },
+     "pose_err_m": {
+      "n": 6696,
+      "mean": 0.1099,
+      "med": 0.0907,
+      "p75": 0.144,
+      "p90": 0.2182,
+      "p95": 0.2533
+     },
+     "yaw_err_deg": {
+      "n": 6696,
+      "mean": 9.9723,
+      "med": 8.0572,
+      "p75": 14.4262,
+      "p90": 20.9768,
+      "p95": 24.9457
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 20088,
+     "known_rate": 0.491,
+     "known_flip_per_100_can_steps": 0.498,
+     "in_view_rate": 0.0261,
+     "in_view_flip_per_100_can_steps": 3.848,
+     "err_world_m": {
+      "n": 9864,
+      "mean": 0.2358,
+      "med": 0.2109,
+      "p75": 0.2988,
+      "p90": 0.4688,
+      "p95": 0.5582
+     },
+     "err_body_m": {
+      "n": 9864,
+      "mean": 0.2278,
+      "med": 0.18,
+      "p75": 0.2944,
+      "p90": 0.4553,
+      "p95": 0.5833
+     },
+     "err_body_in_view_m": {
+      "n": 524,
+      "mean": 0.1739,
+      "med": 0.1426,
+      "p75": 0.2196,
+      "p90": 0.3433,
+      "p95": 0.4147
+     },
+     "err_body_mem_m": {
+      "n": 9340,
+      "mean": 0.2309,
+      "med": 0.183,
+      "p75": 0.2981,
+      "p90": 0.4616,
+      "p95": 0.5903
+     },
+     "ghost_world_gt25cm_rate": 0.4028,
+     "ghost_body_gt25cm_rate": 0.3286,
+     "jump_world_m": {
+      "n": 9777,
+      "mean": 0.006,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0
+     },
+     "jump_world_gt5cm_rate": 0.0277,
+     "jump_world_gt10cm_rate": 0.0126,
+     "jump_world_gt20cm_rate": 0.0126,
+     "jump_body_m": {
+      "n": 9777,
+      "mean": 0.0516,
+      "med": 0.0357,
+      "p75": 0.0636,
+      "p90": 0.1053,
+      "p95": 0.1413
+     },
+     "jump_body_gt10cm_rate": 0.1117,
+     "jump_body_gt20cm_rate": 0.0242,
+     "age_steps_when_known": {
+      "n": 9864,
+      "mean": 30.2033,
+      "med": 24.0,
+      "p75": 49.0,
+      "p90": 70.0,
+      "p95": 79.0
+     },
+     "pose_err_m": {
+      "n": 6696,
+      "mean": 0.1099,
+      "med": 0.0907,
+      "p75": 0.144,
+      "p90": 0.2182,
+      "p95": 0.2533
+     },
+     "yaw_err_deg": {
+      "n": 6696,
+      "mean": 9.9723,
+      "med": 8.0572,
+      "p75": 14.4262,
+      "p90": 20.9768,
+      "p95": 24.9457
+     }
+    }
+   },
+   "push": {
+    "steps": 386,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 386,
+     "known_rate": 1.0,
+     "known_flip_per_100_can_steps": 0.0,
+     "in_view_rate": 0.7487,
+     "in_view_flip_per_100_can_steps": 35.751,
+     "err_world_m": {
+      "n": 386,
+      "mean": 0.1548,
+      "med": 0.1411,
+      "p75": 0.2149,
+      "p90": 0.2773,
+      "p95": 0.2886
+     },
+     "err_body_m": {
+      "n": 386,
+      "mean": 0.0423,
+      "med": 0.026,
+      "p75": 0.0563,
+      "p90": 0.0883,
+      "p95": 0.1237
+     },
+     "err_body_in_view_m": {
+      "n": 289,
+      "mean": 0.0337,
+      "med": 0.0152,
+      "p75": 0.0491,
+      "p90": 0.0776,
+      "p95": 0.0944
+     },
+     "err_body_mem_m": {
+      "n": 97,
+      "mean": 0.068,
+      "med": 0.0428,
+      "p75": 0.0754,
+      "p90": 0.1688,
+      "p95": 0.2398
+     },
+     "ghost_world_gt25cm_rate": 0.1891,
+     "ghost_body_gt25cm_rate": 0.013,
+     "jump_world_m": {
+      "n": 386,
+      "mean": 0.022,
+      "med": 0.0051,
+      "p75": 0.0273,
+      "p90": 0.0555,
+      "p95": 0.0725
+     },
+     "jump_world_gt5cm_rate": 0.1295,
+     "jump_world_gt10cm_rate": 0.0389,
+     "jump_world_gt20cm_rate": 0.0207,
+     "jump_body_m": {
+      "n": 386,
+      "mean": 0.0349,
+      "med": 0.0244,
+      "p75": 0.0436,
+      "p90": 0.0655,
+      "p95": 0.0909
+     },
+     "jump_body_gt10cm_rate": 0.044,
+     "jump_body_gt20cm_rate": 0.0207,
+     "age_steps_when_known": {
+      "n": 386,
+      "mean": 0.4922,
+      "med": 0.0,
+      "p75": 0.75,
+      "p90": 1.0,
+      "p95": 2.75
+     },
+     "pose_err_m": {
+      "n": 386,
+      "mean": 0.1394,
+      "med": 0.1186,
+      "p75": 0.1932,
+      "p90": 0.2825,
+      "p95": 0.2961
+     },
+     "yaw_err_deg": {
+      "n": 386,
+      "mean": 8.9402,
+      "med": 8.1496,
+      "p75": 12.2772,
+      "p90": 17.2475,
+      "p95": 21.6267
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 1158,
+     "known_rate": 0.7349,
+     "known_flip_per_100_can_steps": 0.777,
+     "in_view_rate": 0.0389,
+     "in_view_flip_per_100_can_steps": 5.527,
+     "err_world_m": {
+      "n": 851,
+      "mean": 0.2599,
+      "med": 0.2261,
+      "p75": 0.3263,
+      "p90": 0.4829,
+      "p95": 0.5387
+     },
+     "err_body_m": {
+      "n": 851,
+      "mean": 0.2529,
+      "med": 0.2052,
+      "p75": 0.3941,
+      "p90": 0.4799,
+      "p95": 0.5339
+     },
+     "err_body_in_view_m": {
+      "n": 45,
+      "mean": 0.1886,
+      "med": 0.1387,
+      "p75": 0.2064,
+      "p90": 0.4054,
+      "p95": 0.4447
+     },
+     "err_body_mem_m": {
+      "n": 806,
+      "mean": 0.2565,
+      "med": 0.211,
+      "p75": 0.4006,
+      "p90": 0.4823,
+      "p95": 0.5339
+     },
+     "ghost_world_gt25cm_rate": 0.4524,
+     "ghost_body_gt25cm_rate": 0.4042,
+     "jump_world_m": {
+      "n": 847,
+      "mean": 0.0044,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0
+     },
+     "jump_world_gt5cm_rate": 0.0236,
+     "jump_world_gt10cm_rate": 0.0094,
+     "jump_world_gt20cm_rate": 0.0094,
+     "jump_body_m": {
+      "n": 847,
+      "mean": 0.0427,
+      "med": 0.0291,
+      "p75": 0.0547,
+      "p90": 0.0886,
+      "p95": 0.1211
+     },
+     "jump_body_gt10cm_rate": 0.0862,
+     "jump_body_gt20cm_rate": 0.0083,
+     "age_steps_when_known": {
+      "n": 851,
+      "mean": 31.4818,
+      "med": 27.0,
+      "p75": 43.0,
+      "p90": 74.0,
+      "p95": 82.0
+     },
+     "pose_err_m": {
+      "n": 386,
+      "mean": 0.1394,
+      "med": 0.1186,
+      "p75": 0.1932,
+      "p90": 0.2825,
+      "p95": 0.2961
+     },
+     "yaw_err_deg": {
+      "n": 386,
+      "mean": 8.9402,
+      "med": 8.1496,
+      "p75": 12.2772,
+      "p90": 17.2475,
+      "p95": 21.6267
+     }
+    }
+   },
+   "push_share": 0.0545,
+   "delivered": 0.0938
+  },
+  "v3/ppo_b": {
+   "free": {
+    "steps": 4084,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 4084,
+     "known_rate": 0.9733,
+     "known_flip_per_100_can_steps": 0.318,
+     "in_view_rate": 0.1418,
+     "in_view_flip_per_100_can_steps": 20.666,
+     "err_world_m": {
+      "n": 3975,
+      "mean": 0.2446,
+      "med": 0.2308,
+      "p75": 0.314,
+      "p90": 0.4137,
+      "p95": 0.4922
+     },
+     "err_body_m": {
+      "n": 3975,
+      "mean": 0.2204,
+      "med": 0.1901,
+      "p75": 0.2875,
+      "p90": 0.3864,
+      "p95": 0.4359
+     },
+     "err_body_in_view_m": {
+      "n": 579,
+      "mean": 0.1528,
+      "med": 0.1299,
+      "p75": 0.186,
+      "p90": 0.2804,
+      "p95": 0.3392
+     },
+     "err_body_mem_m": {
+      "n": 3396,
+      "mean": 0.232,
+      "med": 0.2038,
+      "p75": 0.2982,
+      "p90": 0.3957,
+      "p95": 0.44
+     },
+     "ghost_world_gt25cm_rate": 0.4516,
+     "ghost_body_gt25cm_rate": 0.3366,
+     "jump_world_m": {
+      "n": 3943,
+      "mean": 0.0148,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0375,
+      "p95": 0.0682
+     },
+     "jump_world_gt5cm_rate": 0.0781,
+     "jump_world_gt10cm_rate": 0.0373,
+     "jump_world_gt20cm_rate": 0.0312,
+     "jump_body_m": {
+      "n": 3943,
+      "mean": 0.0538,
+      "med": 0.0349,
+      "p75": 0.0676,
+      "p90": 0.1115,
+      "p95": 0.1552
+     },
+     "jump_body_gt10cm_rate": 0.1266,
+     "jump_body_gt20cm_rate": 0.035,
+     "age_steps_when_known": {
+      "n": 3975,
+      "mean": 7.7044,
+      "med": 5.0,
+      "p75": 11.0,
+      "p90": 20.0,
+      "p95": 25.0
+     },
+     "pose_err_m": {
+      "n": 4084,
+      "mean": 0.0851,
+      "med": 0.077,
+      "p75": 0.1116,
+      "p90": 0.1574,
+      "p95": 0.1818
+     },
+     "yaw_err_deg": {
+      "n": 4084,
+      "mean": 8.8083,
+      "med": 7.0582,
+      "p75": 12.7552,
+      "p90": 18.3401,
+      "p95": 22.5971
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 12252,
+     "known_rate": 0.7089,
+     "known_flip_per_100_can_steps": 0.784,
+     "in_view_rate": 0.0393,
+     "in_view_flip_per_100_can_steps": 5.656,
+     "err_world_m": {
+      "n": 8685,
+      "mean": 0.2594,
+      "med": 0.2126,
+      "p75": 0.3601,
+      "p90": 0.5038,
+      "p95": 0.6408
+     },
+     "err_body_m": {
+      "n": 8685,
+      "mean": 0.254,
+      "med": 0.1934,
+      "p75": 0.3481,
+      "p90": 0.5133,
+      "p95": 0.6632
+     },
+     "err_body_in_view_m": {
+      "n": 481,
+      "mean": 0.1789,
+      "med": 0.1431,
+      "p75": 0.2336,
+      "p90": 0.3579,
+      "p95": 0.4107
+     },
+     "err_body_mem_m": {
+      "n": 8204,
+      "mean": 0.2585,
+      "med": 0.1975,
+      "p75": 0.3561,
+      "p90": 0.5214,
+      "p95": 0.6716
+     },
+     "ghost_world_gt25cm_rate": 0.4364,
+     "ghost_body_gt25cm_rate": 0.3907,
+     "jump_world_m": {
+      "n": 8589,
+      "mean": 0.0063,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0
+     },
+     "jump_world_gt5cm_rate": 0.029,
+     "jump_world_gt10cm_rate": 0.0141,
+     "jump_world_gt20cm_rate": 0.014,
+     "jump_body_m": {
+      "n": 8589,
+      "mean": 0.0605,
+      "med": 0.0417,
+      "p75": 0.0766,
+      "p90": 0.1278,
+      "p95": 0.1792
+     },
+     "jump_body_gt10cm_rate": 0.1594,
+     "jump_body_gt20cm_rate": 0.0382,
+     "age_steps_when_known": {
+      "n": 8685,
+      "mean": 27.9636,
+      "med": 21.0,
+      "p75": 45.0,
+      "p90": 68.0,
+      "p95": 78.0
+     },
+     "pose_err_m": {
+      "n": 4084,
+      "mean": 0.0851,
+      "med": 0.077,
+      "p75": 0.1116,
+      "p90": 0.1574,
+      "p95": 0.1818
+     },
+     "yaw_err_deg": {
+      "n": 4084,
+      "mean": 8.8083,
+      "med": 7.0582,
+      "p75": 12.7552,
+      "p90": 18.3401,
+      "p95": 22.5971
+     }
+    }
+   },
+   "push": {
+    "steps": 1236,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 1236,
+     "known_rate": 1.0,
+     "known_flip_per_100_can_steps": 0.0,
+     "in_view_rate": 0.7524,
+     "in_view_flip_per_100_can_steps": 34.709,
+     "err_world_m": {
+      "n": 1236,
+      "mean": 0.0925,
+      "med": 0.0836,
+      "p75": 0.1191,
+      "p90": 0.1584,
+      "p95": 0.1888
+     },
+     "err_body_m": {
+      "n": 1236,
+      "mean": 0.0395,
+      "med": 0.0255,
+      "p75": 0.0579,
+      "p90": 0.0855,
+      "p95": 0.1139
+     },
+     "err_body_in_view_m": {
+      "n": 930,
+      "mean": 0.0317,
+      "med": 0.0131,
+      "p75": 0.0446,
+      "p90": 0.0728,
+      "p95": 0.087
+     },
+     "err_body_mem_m": {
+      "n": 306,
+      "mean": 0.0631,
+      "med": 0.0542,
+      "p75": 0.0852,
+      "p90": 0.1209,
+      "p95": 0.1464
+     },
+     "ghost_world_gt25cm_rate": 0.0057,
+     "ghost_body_gt25cm_rate": 0.0008,
+     "jump_world_m": {
+      "n": 1236,
+      "mean": 0.0177,
+      "med": 0.002,
+      "p75": 0.0222,
+      "p90": 0.0488,
+      "p95": 0.0753
+     },
+     "jump_world_gt5cm_rate": 0.0963,
+     "jump_world_gt10cm_rate": 0.0324,
+     "jump_world_gt20cm_rate": 0.0129,
+     "jump_body_m": {
+      "n": 1236,
+      "mean": 0.033,
+      "med": 0.0263,
+      "p75": 0.0429,
+      "p90": 0.0627,
+      "p95": 0.0831
+     },
+     "jump_body_gt10cm_rate": 0.0348,
+     "jump_body_gt20cm_rate": 0.0129,
+     "age_steps_when_known": {
+      "n": 1236,
+      "mean": 0.3738,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 1.0,
+      "p95": 2.0
+     },
+     "pose_err_m": {
+      "n": 1236,
+      "mean": 0.0795,
+      "med": 0.072,
+      "p75": 0.1014,
+      "p90": 0.1337,
+      "p95": 0.1657
+     },
+     "yaw_err_deg": {
+      "n": 1236,
+      "mean": 7.5614,
+      "med": 6.2434,
+      "p75": 11.0529,
+      "p90": 16.2661,
+      "p95": 19.0799
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 3708,
+     "known_rate": 0.7411,
+     "known_flip_per_100_can_steps": 0.458,
+     "in_view_rate": 0.0456,
+     "in_view_flip_per_100_can_steps": 6.472,
+     "err_world_m": {
+      "n": 2748,
+      "mean": 0.2677,
+      "med": 0.2234,
+      "p75": 0.3713,
+      "p90": 0.5105,
+      "p95": 0.605
+     },
+     "err_body_m": {
+      "n": 2748,
+      "mean": 0.2657,
+      "med": 0.2189,
+      "p75": 0.3694,
+      "p90": 0.5291,
+      "p95": 0.616
+     },
+     "err_body_in_view_m": {
+      "n": 169,
+      "mean": 0.1857,
+      "med": 0.1486,
+      "p75": 0.2189,
+      "p90": 0.382,
+      "p95": 0.4853
+     },
+     "err_body_mem_m": {
+      "n": 2579,
+      "mean": 0.2709,
+      "med": 0.2275,
+      "p75": 0.375,
+      "p90": 0.5348,
+      "p95": 0.6181
+     },
+     "ghost_world_gt25cm_rate": 0.4065,
+     "ghost_body_gt25cm_rate": 0.4312,
+     "jump_world_m": {
+      "n": 2736,
+      "mean": 0.0087,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0172
+     },
+     "jump_world_gt5cm_rate": 0.034,
+     "jump_world_gt10cm_rate": 0.0179,
+     "jump_world_gt20cm_rate": 0.0168,
+     "jump_body_m": {
+      "n": 2736,
+      "mean": 0.0548,
+      "med": 0.0372,
+      "p75": 0.0677,
+      "p90": 0.1087,
+      "p95": 0.1447
+     },
+     "jump_body_gt10cm_rate": 0.121,
+     "jump_body_gt20cm_rate": 0.0249,
+     "age_steps_when_known": {
+      "n": 2748,
+      "mean": 25.1641,
+      "med": 20.0,
+      "p75": 38.0,
+      "p90": 59.0,
+      "p95": 72.0
+     },
+     "pose_err_m": {
+      "n": 1236,
+      "mean": 0.0795,
+      "med": 0.072,
+      "p75": 0.1014,
+      "p90": 0.1337,
+      "p95": 0.1657
+     },
+     "yaw_err_deg": {
+      "n": 1236,
+      "mean": 7.5614,
+      "med": 6.2434,
+      "p75": 11.0529,
+      "p90": 16.2661,
+      "p95": 19.0799
+     }
+    }
+   },
+   "push_share": 0.2323,
+   "delivered": 0.6562
+  },
+  "v4c1/teacher": {
+   "free": {
+    "steps": 7014,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 7014,
+     "known_rate": 0.9548,
+     "known_flip_per_100_can_steps": 1.012,
+     "in_view_rate": 0.0958,
+     "in_view_flip_per_100_can_steps": 12.176,
+     "err_world_m": {
+      "n": 6697,
+      "mean": 0.3156,
+      "med": 0.2895,
+      "p75": 0.4148,
+      "p90": 0.571,
+      "p95": 0.6272
+     },
+     "err_body_m": {
+      "n": 6697,
+      "mean": 0.3082,
+      "med": 0.278,
+      "p75": 0.4111,
+      "p90": 0.536,
+      "p95": 0.6348
+     },
+     "err_body_in_view_m": {
+      "n": 672,
+      "mean": 0.2288,
+      "med": 0.1979,
+      "p75": 0.292,
+      "p90": 0.4296,
+      "p95": 0.5123
+     },
+     "err_body_mem_m": {
+      "n": 6025,
+      "mean": 0.317,
+      "med": 0.2916,
+      "p75": 0.4194,
+      "p90": 0.5422,
+      "p95": 0.6482
+     },
+     "ghost_world_gt25cm_rate": 0.5719,
+     "ghost_body_gt25cm_rate": 0.5628,
+     "jump_world_m": {
+      "n": 6637,
+      "mean": 0.0089,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0522
+     },
+     "jump_world_gt5cm_rate": 0.0524,
+     "jump_world_gt10cm_rate": 0.0226,
+     "jump_world_gt20cm_rate": 0.016,
+     "jump_body_m": {
+      "n": 6637,
+      "mean": 0.0523,
+      "med": 0.03,
+      "p75": 0.0674,
+      "p90": 0.1243,
+      "p95": 0.1653
+     },
+     "jump_body_gt10cm_rate": 0.1517,
+     "jump_body_gt20cm_rate": 0.0297,
+     "age_steps_when_known": {
+      "n": 6697,
+      "mean": 17.4032,
+      "med": 11.0,
+      "p75": 26.0,
+      "p90": 45.0,
+      "p95": 59.0
+     },
+     "pose_err_m": {
+      "n": 7014,
+      "mean": 0.0902,
+      "med": 0.0763,
+      "p75": 0.122,
+      "p90": 0.1734,
+      "p95": 0.1987
+     },
+     "yaw_err_deg": {
+      "n": 7014,
+      "mean": 9.5903,
+      "med": 7.9975,
+      "p75": 13.6553,
+      "p90": 19.7499,
+      "p95": 24.1957
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 21042,
+     "known_rate": 0.5377,
+     "known_flip_per_100_can_steps": 0.737,
+     "in_view_rate": 0.0532,
+     "in_view_flip_per_100_can_steps": 5.998,
+     "err_world_m": {
+      "n": 11315,
+      "mean": 0.2438,
+      "med": 0.2311,
+      "p75": 0.3034,
+      "p90": 0.4241,
+      "p95": 0.5172
+     },
+     "err_body_m": {
+      "n": 11315,
+      "mean": 0.2429,
+      "med": 0.2198,
+      "p75": 0.3212,
+      "p90": 0.4296,
+      "p95": 0.5004
+     },
+     "err_body_in_view_m": {
+      "n": 1120,
+      "mean": 0.1984,
+      "med": 0.1837,
+      "p75": 0.2633,
+      "p90": 0.3568,
+      "p95": 0.4135
+     },
+     "err_body_mem_m": {
+      "n": 10195,
+      "mean": 0.2478,
+      "med": 0.2236,
+      "p75": 0.3275,
+      "p90": 0.4371,
+      "p95": 0.5077
+     },
+     "ghost_world_gt25cm_rate": 0.4587,
+     "ghost_body_gt25cm_rate": 0.3948,
+     "jump_world_m": {
+      "n": 11195,
+      "mean": 0.0079,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0433
+     },
+     "jump_world_gt5cm_rate": 0.0425,
+     "jump_world_gt10cm_rate": 0.0158,
+     "jump_world_gt20cm_rate": 0.0157,
+     "jump_body_m": {
+      "n": 11195,
+      "mean": 0.0566,
+      "med": 0.0408,
+      "p75": 0.0732,
+      "p90": 0.1168,
+      "p95": 0.152
+     },
+     "jump_body_gt10cm_rate": 0.1421,
+     "jump_body_gt20cm_rate": 0.0243,
+     "age_steps_when_known": {
+      "n": 11315,
+      "mean": 27.1428,
+      "med": 19.0,
+      "p75": 45.0,
+      "p90": 69.0,
+      "p95": 79.0
+     },
+     "pose_err_m": {
+      "n": 7014,
+      "mean": 0.0902,
+      "med": 0.0763,
+      "p75": 0.122,
+      "p90": 0.1734,
+      "p95": 0.1987
+     },
+     "yaw_err_deg": {
+      "n": 7014,
+      "mean": 9.5903,
+      "med": 7.9975,
+      "p75": 13.6553,
+      "p90": 19.7499,
+      "p95": 24.1957
+     }
+    }
+   },
+   "push": {
+    "steps": 229,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 229,
+     "known_rate": 1.0,
+     "known_flip_per_100_can_steps": 0.0,
+     "in_view_rate": 0.6769,
+     "in_view_flip_per_100_can_steps": 42.795,
+     "err_world_m": {
+      "n": 229,
+      "mean": 0.1287,
+      "med": 0.1114,
+      "p75": 0.173,
+      "p90": 0.2413,
+      "p95": 0.276
+     },
+     "err_body_m": {
+      "n": 229,
+      "mean": 0.0934,
+      "med": 0.0671,
+      "p75": 0.126,
+      "p90": 0.2304,
+      "p95": 0.2764
+     },
+     "err_body_in_view_m": {
+      "n": 155,
+      "mean": 0.0854,
+      "med": 0.0585,
+      "p75": 0.1108,
+      "p90": 0.2262,
+      "p95": 0.264
+     },
+     "err_body_mem_m": {
+      "n": 74,
+      "mean": 0.11,
+      "med": 0.076,
+      "p75": 0.1453,
+      "p90": 0.2409,
+      "p95": 0.3021
+     },
+     "ghost_world_gt25cm_rate": 0.0917,
+     "ghost_body_gt25cm_rate": 0.0786,
+     "jump_world_m": {
+      "n": 229,
+      "mean": 0.0363,
+      "med": 0.0043,
+      "p75": 0.0385,
+      "p90": 0.1101,
+      "p95": 0.1974
+     },
+     "jump_world_gt5cm_rate": 0.179,
+     "jump_world_gt10cm_rate": 0.1092,
+     "jump_world_gt20cm_rate": 0.0437,
+     "jump_body_m": {
+      "n": 229,
+      "mean": 0.0577,
+      "med": 0.0355,
+      "p75": 0.0594,
+      "p90": 0.1529,
+      "p95": 0.2151
+     },
+     "jump_body_gt10cm_rate": 0.1354,
+     "jump_body_gt20cm_rate": 0.0655,
+     "age_steps_when_known": {
+      "n": 229,
+      "mean": 0.6245,
+      "med": 0.0,
+      "p75": 1.0,
+      "p90": 2.0,
+      "p95": 3.0
+     },
+     "pose_err_m": {
+      "n": 229,
+      "mean": 0.0742,
+      "med": 0.0715,
+      "p75": 0.0877,
+      "p90": 0.1077,
+      "p95": 0.114
+     },
+     "yaw_err_deg": {
+      "n": 229,
+      "mean": 10.5849,
+      "med": 9.0031,
+      "p75": 15.1561,
+      "p90": 22.1356,
+      "p95": 24.5624
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 687,
+     "known_rate": 0.5953,
+     "known_flip_per_100_can_steps": 0.582,
+     "in_view_rate": 0.0335,
+     "in_view_flip_per_100_can_steps": 4.076,
+     "err_world_m": {
+      "n": 409,
+      "mean": 0.2745,
+      "med": 0.2072,
+      "p75": 0.3707,
+      "p90": 0.4609,
+      "p95": 0.9277
+     },
+     "err_body_m": {
+      "n": 409,
+      "mean": 0.259,
+      "med": 0.1945,
+      "p75": 0.3245,
+      "p90": 0.4596,
+      "p95": 0.9237
+     },
+     "err_body_in_view_m": {
+      "n": 23,
+      "mean": 0.2865,
+      "med": 0.2854,
+      "p75": 0.3844,
+      "p90": 0.45,
+      "p95": 0.495
+     },
+     "err_body_mem_m": {
+      "n": 386,
+      "mean": 0.2573,
+      "med": 0.1908,
+      "p75": 0.3227,
+      "p90": 0.4601,
+      "p95": 0.9268
+     },
+     "ghost_world_gt25cm_rate": 0.4548,
+     "ghost_body_gt25cm_rate": 0.3839,
+     "jump_world_m": {
+      "n": 405,
+      "mean": 0.0036,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0
+     },
+     "jump_world_gt5cm_rate": 0.0173,
+     "jump_world_gt10cm_rate": 0.0099,
+     "jump_world_gt20cm_rate": 0.0099,
+     "jump_body_m": {
+      "n": 405,
+      "mean": 0.0474,
+      "med": 0.0312,
+      "p75": 0.0566,
+      "p90": 0.1015,
+      "p95": 0.1364
+     },
+     "jump_body_gt10cm_rate": 0.1037,
+     "jump_body_gt20cm_rate": 0.0346,
+     "age_steps_when_known": {
+      "n": 409,
+      "mean": 25.78,
+      "med": 24.0,
+      "p75": 38.0,
+      "p90": 49.0,
+      "p95": 54.0
+     },
+     "pose_err_m": {
+      "n": 229,
+      "mean": 0.0742,
+      "med": 0.0715,
+      "p75": 0.0877,
+      "p90": 0.1077,
+      "p95": 0.114
+     },
+     "yaw_err_deg": {
+      "n": 229,
+      "mean": 10.5849,
+      "med": 9.0031,
+      "p75": 15.1561,
+      "p90": 22.1356,
+      "p95": 24.5624
+     }
+    }
+   },
+   "push_share": 0.0316,
+   "delivered": 0.0312
+  },
+  "v4c1/ppo_b": {
+   "free": {
+    "steps": 4792,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 4792,
+     "known_rate": 0.8969,
+     "known_flip_per_100_can_steps": 1.941,
+     "in_view_rate": 0.159,
+     "in_view_flip_per_100_can_steps": 18.677,
+     "err_world_m": {
+      "n": 4298,
+      "mean": 0.2593,
+      "med": 0.2327,
+      "p75": 0.3372,
+      "p90": 0.4693,
+      "p95": 0.5329
+     },
+     "err_body_m": {
+      "n": 4298,
+      "mean": 0.2518,
+      "med": 0.2215,
+      "p75": 0.3265,
+      "p90": 0.4251,
+      "p95": 0.5262
+     },
+     "err_body_in_view_m": {
+      "n": 762,
+      "mean": 0.1978,
+      "med": 0.1695,
+      "p75": 0.256,
+      "p90": 0.366,
+      "p95": 0.4424
+     },
+     "err_body_mem_m": {
+      "n": 3536,
+      "mean": 0.2635,
+      "med": 0.2316,
+      "p75": 0.3369,
+      "p90": 0.4376,
+      "p95": 0.5379
+     },
+     "ghost_world_gt25cm_rate": 0.4421,
+     "ghost_body_gt25cm_rate": 0.4209,
+     "jump_world_m": {
+      "n": 4227,
+      "mean": 0.0168,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0396,
+      "p95": 0.0694
+     },
+     "jump_world_gt5cm_rate": 0.0795,
+     "jump_world_gt10cm_rate": 0.0388,
+     "jump_world_gt20cm_rate": 0.0343,
+     "jump_body_m": {
+      "n": 4227,
+      "mean": 0.058,
+      "med": 0.038,
+      "p75": 0.0704,
+      "p90": 0.1198,
+      "p95": 0.1749
+     },
+     "jump_body_gt10cm_rate": 0.1436,
+     "jump_body_gt20cm_rate": 0.0393,
+     "age_steps_when_known": {
+      "n": 4298,
+      "mean": 6.805,
+      "med": 5.0,
+      "p75": 10.0,
+      "p90": 17.0,
+      "p95": 22.0
+     },
+     "pose_err_m": {
+      "n": 4792,
+      "mean": 0.0823,
+      "med": 0.0702,
+      "p75": 0.1087,
+      "p90": 0.159,
+      "p95": 0.1845
+     },
+     "yaw_err_deg": {
+      "n": 4792,
+      "mean": 9.3384,
+      "med": 7.7235,
+      "p75": 13.3201,
+      "p90": 19.4315,
+      "p95": 23.865
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 14376,
+     "known_rate": 0.7343,
+     "known_flip_per_100_can_steps": 0.876,
+     "in_view_rate": 0.0758,
+     "in_view_flip_per_100_can_steps": 8.097,
+     "err_world_m": {
+      "n": 10556,
+      "mean": 0.2527,
+      "med": 0.2438,
+      "p75": 0.3325,
+      "p90": 0.4204,
+      "p95": 0.4921
+     },
+     "err_body_m": {
+      "n": 10556,
+      "mean": 0.2524,
+      "med": 0.2302,
+      "p75": 0.3373,
+      "p90": 0.4461,
+      "p95": 0.5165
+     },
+     "err_body_in_view_m": {
+      "n": 1089,
+      "mean": 0.2017,
+      "med": 0.1864,
+      "p75": 0.2615,
+      "p90": 0.3393,
+      "p95": 0.4125
+     },
+     "err_body_mem_m": {
+      "n": 9467,
+      "mean": 0.2582,
+      "med": 0.2375,
+      "p75": 0.3457,
+      "p90": 0.4539,
+      "p95": 0.5288
+     },
+     "ghost_world_gt25cm_rate": 0.4797,
+     "ghost_body_gt25cm_rate": 0.4493,
+     "jump_world_m": {
+      "n": 10438,
+      "mean": 0.0085,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0458
+     },
+     "jump_world_gt5cm_rate": 0.0442,
+     "jump_world_gt10cm_rate": 0.016,
+     "jump_world_gt20cm_rate": 0.0158,
+     "jump_body_m": {
+      "n": 10438,
+      "mean": 0.0661,
+      "med": 0.05,
+      "p75": 0.0869,
+      "p90": 0.1315,
+      "p95": 0.1708
+     },
+     "jump_body_gt10cm_rate": 0.1905,
+     "jump_body_gt20cm_rate": 0.0333,
+     "age_steps_when_known": {
+      "n": 10556,
+      "mean": 24.136,
+      "med": 17.0,
+      "p75": 39.0,
+      "p90": 62.0,
+      "p95": 73.0
+     },
+     "pose_err_m": {
+      "n": 4792,
+      "mean": 0.0823,
+      "med": 0.0702,
+      "p75": 0.1087,
+      "p90": 0.159,
+      "p95": 0.1845
+     },
+     "yaw_err_deg": {
+      "n": 4792,
+      "mean": 9.3384,
+      "med": 7.7235,
+      "p75": 13.3201,
+      "p90": 19.4315,
+      "p95": 23.865
+     }
+    }
+   },
+   "push": {
+    "steps": 1101,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 1101,
+     "known_rate": 1.0,
+     "known_flip_per_100_can_steps": 0.0,
+     "in_view_rate": 0.7357,
+     "in_view_flip_per_100_can_steps": 33.061,
+     "err_world_m": {
+      "n": 1101,
+      "mean": 0.1126,
+      "med": 0.0901,
+      "p75": 0.1441,
+      "p90": 0.213,
+      "p95": 0.2579
+     },
+     "err_body_m": {
+      "n": 1101,
+      "mean": 0.0647,
+      "med": 0.0289,
+      "p75": 0.0816,
+      "p90": 0.1881,
+      "p95": 0.2488
+     },
+     "err_body_in_view_m": {
+      "n": 810,
+      "mean": 0.0521,
+      "med": 0.0131,
+      "p75": 0.0652,
+      "p90": 0.1513,
+      "p95": 0.2283
+     },
+     "err_body_mem_m": {
+      "n": 291,
+      "mean": 0.0999,
+      "med": 0.0602,
+      "p75": 0.1315,
+      "p90": 0.2375,
+      "p95": 0.3108
+     },
+     "ghost_world_gt25cm_rate": 0.0581,
+     "ghost_body_gt25cm_rate": 0.049,
+     "jump_world_m": {
+      "n": 1101,
+      "mean": 0.0311,
+      "med": 0.0053,
+      "p75": 0.0303,
+      "p90": 0.0843,
+      "p95": 0.2028
+     },
+     "jump_world_gt5cm_rate": 0.1462,
+     "jump_world_gt10cm_rate": 0.0926,
+     "jump_world_gt20cm_rate": 0.0536,
+     "jump_body_m": {
+      "n": 1101,
+      "mean": 0.0494,
+      "med": 0.0281,
+      "p75": 0.0534,
+      "p90": 0.1141,
+      "p95": 0.2226
+     },
+     "jump_body_gt10cm_rate": 0.1135,
+     "jump_body_gt20cm_rate": 0.0654,
+     "age_steps_when_known": {
+      "n": 1101,
+      "mean": 0.4932,
+      "med": 0.0,
+      "p75": 1.0,
+      "p90": 2.0,
+      "p95": 3.0
+     },
+     "pose_err_m": {
+      "n": 1101,
+      "mean": 0.0758,
+      "med": 0.0708,
+      "p75": 0.0949,
+      "p90": 0.1301,
+      "p95": 0.1609
+     },
+     "yaw_err_deg": {
+      "n": 1101,
+      "mean": 8.2659,
+      "med": 7.5673,
+      "p75": 11.5809,
+      "p90": 15.459,
+      "p95": 19.5201
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 3303,
+     "known_rate": 0.8235,
+     "known_flip_per_100_can_steps": 0.575,
+     "in_view_rate": 0.0615,
+     "in_view_flip_per_100_can_steps": 7.145,
+     "err_world_m": {
+      "n": 2720,
+      "mean": 0.2732,
+      "med": 0.2564,
+      "p75": 0.3619,
+      "p90": 0.4922,
+      "p95": 0.5148
+     },
+     "err_body_m": {
+      "n": 2720,
+      "mean": 0.2604,
+      "med": 0.232,
+      "p75": 0.36,
+      "p90": 0.4482,
+      "p95": 0.5072
+     },
+     "err_body_in_view_m": {
+      "n": 203,
+      "mean": 0.2062,
+      "med": 0.1841,
+      "p75": 0.2601,
+      "p90": 0.3629,
+      "p95": 0.4298
+     },
+     "err_body_mem_m": {
+      "n": 2517,
+      "mean": 0.2648,
+      "med": 0.2387,
+      "p75": 0.3665,
+      "p90": 0.4504,
+      "p95": 0.5095
+     },
+     "ghost_world_gt25cm_rate": 0.5279,
+     "ghost_body_gt25cm_rate": 0.457,
+     "jump_world_m": {
+      "n": 2708,
+      "mean": 0.0071,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0271
+     },
+     "jump_world_gt5cm_rate": 0.0299,
+     "jump_world_gt10cm_rate": 0.014,
+     "jump_world_gt20cm_rate": 0.014,
+     "jump_body_m": {
+      "n": 2708,
+      "mean": 0.0557,
+      "med": 0.041,
+      "p75": 0.0708,
+      "p90": 0.113,
+      "p95": 0.1467
+     },
+     "jump_body_gt10cm_rate": 0.1326,
+     "jump_body_gt20cm_rate": 0.0181,
+     "age_steps_when_known": {
+      "n": 2720,
+      "mean": 27.4842,
+      "med": 23.0,
+      "p75": 43.0,
+      "p90": 61.0,
+      "p95": 70.0
+     },
+     "pose_err_m": {
+      "n": 1101,
+      "mean": 0.0758,
+      "med": 0.0708,
+      "p75": 0.0949,
+      "p90": 0.1301,
+      "p95": 0.1609
+     },
+     "yaw_err_deg": {
+      "n": 1101,
+      "mean": 8.2659,
+      "med": 7.5673,
+      "p75": 11.5809,
+      "p90": 15.459,
+      "p95": 19.5201
+     }
+    }
+   },
+   "push_share": 0.1868,
+   "delivered": 0.4375
+  },
+  "v4sd10/teacher": {
+   "free": {
+    "steps": 6581,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 6581,
+     "known_rate": 0.9783,
+     "known_flip_per_100_can_steps": 0.289,
+     "in_view_rate": 0.1258,
+     "in_view_flip_per_100_can_steps": 13.767,
+     "err_world_m": {
+      "n": 6438,
+      "mean": 0.3364,
+      "med": 0.2881,
+      "p75": 0.4534,
+      "p90": 0.6329,
+      "p95": 0.7304
+     },
+     "err_body_m": {
+      "n": 6438,
+      "mean": 0.3326,
+      "med": 0.2848,
+      "p75": 0.4854,
+      "p90": 0.6434,
+      "p95": 0.7376
+     },
+     "err_body_in_view_m": {
+      "n": 828,
+      "mean": 0.1928,
+      "med": 0.1399,
+      "p75": 0.2197,
+      "p90": 0.4486,
+      "p95": 0.5867
+     },
+     "err_body_mem_m": {
+      "n": 5610,
+      "mean": 0.3533,
+      "med": 0.3177,
+      "p75": 0.5024,
+      "p90": 0.67,
+      "p95": 0.7473
+     },
+     "ghost_world_gt25cm_rate": 0.5864,
+     "ghost_body_gt25cm_rate": 0.548,
+     "jump_world_m": {
+      "n": 6404,
+      "mean": 0.0101,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0202,
+      "p95": 0.0508
+     },
+     "jump_world_gt5cm_rate": 0.0514,
+     "jump_world_gt10cm_rate": 0.0244,
+     "jump_world_gt20cm_rate": 0.0175,
+     "jump_body_m": {
+      "n": 6404,
+      "mean": 0.0573,
+      "med": 0.0321,
+      "p75": 0.0733,
+      "p90": 0.1445,
+      "p95": 0.1927
+     },
+     "jump_body_gt10cm_rate": 0.1777,
+     "jump_body_gt20cm_rate": 0.0447,
+     "age_steps_when_known": {
+      "n": 6438,
+      "mean": 14.8882,
+      "med": 9.0,
+      "p75": 21.0,
+      "p90": 39.0,
+      "p95": 53.15
+     },
+     "pose_err_m": {
+      "n": 6581,
+      "mean": 0.0977,
+      "med": 0.0801,
+      "p75": 0.1242,
+      "p90": 0.1983,
+      "p95": 0.2315
+     },
+     "yaw_err_deg": {
+      "n": 6581,
+      "mean": 8.9235,
+      "med": 7.4643,
+      "p75": 12.7786,
+      "p90": 18.3107,
+      "p95": 22.1238
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 19743,
+     "known_rate": 0.56,
+     "known_flip_per_100_can_steps": 0.628,
+     "in_view_rate": 0.056,
+     "in_view_flip_per_100_can_steps": 5.485,
+     "err_world_m": {
+      "n": 11057,
+      "mean": 0.1733,
+      "med": 0.159,
+      "p75": 0.2244,
+      "p90": 0.301,
+      "p95": 0.3455
+     },
+     "err_body_m": {
+      "n": 11057,
+      "mean": 0.169,
+      "med": 0.1443,
+      "p75": 0.2163,
+      "p90": 0.3166,
+      "p95": 0.3876
+     },
+     "err_body_in_view_m": {
+      "n": 1106,
+      "mean": 0.1294,
+      "med": 0.1162,
+      "p75": 0.1678,
+      "p90": 0.2257,
+      "p95": 0.2589
+     },
+     "err_body_mem_m": {
+      "n": 9951,
+      "mean": 0.1734,
+      "med": 0.1479,
+      "p75": 0.2219,
+      "p90": 0.3266,
+      "p95": 0.3946
+     },
+     "ghost_world_gt25cm_rate": 0.1669,
+     "ghost_body_gt25cm_rate": 0.1786,
+     "jump_world_m": {
+      "n": 10956,
+      "mean": 0.0053,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0348
+     },
+     "jump_world_gt5cm_rate": 0.0282,
+     "jump_world_gt10cm_rate": 0.0074,
+     "jump_world_gt20cm_rate": 0.0074,
+     "jump_body_m": {
+      "n": 10956,
+      "mean": 0.0434,
+      "med": 0.0322,
+      "p75": 0.0558,
+      "p90": 0.0866,
+      "p95": 0.1129
+     },
+     "jump_body_gt10cm_rate": 0.0701,
+     "jump_body_gt20cm_rate": 0.0099,
+     "age_steps_when_known": {
+      "n": 11057,
+      "mean": 30.7744,
+      "med": 24.0,
+      "p75": 52.0,
+      "p90": 73.0,
+      "p95": 81.0
+     },
+     "pose_err_m": {
+      "n": 6581,
+      "mean": 0.0977,
+      "med": 0.0801,
+      "p75": 0.1242,
+      "p90": 0.1983,
+      "p95": 0.2315
+     },
+     "yaw_err_deg": {
+      "n": 6581,
+      "mean": 8.9235,
+      "med": 7.4643,
+      "p75": 12.7786,
+      "p90": 18.3107,
+      "p95": 22.1238
+     }
+    }
+   },
+   "push": {
+    "steps": 610,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 610,
+     "known_rate": 1.0,
+     "known_flip_per_100_can_steps": 0.0,
+     "in_view_rate": 0.8082,
+     "in_view_flip_per_100_can_steps": 30.492,
+     "err_world_m": {
+      "n": 610,
+      "mean": 0.0919,
+      "med": 0.0746,
+      "p75": 0.1257,
+      "p90": 0.1822,
+      "p95": 0.2097
+     },
+     "err_body_m": {
+      "n": 610,
+      "mean": 0.0446,
+      "med": 0.0306,
+      "p75": 0.0623,
+      "p90": 0.0954,
+      "p95": 0.1327
+     },
+     "err_body_in_view_m": {
+      "n": 493,
+      "mean": 0.0407,
+      "med": 0.0245,
+      "p75": 0.0569,
+      "p90": 0.0819,
+      "p95": 0.1245
+     },
+     "err_body_mem_m": {
+      "n": 117,
+      "mean": 0.0607,
+      "med": 0.0507,
+      "p75": 0.0779,
+      "p90": 0.1174,
+      "p95": 0.165
+     },
+     "ghost_world_gt25cm_rate": 0.0246,
+     "ghost_body_gt25cm_rate": 0.0016,
+     "jump_world_m": {
+      "n": 610,
+      "mean": 0.0224,
+      "med": 0.0067,
+      "p75": 0.0254,
+      "p90": 0.0495,
+      "p95": 0.0772
+     },
+     "jump_world_gt5cm_rate": 0.0967,
+     "jump_world_gt10cm_rate": 0.041,
+     "jump_world_gt20cm_rate": 0.0279,
+     "jump_body_m": {
+      "n": 610,
+      "mean": 0.0358,
+      "med": 0.0238,
+      "p75": 0.0433,
+      "p90": 0.0656,
+      "p95": 0.101
+     },
+     "jump_body_gt10cm_rate": 0.0508,
+     "jump_body_gt20cm_rate": 0.0328,
+     "age_steps_when_known": {
+      "n": 610,
+      "mean": 0.3164,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 1.0,
+      "p95": 1.0
+     },
+     "pose_err_m": {
+      "n": 610,
+      "mean": 0.0717,
+      "med": 0.0637,
+      "p75": 0.0978,
+      "p90": 0.1335,
+      "p95": 0.1513
+     },
+     "yaw_err_deg": {
+      "n": 610,
+      "mean": 7.3249,
+      "med": 6.4017,
+      "p75": 10.6301,
+      "p90": 14.7,
+      "p95": 16.8554
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 1830,
+     "known_rate": 0.7202,
+     "known_flip_per_100_can_steps": 0.765,
+     "in_view_rate": 0.129,
+     "in_view_flip_per_100_can_steps": 12.295,
+     "err_world_m": {
+      "n": 1318,
+      "mean": 0.1746,
+      "med": 0.1733,
+      "p75": 0.2144,
+      "p90": 0.263,
+      "p95": 0.3536
+     },
+     "err_body_m": {
+      "n": 1318,
+      "mean": 0.1625,
+      "med": 0.1367,
+      "p75": 0.2252,
+      "p90": 0.307,
+      "p95": 0.3606
+     },
+     "err_body_in_view_m": {
+      "n": 236,
+      "mean": 0.131,
+      "med": 0.1158,
+      "p75": 0.1681,
+      "p90": 0.2231,
+      "p95": 0.2593
+     },
+     "err_body_mem_m": {
+      "n": 1082,
+      "mean": 0.1694,
+      "med": 0.1419,
+      "p75": 0.2351,
+      "p90": 0.3184,
+      "p95": 0.3766
+     },
+     "ghost_world_gt25cm_rate": 0.1199,
+     "ghost_body_gt25cm_rate": 0.1874,
+     "jump_world_m": {
+      "n": 1309,
+      "mean": 0.0086,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0303,
+      "p95": 0.0466
+     },
+     "jump_world_gt5cm_rate": 0.0428,
+     "jump_world_gt10cm_rate": 0.013,
+     "jump_world_gt20cm_rate": 0.013,
+     "jump_body_m": {
+      "n": 1309,
+      "mean": 0.039,
+      "med": 0.0287,
+      "p75": 0.0503,
+      "p90": 0.0783,
+      "p95": 0.0981
+     },
+     "jump_body_gt10cm_rate": 0.0451,
+     "jump_body_gt20cm_rate": 0.0099,
+     "age_steps_when_known": {
+      "n": 1318,
+      "mean": 21.3801,
+      "med": 11.0,
+      "p75": 36.0,
+      "p90": 61.0,
+      "p95": 73.0
+     },
+     "pose_err_m": {
+      "n": 610,
+      "mean": 0.0717,
+      "med": 0.0637,
+      "p75": 0.0978,
+      "p90": 0.1335,
+      "p95": 0.1513
+     },
+     "yaw_err_deg": {
+      "n": 610,
+      "mean": 7.3249,
+      "med": 6.4017,
+      "p75": 10.6301,
+      "p90": 14.7,
+      "p95": 16.8554
+     }
+    }
+   },
+   "push_share": 0.0848,
+   "delivered": 0.1562
+  },
+  "v4sd10/ppo_b": {
+   "free": {
+    "steps": 3039,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 3039,
+     "known_rate": 0.971,
+     "known_flip_per_100_can_steps": 0.494,
+     "in_view_rate": 0.2175,
+     "in_view_flip_per_100_can_steps": 22.409,
+     "err_world_m": {
+      "n": 2951,
+      "mean": 0.2115,
+      "med": 0.1774,
+      "p75": 0.2788,
+      "p90": 0.4164,
+      "p95": 0.4781
+     },
+     "err_body_m": {
+      "n": 2951,
+      "mean": 0.2066,
+      "med": 0.1747,
+      "p75": 0.2563,
+      "p90": 0.3831,
+      "p95": 0.4638
+     },
+     "err_body_in_view_m": {
+      "n": 661,
+      "mean": 0.133,
+      "med": 0.1136,
+      "p75": 0.1636,
+      "p90": 0.233,
+      "p95": 0.2971
+     },
+     "err_body_mem_m": {
+      "n": 2290,
+      "mean": 0.2278,
+      "med": 0.1928,
+      "p75": 0.2759,
+      "p90": 0.3995,
+      "p95": 0.4816
+     },
+     "ghost_world_gt25cm_rate": 0.329,
+     "ghost_body_gt25cm_rate": 0.2636,
+     "jump_world_m": {
+      "n": 2919,
+      "mean": 0.0172,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0441,
+      "p95": 0.0708
+     },
+     "jump_world_gt5cm_rate": 0.085,
+     "jump_world_gt10cm_rate": 0.0377,
+     "jump_world_gt20cm_rate": 0.0308,
+     "jump_body_m": {
+      "n": 2919,
+      "mean": 0.0524,
+      "med": 0.0353,
+      "p75": 0.0629,
+      "p90": 0.1048,
+      "p95": 0.1518
+     },
+     "jump_body_gt10cm_rate": 0.1096,
+     "jump_body_gt20cm_rate": 0.0329,
+     "age_steps_when_known": {
+      "n": 2951,
+      "mean": 6.4009,
+      "med": 4.0,
+      "p75": 10.0,
+      "p90": 17.0,
+      "p95": 23.0
+     },
+     "pose_err_m": {
+      "n": 3039,
+      "mean": 0.0905,
+      "med": 0.0855,
+      "p75": 0.1154,
+      "p90": 0.1618,
+      "p95": 0.1861
+     },
+     "yaw_err_deg": {
+      "n": 3039,
+      "mean": 8.5259,
+      "med": 6.956,
+      "p75": 12.3191,
+      "p90": 17.3502,
+      "p95": 21.4045
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 9117,
+     "known_rate": 0.6802,
+     "known_flip_per_100_can_steps": 0.68,
+     "in_view_rate": 0.053,
+     "in_view_flip_per_100_can_steps": 5.627,
+     "err_world_m": {
+      "n": 6201,
+      "mean": 0.17,
+      "med": 0.141,
+      "p75": 0.2261,
+      "p90": 0.2951,
+      "p95": 0.3536
+     },
+     "err_body_m": {
+      "n": 6201,
+      "mean": 0.1745,
+      "med": 0.1466,
+      "p75": 0.222,
+      "p90": 0.3377,
+      "p95": 0.4243
+     },
+     "err_body_in_view_m": {
+      "n": 483,
+      "mean": 0.1332,
+      "med": 0.1201,
+      "p75": 0.1734,
+      "p90": 0.2398,
+      "p95": 0.2713
+     },
+     "err_body_mem_m": {
+      "n": 5718,
+      "mean": 0.178,
+      "med": 0.1494,
+      "p75": 0.2255,
+      "p90": 0.3461,
+      "p95": 0.4324
+     },
+     "ghost_world_gt25cm_rate": 0.1676,
+     "ghost_body_gt25cm_rate": 0.1869,
+     "jump_world_m": {
+      "n": 6121,
+      "mean": 0.0047,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.023
+     },
+     "jump_world_gt5cm_rate": 0.0219,
+     "jump_world_gt10cm_rate": 0.0083,
+     "jump_world_gt20cm_rate": 0.0083,
+     "jump_body_m": {
+      "n": 6121,
+      "mean": 0.0503,
+      "med": 0.0372,
+      "p75": 0.065,
+      "p90": 0.1017,
+      "p95": 0.1315
+     },
+     "jump_body_gt10cm_rate": 0.1034,
+     "jump_body_gt20cm_rate": 0.0158,
+     "age_steps_when_known": {
+      "n": 6201,
+      "mean": 27.5401,
+      "med": 21.0,
+      "p75": 44.0,
+      "p90": 66.0,
+      "p95": 76.0
+     },
+     "pose_err_m": {
+      "n": 3039,
+      "mean": 0.0905,
+      "med": 0.0855,
+      "p75": 0.1154,
+      "p90": 0.1618,
+      "p95": 0.1861
+     },
+     "yaw_err_deg": {
+      "n": 3039,
+      "mean": 8.5259,
+      "med": 6.956,
+      "p75": 12.3191,
+      "p90": 17.3502,
+      "p95": 21.4045
+     }
+    }
+   },
+   "push": {
+    "steps": 1755,
+    "target": {
+     "episodes": 0,
+     "total_can_steps": 1755,
+     "known_rate": 1.0,
+     "known_flip_per_100_can_steps": 0.0,
+     "in_view_rate": 0.7943,
+     "in_view_flip_per_100_can_steps": 31.453,
+     "err_world_m": {
+      "n": 1755,
+      "mean": 0.0895,
+      "med": 0.0805,
+      "p75": 0.1158,
+      "p90": 0.1559,
+      "p95": 0.2077
+     },
+     "err_body_m": {
+      "n": 1755,
+      "mean": 0.0455,
+      "med": 0.0257,
+      "p75": 0.0619,
+      "p90": 0.1055,
+      "p95": 0.1496
+     },
+     "err_body_in_view_m": {
+      "n": 1394,
+      "mean": 0.0417,
+      "med": 0.0131,
+      "p75": 0.0571,
+      "p90": 0.0975,
+      "p95": 0.1551
+     },
+     "err_body_mem_m": {
+      "n": 361,
+      "mean": 0.0601,
+      "med": 0.0481,
+      "p75": 0.0808,
+      "p90": 0.1169,
+      "p95": 0.1398
+     },
+     "ghost_world_gt25cm_rate": 0.0222,
+     "ghost_body_gt25cm_rate": 0.0063,
+     "jump_world_m": {
+      "n": 1755,
+      "mean": 0.0216,
+      "med": 0.0059,
+      "p75": 0.0259,
+      "p90": 0.054,
+      "p95": 0.0909
+     },
+     "jump_world_gt5cm_rate": 0.1174,
+     "jump_world_gt10cm_rate": 0.0467,
+     "jump_world_gt20cm_rate": 0.0154,
+     "jump_body_m": {
+      "n": 1755,
+      "mean": 0.0375,
+      "med": 0.0273,
+      "p75": 0.0465,
+      "p90": 0.0742,
+      "p95": 0.1088
+     },
+     "jump_body_gt10cm_rate": 0.0547,
+     "jump_body_gt20cm_rate": 0.0217,
+     "age_steps_when_known": {
+      "n": 1755,
+      "mean": 0.2752,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 1.0,
+      "p95": 1.3
+     },
+     "pose_err_m": {
+      "n": 1755,
+      "mean": 0.0715,
+      "med": 0.0601,
+      "p75": 0.0989,
+      "p90": 0.1325,
+      "p95": 0.1474
+     },
+     "yaw_err_deg": {
+      "n": 1755,
+      "mean": 8.7544,
+      "med": 7.0249,
+      "p75": 12.1542,
+      "p90": 17.776,
+      "p95": 22.0514
+     }
+    },
+    "foreign": {
+     "episodes": 0,
+     "total_can_steps": 5265,
+     "known_rate": 0.7197,
+     "known_flip_per_100_can_steps": 0.855,
+     "in_view_rate": 0.0638,
+     "in_view_flip_per_100_can_steps": 6.401,
+     "err_world_m": {
+      "n": 3789,
+      "mean": 0.1853,
+      "med": 0.1687,
+      "p75": 0.2259,
+      "p90": 0.3075,
+      "p95": 0.4299
+     },
+     "err_body_m": {
+      "n": 3789,
+      "mean": 0.2046,
+      "med": 0.1716,
+      "p75": 0.2637,
+      "p90": 0.374,
+      "p95": 0.4959
+     },
+     "err_body_in_view_m": {
+      "n": 336,
+      "mean": 0.1477,
+      "med": 0.1333,
+      "p75": 0.1882,
+      "p90": 0.263,
+      "p95": 0.2915
+     },
+     "err_body_mem_m": {
+      "n": 3453,
+      "mean": 0.2101,
+      "med": 0.1782,
+      "p75": 0.2724,
+      "p90": 0.3826,
+      "p95": 0.5124
+     },
+     "ghost_world_gt25cm_rate": 0.1797,
+     "ghost_body_gt25cm_rate": 0.2829,
+     "jump_world_m": {
+      "n": 3769,
+      "mean": 0.0047,
+      "med": 0.0,
+      "p75": 0.0,
+      "p90": 0.0,
+      "p95": 0.0281
+     },
+     "jump_world_gt5cm_rate": 0.0252,
+     "jump_world_gt10cm_rate": 0.0074,
+     "jump_world_gt20cm_rate": 0.0072,
+     "jump_body_m": {
+      "n": 3769,
+      "mean": 0.0471,
+      "med": 0.0344,
+      "p75": 0.0596,
+      "p90": 0.0975,
+      "p95": 0.1281
+     },
+     "jump_body_gt10cm_rate": 0.0945,
+     "jump_body_gt20cm_rate": 0.0157,
+     "age_steps_when_known": {
+      "n": 3789,
+      "mean": 32.8965,
+      "med": 28.0,
+      "p75": 54.0,
+      "p90": 75.0,
+      "p95": 82.0
+     },
+     "pose_err_m": {
+      "n": 1755,
+      "mean": 0.0715,
+      "med": 0.0601,
+      "p75": 0.0989,
+      "p90": 0.1325,
+      "p95": 0.1474
+     },
+     "yaw_err_deg": {
+      "n": 1755,
+      "mean": 8.7544,
+      "med": 7.0249,
+      "p75": 12.1542,
+      "p90": 17.776,
+      "p95": 22.0514
+     }
+    }
+   },
+   "push_share": 0.3661,
+   "delivered": 0.7812
+  }
+ }
+}

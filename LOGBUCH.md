@@ -12159,8 +12159,52 @@ den echten Roboter: `rl/ppo_e6_s0.pt` neben B, Test nur mit Nutzer-Go.
 Episoden nominal / stress); Checkpoints `rl/ppo_e5_s*.pt`, `rl/ppo_e6_s*.pt` auf dem Share; Pixel-Zahlen: antigravitys
 ACC-Antwort vom 2026-12-22 (message_8EVWOmzVAIOGf6gGDO4Msw).
 
+## 2026-12-22 — HexaPush E3a-Kartenfehler nach Phase: Zieldose frei gegen im Schieber
+
+**Frage.** v3 und v4 treffen die Live-Fremddosen-Karte, lassen den Lehrer im State-Env aber scheitern. Ist die
+Zieldose live genauer, solange sie frei ist (antigravitys These), und blähen die Schieber-Schritte die Live-Fehler auf?
+
+**Gemacht.** Neues Skript `scripts/hexa_e3a_map_phase.py`: dieselben Metriken (HexaPush `_record_step`) getrennt nach
+Phase frei / Schieber (live `gt_can_in_pusher[tc]`, State `sim.can_in_pusher()[tc]`), eine Sprungkette über beide
+Phasen. Live: H8all-s1-Nachrechnung auf vh8 + vh9s + vh10 (10 Episoden, 1655 gültige Schritte). State-Env:
+push_cross, 240 Schritte, 32 Episoden, slip 0,5, Seeds ab 700, Lehrer und ppo_b unter v2, v3, v4 c1 und v4 bias
+0,10 m (`results/e3a_noise_v4_sd10.json`). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> HexaPush E3a-Kartenfehler nach Phase (Nutzer-Go 2026-12-22), Vorhersage vor dem Lauf (2026-12-22): dieselben Metriken (HexaPush `_record_step`) getrennt nach Phase „frei“ (Zieldose nicht im Schieber) und „Schieber“ (Zieldose im Schieber; live gt_can_in_pusher[tc], State sim.can_in_pusher()[tc]), gemeinsame Sprungkette über die Phasen. Live wie bisher (H8all-s1-Nachrechnung auf vh8 + vh9s + vh10, 10 Episoden); State-Env (push_cross, 240 Schritte, 32 Ep., slip 0,5, Seeds ab 700) mit Lehrer und ppo_b unter v2, v3, v4 c1 und v4 bias 0,10 m. Vorher gesehen: alle v3/v4-Zahlen, live Zieldose in Sicht Median 20,4 cm / p90 54 cm, Geister 44 % (Fremddosen 12,6 / 36,8 cm), antigravitys These (Versatz auf der Zieldose lässt den Lehrer danebengreifen). Vorhersage: (1) live Zieldose in Sicht, Phase frei: Median ≤ 12 cm, Phase Schieber ≥ 20 cm; (2) live Fremddosen gesamt (err_body) Median Schieber / frei zwischen 0,7 und 1,5; (3) State v2 Zieldose in Sicht, frei (ppo_b): Median höchstens um Faktor 2 vom Live-Wert entfernt; (4) State v4 c1 Zieldose in Sicht, frei: Median ≥ 1,5 × live frei; (5) Anteil der Schieber-Schritte live zwischen 30 und 60 %.
+
+**Ergebnis.** Median in cm (in Sicht / gesamt), Geister > 25 cm; Zieldose (Z) und Fremddosen (F):
+
+| Quelle | Schieber-Anteil | frei Z in Sicht / gesamt / Geister | frei F | Schieber Z | Schieber F | Z in Sicht (frei) | geliefert |
+|---|---|---|---|---|---|---|---|
+| **live** | 40 % | **9,6** / 17,3 / 42 % (p90 in Sicht 52) | 12,8 / 22,6 / 45 % | 26,0 / 24,2 / 48 % | 12,3 / 19,2 / 36 % | 32 % der Schritte | – |
+| v2 Lehrer | 15 % | 5,7 / 20,1 / 43 % | 4,5 / 9,1 / 9 % | 1,6 / 2,0 / 0 % | 4,9 / 8,9 / 8 % | 16 % | 34 % |
+| v2 ppo_b | 62 % | 4,6 / 9,1 / 22 % | 4,3 / 7,8 / 10 % | 1,3 / 1,5 / 0 % | 4,7 / 9,8 / 13 % | 33 % | 94 % |
+| v3 Lehrer | 5 % | 16,0 / 26,1 / 53 % | 14,3 / 18,0 / 33 % | 1,5 / 2,6 / 1 % | 13,9 / 20,5 / 40 % | 10 % | 9 % |
+| v3 ppo_b | 23 % | 13,0 / 19,0 / 34 % | 14,3 / 19,3 / 39 % | 1,3 / 2,5 / 0 % | 14,9 / 21,9 / 43 % | 14 % | 66 % |
+| v4 c1 Lehrer | 3 % | 19,8 / 27,8 / 56 % | 18,4 / 22,0 / 39 % | 5,9 / 6,7 / 8 % | 28,5 / 19,4 / 38 % | 10 % | 3 % |
+| v4 c1 ppo_b | 19 % | 17,0 / 22,1 / 42 % | 18,6 / 23,0 / 45 % | 1,3 / 2,9 / 5 % | 18,4 / 23,2 / 46 % | 16 % | 44 % |
+| v4 0,10 Lehrer | 8 % | 14,0 / 28,5 / 55 % | 11,6 / 14,4 / 18 % | 2,5 / 3,1 / 0 % | 11,6 / 13,7 / 19 % | 13 % | 16 % |
+| v4 0,10 ppo_b | 37 % | 11,4 / 17,5 / 26 % | 12,0 / 14,7 / 19 % | 1,3 / 2,6 / 1 % | 13,3 / 17,2 / 28 % | 22 % | 78 % |
+
+(geliefert hier 32 Episoden, 240 Schritte, Seeds ab 700 – nicht die n = 120-Eval.)
+
+**Vergleich mit der Vorhersage.** (1) ja: frei 9,6 cm, Schieber 26,0 cm. (2) ja: 19,2 / 22,6 = 0,85. (3) nein, knapp:
+v2 4,6 cm gegen live 9,6 cm ist Faktor 2,1. (4) ja: 17,0 ≥ 14,4 cm. (5) ja: 40 %. **4 von 5.**
+
+**Schluss.** Live ist die freie Zieldose in Sicht im Median genauer als die Fremddosen (9,6 gegen 12,8 cm), mit
+schwerem Ausläufer (p90 52 cm); im Schieber ist ihr Karteneintrag live 26 cm daneben, im State-Env aber fast exakt
+(1–6 cm). v3 und v4 verrauschen die freie Zieldose doppelt so stark wie live (13–20 cm), v2 halb so stark (5–6 cm).
+Das erklärt den Lehrer-Einbruch zum Teil; aber schon v4 0,10 m (Zieldose frei 11–14 cm, nahe live) drückt den Lehrer
+auf 16 %. Zweiter Befund: live ist die freie Zieldose in 32 % der Schritte in Sicht, beim Lehrer im State-Env nur in
+10–16 % (er läuft mit `push_look=False`, ohne Kopf-Blicke); ppo_b sieht sie so oft wie live und bleibt robust. Der
+Lehrer im State-Env ist also nicht der Live-Planer, und seine Lieferquote taugt nur bedingt als Eichmarke. Nächster
+Schritt für ein v5: Rauschen getrennt für Zieldose (frei, Ziel in Sicht ≈ 10 cm, schwerer Ausläufer) und Fremddosen
+(≈ 13 cm), Eichung an ppo_b-Metriken statt an der Lehrer-Lieferquote; dafür braucht E3aNoiseParams getrennte
+Ziel-/Fremd-Felder (HexaPush).
+
+**Belege.** `results/e3a_map_phase.json`, `results/e3a_noise_v4_sd10.json`; `scripts/hexa_e3a_map_phase.py`.
+
 ## Laufend / offen
 
-- HexaPush E3a-Kartenfehler nach Phase (Nutzer-Go 2026-12-22), Vorhersage vor dem Lauf (2026-12-22): dieselben Metriken (HexaPush `_record_step`) getrennt nach Phase „frei“ (Zieldose nicht im Schieber) und „Schieber“ (Zieldose im Schieber; live gt_can_in_pusher[tc], State sim.can_in_pusher()[tc]), gemeinsame Sprungkette über die Phasen. Live wie bisher (H8all-s1-Nachrechnung auf vh8 + vh9s + vh10, 10 Episoden); State-Env (push_cross, 240 Schritte, 32 Ep., slip 0,5, Seeds ab 700) mit Lehrer und ppo_b unter v2, v3, v4 c1 und v4 bias 0,10 m. Vorher gesehen: alle v3/v4-Zahlen, live Zieldose in Sicht Median 20,4 cm / p90 54 cm, Geister 44 % (Fremddosen 12,6 / 36,8 cm), antigravitys These (Versatz auf der Zieldose lässt den Lehrer danebengreifen). Vorhersage: (1) live Zieldose in Sicht, Phase frei: Median ≤ 12 cm, Phase Schieber ≥ 20 cm; (2) live Fremddosen gesamt (err_body) Median Schieber / frei zwischen 0,7 und 1,5; (3) State v2 Zieldose in Sicht, frei (ppo_b): Median höchstens um Faktor 2 vom Live-Wert entfernt; (4) State v4 c1 Zieldose in Sicht, frei: Median ≥ 1,5 × live frei; (5) Anteil der Schieber-Schritte live zwischen 30 und 60 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
