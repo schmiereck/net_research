@@ -12304,8 +12304,64 @@ Live-Lauf braucht das Go des Nutzers. Die Lücke State → Pixel (rund 20 Punkte
 `results/hexa_rl_v5.jsonl`, `results/hexa_rl_episodes_v5.jsonl`; Checkpoints `data/hexapush/rl/ppo_f_s{0,1}.pt` auf dem
 Share; Worker-Jobs 20261222-181011-rl_ppo_f_s0/s1; Pixel-Zahlen von antigravity per ACC (message_qETzFHtVyme-Jgj4YBTlwQ).
 
+## 2026-12-23 — HexaPush Schieber-Encoder für Gelb feingetunt (v17sfy)
+
+**Frage.** Der neue lineare Kopf auf dem eingefrorenen v17s trennte „Gelb im Schieber“ kaum besser von „Gelb 20–27 cm
+voraus“ (AUC 0,69 → 0,79), die Recall-Steigerung war eine verschobene Schwelle. Trennt ein Encoder, der mit den
+Live-Gelb-Bildern weiterlernt, die beiden Fälle wirklich, und hält das auf ungesehenen Episoden?
+
+**Gemacht.** `scripts/hexa_cip_ft_data.py` → `cip_live_v1.npz` (64432 Live-Bilder, 551 Episoden, Deckenkamera-Wahrheit).
+`netresearch/hexa_percept.py`: `--finetune` und `--cip-live*`. Drei Worker-Jobs zu je ~25 min (v17s-Rezept, 10000
+Updates, lr 3e-4): `v17sfy` Seed 0 und 1, Kontrolle `v17sfk` ohne Live-Schieber-Strom. Auswertung
+`scripts/hexa_cip_ft_eval.py` (jedes Netz mit eigenem Kopf; Grundlinie v17s + neu angepasster Kopf im selben Lauf).
+Danach Diagnosen ohne Vorhersage: je Episode, und Nachspielen der Live-Fangregel mit strengeren Schwellen
+(Pixel-Gate / Kopf-Stimme 0,3/0,8, 0,5/0,9, 0,5/0,95, 0,7/0,98) für Gelb und für R/G/B. Vorhersage vor dem Lauf
+(wörtlich aus „Laufend / offen“):
+
+> HexaPush Schieber-Encoder für Gelb feintunen (Nutzer-Go 2026-12-22), Vorhersage vor dem Lauf (2026-12-22): neue Optionen in `hexa_percept.py`: `--finetune v17s` (Encoder, Schieber- und Entfernungskopf starten von v17s, alles lernt weiter), `--cip-live cip_live_v1.npz --cip-live-before 1797840622` (eigener Strom mit 32 Live-Bildern je Update nur für den Schieber-Kopf; 8 Positive Grün/Gelb, 8 harte Negative (Pixel-Bit mit Dose > 0,22 m oder Dose 0,15–0,40 m voraus, nicht im Schieber), 16 zufällig; Grün und Gelb dort Gewicht 4). Export `scripts/hexa_cip_ft_data.py`: 64432 Live-Bilder aus 551 Episoden, Training 60461 Bilder / 532 Episoden (1430 Gelb im Schieber) vor 1797840622; sonst v17s-Rezept (Sim-Daten, real_goal_frames_v4, real_overhead_v19, alle vor dem Stichtag), 10000 Updates, lr 3e-4. Läufe auf dem Worker: `v17sfy` Seed 0 und Seed 1, Kontrolle `v17sfk` (gleiches Feintuning ohne den Live-Schieber-Strom). Test `scripts/hexa_cip_ft_eval.py`, jedes Netz mit eigenem Kopf: A = die 11 Episoden der Kopf-Studie ab 1797840622 (344 Gelb im Schieber, 239 Stopp-Bereich), B = Live-A/B vh11 ab 1797970000 (8 Episoden, 32 Gelb im Schieber, 109 Stopp), Nachspielen der Live-Fangregel hv2 auf den 6 Gelb-Aufgaben-Episoden des Tests. Vorher gesehen: Kopf-Studie vom 2026-12-22 und deren Grundlinie hier neu gerechnet: v17s A AUC 0,69, Gelb-Recall bei Stopp-FA 0,067 0,28, B AUC 0,71 / 0,28, R / B im Schieber p ≥ 0,5 auf A+B 0,89 / 0,74, Nachspielen 2 Fehlfänge (1797851474, 1797976207); v17s + neuer Kopf A 0,79 / 0,33, B 0,64 / 0,25, Nachspielen 4 Fehlfänge. Vorhersage für v17sfy Seed 0: (1) A AUC ≥ 0,85; (2) A Gelb-Recall bei Stopp-FA 0,067 ≥ 0,50; (3) B AUC ≥ 0,75; (4) R- und B-Recall p ≥ 0,5 im Schieber auf A+B je höchstens 0,05 unter v17s; (5) Kontrolle v17sfk A AUC ≤ 0,75; (6) Nachspielen mit der Live-Regel höchstens 2 Fehlfänge in den 6 Episoden; (7) Seed 1 A AUC höchstens 0,05 neben Seed 0.
+
+**Ergebnis.** Gelb im Schieber gegen Stopp-Bereich (0,20–0,27 m voraus, nicht im Schieber); Recall bei gleicher
+Stopp-Fehlalarm-Rate 0,067:
+
+| Netz | A AUC | A Recall @ FA 0,067 | B AUC | B Recall @ FA 0,067 | A+B: Gelb p ≥ 0,1 / Stopp-FA p ≥ 0,1 | A+B R / B im Schieber p ≥ 0,5 |
+|---|---|---|---|---|---|---|
+| v17s | 0,69 | 0,28 | 0,71 | 0,28 | 0,26 / 0,07 | 0,89 / 0,74 |
+| v17s + neuer Kopf | 0,79 | 0,33 | 0,64 | 0,25 | 0,74 / 0,31 | 0,90 / 0,75 |
+| **v17sfy Seed 0** | **0,87** | **0,62** | 0,67 | 0,38 | 0,77 / 0,21 | 0,90 / 0,76 |
+| v17sfy Seed 1 | 0,86 | 0,61 | 0,67 | 0,38 | 0,73 / 0,21 | 0,90 / 0,77 |
+| v17sfk (Kontrolle) | 0,69 | 0,27 | 0,70 | 0,28 | 0,26 / 0,06 | 0,89 / 0,71 |
+
+Grün p ≥ 0,1 im Schieber auf A+B: v17s 0,65, v17sfy 0,79. Je Episode (v17sfy Seed 0): die Gelb-Aufgaben in B werden
+erkannt (vh11e L1 9 Bilder 0,89, vh11b L1 14 Bilder 0,71 bei p ≥ 0,1), aber mit Stopp-Fehlalarm 0,30–0,33; die 8 Bilder
+der fremden Gelb-Dose im Schieber bei der Blau-Aufgabe (vh11b L4, seitlich geschoben) erkennt kein Netz. B hat nur 32
+Gelb-Bilder.
+
+Nachspielen der Live-Regel (hv2, Gate 0,1 / Kopf 0,5) auf den 6 Gelb-Episoden des Tests: v17s 2 Fehlfänge, 1 nie
+gefangen; v17s + Kopf 4 Fehlfänge; v17sfy 4 Fehlfänge (beide Seeds), jeweils 5–7 Schritte vor dem ersten
+GT-Schieber-Bild. Diagnose mit strengeren Schwellen: bei Gate 0,5 / Kopf 0,95 fängt v17sfy alle 5 Episoden mit Gelb im
+Schieber 1–5 Schritte nach dem ersten GT-Bild und ohne Fehlfang (Seed 1 einmal „früh“), v17s dort 3 von 5 und spät
+(63 statt 27, 111 statt 57). Für Rot und Blau kostet 0,5 / 0,95 aber späte Fänge (R 1797840900: 76 statt 11, B
+1797841417: 63 statt 35); Grün bleibt gleich. Mit den Live-Schwellen hat v17sfy Seed 0 bei Rot einen Fehlfang im
+ungültigen Lauf 1797973127 (vh11e L2, Kopf verdreht), sonst bei R/G/B keinen.
+
+**Vergleich mit der Vorhersage.** (1) ja: 0,87. (2) ja: 0,62. (3) nein: 0,67. (4) ja: 0,90 / 0,76. (5) ja: 0,69.
+(6) nein: 4 Fehlfänge. (7) ja: 0,86. **5 von 7.**
+
+**Schluss.** Das Feintuning des Encoders mit den Live-Gelb-Bildern trennt „Gelb im Schieber“ von „Gelb kurz davor“
+deutlich besser (A: AUC 0,69 → 0,87, Recall bei gleicher Fehlalarm-Rate 0,28 → 0,62, zwei Seeds gleich); die Kontrolle
+ohne die Live-Bilder bleibt bei v17s, der Gewinn kommt also von den Daten. Rot / Blau leiden nicht, Grün gewinnt mit.
+Auf vh11 (B) ist der Gewinn bei nur 32 Gelb-Bildern nicht nachzuweisen, dort stören vor allem Stopp-Fehlalarme und eine
+seitlich geschobene Fremddose. Mit den heutigen Live-Schwellen fängt das neue Netz zu früh; die Schwellen 0,5 / 0,95
+passen in der Diagnose für Gelb, sind aber am Test gewählt und gelten live für alle Farben. Kein neues Netz für live
+ohne eigene Gelb-Schwelle: Nächster Schritt wäre eine farbgetrennte Kalibrierung (z. B. Gelb-Logit des Kopfs verschoben,
+Rest unverändert), geprüft auf neuen Live-Läufen.
+
+**Belege.** `results/hexa_cip_ft.jsonl` (5 Zeilen), `results/hexa_percept.jsonl` (3 Trainingszeilen); Checkpoints
+`hexa_percept_v17sfy_s0.pt`, `_s1.pt`, `hexa_percept_v17sfk_s0.pt`, Daten `cip_live_v1.npz` auf dem Share; Worker-Jobs
+20261222-233344-hexa_percept_v17sfy, 20261222-233345-hexa_percept_v17sfy_s1 / _v17sfk; Skripte
+`scripts/hexa_cip_ft_data.py`, `scripts/hexa_cip_ft_eval.py`.
+
 ## Laufend / offen
 
-- HexaPush Schieber-Encoder für Gelb feintunen (Nutzer-Go 2026-12-22), Vorhersage vor dem Lauf (2026-12-22): neue Optionen in `hexa_percept.py`: `--finetune v17s` (Encoder, Schieber- und Entfernungskopf starten von v17s, alles lernt weiter), `--cip-live cip_live_v1.npz --cip-live-before 1797840622` (eigener Strom mit 32 Live-Bildern je Update nur für den Schieber-Kopf; 8 Positive Grün/Gelb, 8 harte Negative (Pixel-Bit mit Dose > 0,22 m oder Dose 0,15–0,40 m voraus, nicht im Schieber), 16 zufällig; Grün und Gelb dort Gewicht 4). Export `scripts/hexa_cip_ft_data.py`: 64432 Live-Bilder aus 551 Episoden, Training 60461 Bilder / 532 Episoden (1430 Gelb im Schieber) vor 1797840622; sonst v17s-Rezept (Sim-Daten, real_goal_frames_v4, real_overhead_v19, alle vor dem Stichtag), 10000 Updates, lr 3e-4. Läufe auf dem Worker: `v17sfy` Seed 0 und Seed 1, Kontrolle `v17sfk` (gleiches Feintuning ohne den Live-Schieber-Strom). Test `scripts/hexa_cip_ft_eval.py`, jedes Netz mit eigenem Kopf: A = die 11 Episoden der Kopf-Studie ab 1797840622 (344 Gelb im Schieber, 239 Stopp-Bereich), B = Live-A/B vh11 ab 1797970000 (8 Episoden, 32 Gelb im Schieber, 109 Stopp), Nachspielen der Live-Fangregel hv2 auf den 6 Gelb-Aufgaben-Episoden des Tests. Vorher gesehen: Kopf-Studie vom 2026-12-22 und deren Grundlinie hier neu gerechnet: v17s A AUC 0,69, Gelb-Recall bei Stopp-FA 0,067 0,28, B AUC 0,71 / 0,28, R / B im Schieber p ≥ 0,5 auf A+B 0,89 / 0,74, Nachspielen 2 Fehlfänge (1797851474, 1797976207); v17s + neuer Kopf A 0,79 / 0,33, B 0,64 / 0,25, Nachspielen 4 Fehlfänge. Vorhersage für v17sfy Seed 0: (1) A AUC ≥ 0,85; (2) A Gelb-Recall bei Stopp-FA 0,067 ≥ 0,50; (3) B AUC ≥ 0,75; (4) R- und B-Recall p ≥ 0,5 im Schieber auf A+B je höchstens 0,05 unter v17s; (5) Kontrolle v17sfk A AUC ≤ 0,75; (6) Nachspielen mit der Live-Regel höchstens 2 Fehlfänge in den 6 Episoden; (7) Seed 1 A AUC höchstens 0,05 neben Seed 0.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
