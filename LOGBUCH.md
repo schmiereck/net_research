@@ -11862,8 +11862,76 @@ Das Zwischen-Eval auf dem Worker ergab für Update 300 84 % / 5,6 cm / 17 %. Die
 - `results/hexa_rl_episodes.jsonl`: die letzten 120 Zeilen je (Policy, Rauschen) sind 39db73c.
 - Checkpoints: Share `data/hexapush/rl/ppo_c.pt` und `ppo_c_u<N>.pt`.
 
+## 2026-12-22 — RL-Schiebe-Skill PPO D: Strafen-Zwischenwert mit 3 Seeds
+
+**Frage:** Liegt mit den Strafen −8 pro m für fremde Dosen und −1,0 pro Schritt für falsches Greifen ein Punkt zwischen B und C? Gesucht ist eine Policy, die fast so oft liefert wie B, aber deutlich weniger Fremddosen schiebt. Und ist das über mehrere Seeds stabil?
+
+**Vorhersage** (vor dem Lauf, Commit b3129b0):
+
+> HexaPush RL PPO D (Strafen-Zwischenwert, 3 Seeds), Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin, Nutzer-Go für die PPO-Reihe): wie C (bc_v1-Start, 2 M Schritte, 30 % stress, HexaPush 39db73c gepinnt), aber per Override foreign_move_penalty −8 und wrong_capture_penalty −1,0 (C: −15 / −1,5; B: −4 / −0,5); Seeds 0, 1, 2 auf dem Worker; je Seed der gespeicherte beste Checkpoint, lokal auf 39db73c gemessen (n = 120 gepaart, wie im C-Eintrag). Vorher gesehen: alle State-Env-Zahlen von Lehrer, A, B, C auf 39db73c und antigravitys Pixel-Abnahme von C (47,5 % geliefert, Fremddosen 10,9 cm, falsch gegriffen 23 %) und B mit Release-Fix (78 %). Vorhersage, gemittelt über die 3 Seeds: (1) Fremddosen-Median ≤ 13 cm; (2) falsch gegriffen ≤ 30 %; (3) geliefert nominal ≥ 90 %; (4) geliefert unter stress ≥ 80 %; (5) Spanne der Lieferquote nominal über die Seeds ≤ 10 Prozentpunkte.
+
+**Gemacht:**
+- Drei PPO-Läufe auf dem Worker-PC, Seeds 0, 1, 2, je etwa 62 min.
+- HexaPush 39db73c, gepinnt; die Strafen über das neue `hexa_rl --reward`.
+- Gespeichert ist je Seed das beste Zwischen-Eval: Update 200, 350 und 372.
+- Lokal auf denselben 120 Episoden gemessen, nominal und stress, je Episode gepaart gegen B und C; die Zeilen von B und C stammen aus dem C-Eintrag.
+
+**Ergebnis** (n = 120, HexaPush 39db73c):
+
+| nominal | geliefert | in_goal | falsch gegriffen | Fremddosen |
+|---|---|---|---|---|
+| Lehrer | 55 % | 34 % | 23 % | 8,2 cm |
+| PPO B (−4 / −0,5) | 95,8 % | 81,7 % | 36 % | 16,5 cm |
+| PPO C (−15 / −1,5) | 82,5 % | 78,3 % | 19 % | 8,3 cm |
+| PPO D s0 | 90,8 % | 80,8 % | 32 % | 12,9 cm |
+| PPO D s1 | 90,8 % | 82,5 % | 28 % | 11,8 cm |
+| **PPO D s2** | **95,0 %** | **80,8 %** | **23 %** | **10,7 cm** |
+| D Mittel | 92,2 % | 81,4 % | 27,8 % | 11,8 cm |
+
+| stress (Teil der Vorhersage) | geliefert | in_goal | falsch gegriffen | Fremddosen |
+|---|---|---|---|---|
+| PPO B | 94 % | 73 % | 38 % | 16,1 cm |
+| PPO C | 63 % | 54 % | 25 % | 9,0 cm |
+| PPO D s0 / s1 / s2 | 63 / 78 / 86 % | 56 / 71 / 78 % | 38 / 23 / 26 % | 11,1 / 8,4 / 8,4 cm |
+| D Mittel | 75,8 % | 68,3 % | 28,9 % | 9,3 cm |
+
+Gepaart, nominal, gegen B:
+- Fremddosen bei allen drei Seeds kleiner (p = 0,025 / 0,0009 / 0,0004);
+- geliefert ohne signifikanten Verlust (5:11, 2:8, 4:5).
+
+s2 gegen B:
+- nominal falsch gegriffen 15:30, p = 0,036;
+- stress geliefert 5:15, p = 0,04;
+- stress Fremddosen 8,4 gegen 16,1 cm.
+
+s2 gegen C, stress: geliefert 34:7, p < 10⁻⁴.
+
+**Vergleich mit der Vorhersage:** 4 von 5 getroffen.
+- (1) Treffer: 11,8 cm.
+- (2) Treffer: 27,8 %.
+- (3) Treffer: 92,2 %.
+- (4) Daneben: Unter stress liefert D im Mittel 75,8 % statt mindestens 80 %. Getragen wird das von Seed 0 mit 63 %, Seed 2 liegt bei 86 %.
+- (5) Treffer: Die Spanne nominal ist 4,2 Prozentpunkte.
+
+Unter stress ist die Seed-Spanne mit 22,5 Prozentpunkten groß; dazu hatte ich nichts vorhergesagt.
+
+**Schluss:**
+- Der Zwischenwert ist der bessere Kompromiss. Nominal liefert D so viel wie B, schiebt aber 4–6 cm weniger fremde Dosen und greift seltener falsch.
+- Die Robustheit unter stress hängt stark vom Seed ab. Seed 0 ist so ängstlich wie C, Seed 2 fast so robust wie B.
+- Damit ist die Seed-Wahl Teil des Ergebnisses. Eine einzelne Zahl je Strafwert wäre irreführend gewesen.
+- Kandidat für die Pixel-Abnahme: `ppo_d_s2.pt`.
+  - Nominal: 95 % / 23 % / 10,7 cm.
+  - Stress: 86 % / 8,4 cm.
+- Einschränkung: s2 wurde unter drei Seeds auf derselben Eval-Menge ausgewählt. Die Pixel-Abnahme ist die unabhängige Prüfung.
+
+**Belege:**
+- `results/hexa_rl.jsonl`: Zwischen-Evals vom Worker, lokale Evals.
+- `results/hexa_rl_episodes.jsonl`: je Episode.
+- Share: `data/hexapush/rl/ppo_d_s{0,1,2}.pt`.
+- Worker-Jobs: `20261221-22493x-rl_ppo_d_s*`.
+- Code: `netresearch/hexa_rl.py` (`--reward`).
+
 ## Laufend / offen
 
-- HexaPush RL PPO D (Strafen-Zwischenwert, 3 Seeds), Vorhersage vor dem Lauf (2026-12-21, Auftrag der Architektin, Nutzer-Go für die PPO-Reihe): wie C (bc_v1-Start, 2 M Schritte, 30 % stress, HexaPush 39db73c gepinnt), aber per Override foreign_move_penalty −8 und wrong_capture_penalty −1,0 (C: −15 / −1,5; B: −4 / −0,5); Seeds 0, 1, 2 auf dem Worker; je Seed der gespeicherte beste Checkpoint, lokal auf 39db73c gemessen (n = 120 gepaart, wie im C-Eintrag). Vorher gesehen: alle State-Env-Zahlen von Lehrer, A, B, C auf 39db73c und antigravitys Pixel-Abnahme von C (47,5 % geliefert, Fremddosen 10,9 cm, falsch gegriffen 23 %) und B mit Release-Fix (78 %). Vorhersage, gemittelt über die 3 Seeds: (1) Fremddosen-Median ≤ 13 cm; (2) falsch gegriffen ≤ 30 %; (3) geliefert nominal ≥ 90 %; (4) geliefert unter stress ≥ 80 %; (5) Spanne der Lieferquote nominal über die Seeds ≤ 10 Prozentpunkte.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
