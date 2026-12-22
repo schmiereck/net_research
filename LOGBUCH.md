@@ -12049,9 +12049,61 @@ harte Negative) oder den Fang für Gelb an eine zweite Größe (Pixel-Gate, Entf
 **Belege.** `results/hexa_cip_holdout.jsonl` (2 neue Zeilen, holdout_from 1797840622), `results/hexa_cip_roc_y.json`;
 `scripts/hexa_cip_holdout.py`, `scripts/hexa_cip_roc.py`.
 
+## 2026-12-22 — HexaPush E3a-Rauschmodell v4: bleibender Kartenversatz je Dose
+
+**Frage.** v3 (iid-Sichtungsrauschen) traf die Live-Kartenmetriken, war aber viel zu hart (Lehrer 7,5 % statt live
+≈ 42 %). Trifft ein bleibender Versatz je Dose (HexaPush cecd2b5, antigravity) die Live-Karte und zugleich die
+Live-Lieferquote?
+
+**Gemacht.** `scripts/hexa_e3a_noise_v4.py`: v2 nominal plus can_bias_*, Gitter 48 Punkte (bias_sd × rho × redraw_p ×
+clear_misses), gemessen wie v3 (measure_state_env, ppo_b, 240 Schritte, 32 Ep.) gegen die sechs Live-Fremddosen-Ziele.
+Stufe 2: die drei besten Kandidaten mit Lehrer, B, D s2, C (240 Schritte, nominal, n = 120). Vorab: ppo_d_s2 läuft auf
+cecd2b5 mit v2 in allen 120 Episoden identisch wie auf 39db73c. Danach Diagnose ohne Vorhersage: Lehrer bei bias_sd 0,06
+und 0,10 m (rho 0,9, ohne Neuziehen/Löschen). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> HexaPush E3a-Rauschmodell v4 (bleibender Kartenversatz je Dose), Vorhersage vor dem Lauf (2026-12-22): HexaPush cecd2b5 (antigravity) ergänzt E3aNoiseParams um can_bias_sd_m / can_bias_ar_rho / can_bias_redraw_after / can_bias_redraw_p / can_clear_misses (Default 0 = v2). Ausgang ist v2 nominal (Sichtungsrauschen v2), Gitter über bias_sd {0,06 0,10 0,14 0,18 m} × rho {0,7 0,9 0,98} × redraw_p {0 0,1} × clear_misses {0 6}, gemessen wie v3 (measure_state_env, ppo_b, 240 Schritte, 32 Ep.) gegen die sechs Live-Fremddosen-Ziele; Stufe 2: die drei besten Kandidaten mit Lehrer, B, D s2, C bei 240 Schritten, n = 120. Auswahlregel vorab: unter den Kandidaten mit Karten-Verlust ≤ 2 × bester der, dessen Lehrer-Lieferquote am nächsten an live ≈ 42 % (5 von 12 langen Starts) liegt. Vorher gesehen: alle v3-Zahlen (v2-Punkt Verlust 6,4, v3 0,033; live in Sicht 12,6 cm, gesamt 21 cm, Geister 41 %, Sprünge 14,6 %; Lehrer v2 / v3 39 / 7,5 %), der v4-Code. Vorhersage: (1) bester v4-Kartenverlust < 0,5, aber über v3 (0,033), weil ein bleibender Versatz die Sprünge schlechter trifft als iid-Rauschen; (2) bias_sd des besten Kandidaten zwischen 0,08 und 0,16 m; (3) Lehrer geliefert unter dem gewählten v4 zwischen 20 und 40 %; (4) Reihenfolge B > D s2 > Lehrer bleibt; (5) B geliefert unter v4 ≥ 70 %.
+
+**Ergebnis.** Gitter (live: in Sicht 12,6 / 36,8 cm, gesamt 21,2 / 57,4 cm (Median / p90), Geister 41 %, Sprünge
+14,6 %):
+
+| Kandidat | bias_sd / rho / redraw_p / clear | Verlust | in Sicht | gesamt | Geister | Sprünge |
+|---|---|---|---|---|---|---|
+| c0 | 0,18 / 0,7 / 0,1 / 6 | 0,24 | 17,8 / 33,4 | 22,5 / 43,9 | 42 % | 17,8 % |
+| c1 | 0,18 / 0,9 / 0,1 / 6 | 0,27 | 18,6 / 34,4 | 23,1 / 44,7 | 45 % | 17,9 % |
+| c2 | 0,18 / 0,9 / 0,1 / 0 | 0,28 | 19,8 / 36,0 | 22,9 / 44,6 | 44 % | 15,4 % |
+| (v2) | – | 6,4 | 4,5 / 11,5 | 9,2 / 27,2 | 12 % | 4,9 % |
+| (v3) | iid | 0,033 | 14,4 / 36,1 | 20,0 / 51,6 | 40 % | 15,0 % |
+
+Stufe 2, geliefert bei 240 Schritten (n = 120); Auswahlregel → c1 (Lehrer am nächsten an 42 %):
+
+| Rauschen | Lehrer | B | D s2 | C |
+|---|---|---|---|---|
+| v4 c0 | 8,3 % | 51,7 % | 50,8 % | 19,2 % |
+| **v4 c1** | 13,3 % | 55,0 % | 38,3 % | 19,2 % |
+| v4 c2 | 9,2 % | 43,3 % | 36,7 % | 15,8 % |
+| (v2 / v3, 2026-12-22) | 39 / 7,5 % | 96 / 53 % | 88 / 37 % | 76 / 29 % |
+
+Diagnose: Lehrer geliefert bei bias_sd 0 (v2) / 0,06 / 0,10 m: 39 / 21,7 / 9,2 %; der Punkt 0,10 m trifft den
+Live-Median in Sicht genau (12,5 cm, Verlust 0,98), Geister erst 22 %.
+
+**Vergleich mit der Vorhersage.** (1) ja: 0,24 < 0,5 und über v3. (2) nein: 0,18 m, am Gitterrand. (3) nein: 13,3 %.
+(4) ja: 55 > 38 > 13 %. (5) nein: 55 %. **2 von 5.**
+
+**Schluss.** Auch mit bleibendem Versatz gilt: sobald das State-Env die Live-Karte trifft, scheitert der Lehrer weit
+öfter als live; schon der Live-Fehler der Dosen in Sicht allein (bias 0,10 m) drückt ihn auf 9 %. Die Form des
+Rauschens (iid oder bleibend) ist also nicht der Grund. Entweder überschätzen die nachgerechneten Live-Kartenmetriken
+den Fehler, der für den Planer zählt (etwa Schritte mit der Zieldose im Schieber, wo die Karte veraltet, ohne zu stören;
+die Pixel-Simulation liefert mit besserer Karte 40 % wie live), oder der Live-Planer fängt Kartenfehler ab, die der
+Lehrer im State-Env nicht abfängt; die Live-Stichprobe ist klein (5 von 12). Kein v4 als Trainingsstandard; wir bleiben
+bei v2. Nächster Schritt: Live-Kartenmetriken nach Phase getrennt (Zieldose frei / im Schieber) und dieselbe Trennung im
+State-Env, dann erst neu anpassen.
+
+**Belege.** `results/e3a_noise_v4_fit.jsonl` (48 Gitterpunkte), `results/e3a_noise_v4.json` (c1),
+`results/hexa_rl_v4.jsonl` und `results/hexa_rl_episodes_v4.jsonl` (Reihenfolge c0, c1, c2 je Lehrer/B/D s2/C, dann
+Lehrer sd 0,06 / 0,10; Zeilen mit noise_file); `scripts/hexa_e3a_noise_v4.py`; HexaPush cecd2b5.
+
 ## Laufend / offen
 
 - HexaPush RL PPO E (Fremddosen-Strafe um goal_progress_scale = 6), Vorhersage vor dem Lauf (2026-12-22, Vorschlag der Architektin): wie D (bc_v1, 2 M, 30 % stress, HexaPush 39db73c), Override E5 = foreign −5 / wrong_capture −0,8 und E6 = foreign −6 / wrong_capture −0,8, je Seeds 0 und 1 auf dem Worker; State-Env lokal n = 120 gepaart; Pixel-Abnahme macht antigravity. Vorher gesehen: alle State-Env-Zahlen bis D, antigravitys Pixel-Abnahme von B, C, D s1/s2 (geliefert 78 / 48 / 57 / 58 %, spin 24 / 48 / 55 / 48 %) und ihre These eines Schwellen-Effekts bei |foreign| > 6. Meine Lesart: kein Schwellen-, sondern ein gleitender Effekt, und das State-Env sagt die Pixel-Übertragung schlecht voraus (D s2 State 95 % → Pixel 58 %, B 96 → 78 %). Vorhersage: (1) State nominal geliefert im Seed-Mittel ≥ 92 % für E5 und E6; (2) State Fremddosen-Median im Seed-Mittel für E5 zwischen D (11,8) und B (16,5 cm); (3) Pixel: keine E-Variante erreicht B (78,3 % geliefert); (4) Pixel: spin von E6 höchstens 10 Prozentpunkte über E5 (kein scharfer Sprung an der Schwelle 6).
-- HexaPush E3a-Rauschmodell v4 (bleibender Kartenversatz je Dose), Vorhersage vor dem Lauf (2026-12-22): HexaPush cecd2b5 (antigravity) ergänzt E3aNoiseParams um can_bias_sd_m / can_bias_ar_rho / can_bias_redraw_after / can_bias_redraw_p / can_clear_misses (Default 0 = v2). Ausgang ist v2 nominal (Sichtungsrauschen v2), Gitter über bias_sd {0,06 0,10 0,14 0,18 m} × rho {0,7 0,9 0,98} × redraw_p {0 0,1} × clear_misses {0 6}, gemessen wie v3 (measure_state_env, ppo_b, 240 Schritte, 32 Ep.) gegen die sechs Live-Fremddosen-Ziele; Stufe 2: die drei besten Kandidaten mit Lehrer, B, D s2, C bei 240 Schritten, n = 120. Auswahlregel vorab: unter den Kandidaten mit Karten-Verlust ≤ 2 × bester der, dessen Lehrer-Lieferquote am nächsten an live ≈ 42 % (5 von 12 langen Starts) liegt. Vorher gesehen: alle v3-Zahlen (v2-Punkt Verlust 6,4, v3 0,033; live in Sicht 12,6 cm, gesamt 21 cm, Geister 41 %, Sprünge 14,6 %; Lehrer v2 / v3 39 / 7,5 %), der v4-Code. Vorhersage: (1) bester v4-Kartenverlust < 0,5, aber über v3 (0,033), weil ein bleibender Versatz die Sprünge schlechter trifft als iid-Rauschen; (2) bias_sd des besten Kandidaten zwischen 0,08 und 0,16 m; (3) Lehrer geliefert unter dem gewählten v4 zwischen 20 und 40 %; (4) Reihenfolge B > D s2 > Lehrer bleibt; (5) B geliefert unter v4 ≥ 70 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
