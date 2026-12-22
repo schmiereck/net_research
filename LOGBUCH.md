@@ -12248,8 +12248,63 @@ eigener Versuch (PPO mit v5 oder Mischung v2/v5, Abnahme in Pixeln), nicht still
 **Belege.** `results/e3a_noise_v5_fit.jsonl` (72 Punkte), `results/e3a_noise_v5.json`, `results/hexa_rl_v5.jsonl`,
 `results/hexa_rl_episodes_v5.jsonl`; `scripts/hexa_e3a_noise_v5.py`, `scripts/hexa_e3a_map_phase.py`; HexaPush bbb0116.
 
+## 2026-12-22 — HexaPush RL PPO F: Training mit v5-Rauschen
+
+**Frage.** v5 liegt bei den RL-Policies näher an der Pixel-Abnahme als v2. Wird eine Policy besser, auch in Pixeln,
+wenn sie direkt unter v5 trainiert wird statt unter v2 (sonst wie E6)?
+
+**Gemacht.** Zwei Worker-Jobs (Seeds 0 und 1, je 2 M Schritte, ~61 min, 14 Worker): bc_v1, 30 % stress, 400 Schritte,
+foreign −6 / wrong_capture −0,8, `--noise-file e3a_noise_v5.json` (neue Option in `netresearch/hexa_rl.py`, wird auch an
+die Env-Worker weitergegeben), HexaPush bbb0116. Beste Checkpoints: s0 Update 300, s1 Update 350. Lokale Auswertung auf
+HexaPush 0282592 (gegenüber bbb0116 nur `bench/sim_obstacle.py` geändert, RL-Env gleich): v5 240 Schritte n = 120,
+v2 nominal / stress 400 Schritte n = 120, gepaart gegen E6 s0 (Vorzeichentest von Hand). Pixel-Abnahme durch
+antigravity: v18c@1 + H8all-s1, sim_s1_v7 `--real-eval --real-capture`, push_cross 240 Schritte, Szenen 7 und 11 je 30
+slip + 30 noslip, dazu `--real-slip` (n = 60) und corridor / leg (n = 20). Der erste lokale Auswertungslauf lief nicht
+(Git-Bash schrieb `/wait` in einen Pfad um), der zweite vollständig. Vorhersage vor dem Lauf (wörtlich aus „Laufend /
+offen“):
+
+> HexaPush RL PPO F (Training mit v5-Rauschen), Vorhersage vor dem Lauf (2026-12-22, Nutzer-Go): wie E6 (bc_v1, 2 M, 30 % stress, 400 Schritte, foreign −6 / wrong_capture −0,8), aber `--noise-file e3a_noise_v5.json` (nominal = v5, stress = v2 stress + v5-Felder) und HexaPush bbb0116, Seeds 0 und 1 auf dem Worker. Auswertung lokal: v5 240 Schritte n = 120 (wie Stufe 2 von v5) und v2 nominal / stress 400 Schritte n = 120, gepaart gegen E6 s0; Pixel-Abnahme durch antigravity gegen E6 s0. Vorher gesehen: alle Zahlen bis v5 (E6 s0 unter v5 84,2 %, unter v2 91,7 % / stress 87,5 %, Pixel 63,3 % / Fehlgriff 33 %). Vorhersage: (1) unter v5 Seed-Mittel geliefert ≥ 89 % (E6 s0 + 5); (2) unter v2 nominal Seed-Mittel ≥ 90 %; (3) Pixel: bester F-Seed geliefert ≥ 63,3 % (E6 s0); (4) Pixel: Fehlgriffe des besten F-Seeds höchstens 5 Prozentpunkte über E6 s0.
+
+**Ergebnis.** State-Env, geliefert (n = 120):
+
+| Policy | v5, 240 Schritte | v2 nominal, 400 | v2 stress, 400 | Fehlgriff v5 |
+|---|---|---|---|---|
+| F s0 | 78,3 % | 87,5 % | 88,3 % | 31,7 % |
+| F s1 | 85,0 % | 91,7 % | 90,0 % | 40,0 % |
+| E6 s0 | 84,2 % | 91,7 % | 87,5 % | 31,7 % |
+
+Gepaart gegen E6 s0 nirgends ein Unterschied (Episoden nur F / nur E6: v5 s0 11 / 18, s1 14 / 13; v2 nominal s0 7 / 12,
+s1 7 / 7; stress s0 11 / 10, s1 14 / 11; alle p ≥ 0,27).
+
+Pixel (antigravity, n = 120 gepoolt; mit `--real-slip` n = 60):
+
+| Policy | geliefert | Fehlgriff | Spin | geliefert real-slip |
+|---|---|---|---|---|
+| B | 69,2 % | 40,0 % | 27,5 % | – |
+| E6 s0 | 63,3 % | 33,3 % | 36,7 % | 65,0 % |
+| F s1 | 61,7 % | 34,2 % | 31,7 % | 55,0 % |
+| F s0 | 59,2 % | 40,8 % | 32,5 % | 53,3 % |
+| D s2 | 58,3 % | 26,7 % | 56,7 % | – |
+| Skript | 40,0 % | 20,8 % | 75,0 % | – |
+
+F s1 gegen E6 s0 gepaart 26 : 24 (p = 0,89), gegen Skript 17 : 43 (p = 0,001). Mit real-slip liegt E6 s0 bei der
+Zieldistanz signifikant vor F s1 (p = 0,021) und vor F s0 (p = 0,030). F blockiert seltener (blk 0–40 gegen 102 bei
+E6) und steht in leg auf 0,0 cm.
+
+**Vergleich mit der Vorhersage.** (1) nein: v5-Mittel 81,7 % statt ≥ 89 %. (2) nein, knapp: v2-Mittel 89,6 % statt
+≥ 90 %. (3) nein, knapp: bester F-Seed 61,7 % statt ≥ 63,3 %. (4) ja: F s1 34,2 % Fehlgriffe, Grenze 38,3 %.
+**1 von 4.**
+
+**Schluss.** Training unter v5 bringt weder im State-Env noch in Pixeln einen Vorteil gegenüber E6 (v2-Training); mit
+realistischem Schlupf fällt F sogar ab (55 gegen 65 %). Dass v5 als Messrauschen näher an den Pixeln liegt, macht es
+nicht zum besseren Trainingsrauschen. Für den Live-A/B vh11 bleibt E6 s0 der Kandidat gegen B (mit cip v17s); der
+Live-Lauf braucht das Go des Nutzers. Die Lücke State → Pixel (rund 20 Punkte) liegt nicht am Trainingsrauschen allein.
+
+**Belege.** `results/hexa_rl.jsonl` (Trainingszeilen und v2-Evals ppo_f_s0/s1), `results/hexa_rl_episodes.jsonl`,
+`results/hexa_rl_v5.jsonl`, `results/hexa_rl_episodes_v5.jsonl`; Checkpoints `data/hexapush/rl/ppo_f_s{0,1}.pt` auf dem
+Share; Worker-Jobs 20261222-181011-rl_ppo_f_s0/s1; Pixel-Zahlen von antigravity per ACC (message_qETzFHtVyme-Jgj4YBTlwQ).
+
 ## Laufend / offen
 
-- HexaPush RL PPO F (Training mit v5-Rauschen), Vorhersage vor dem Lauf (2026-12-22, Nutzer-Go): wie E6 (bc_v1, 2 M, 30 % stress, 400 Schritte, foreign −6 / wrong_capture −0,8), aber `--noise-file e3a_noise_v5.json` (nominal = v5, stress = v2 stress + v5-Felder) und HexaPush bbb0116, Seeds 0 und 1 auf dem Worker. Auswertung lokal: v5 240 Schritte n = 120 (wie Stufe 2 von v5) und v2 nominal / stress 400 Schritte n = 120, gepaart gegen E6 s0; Pixel-Abnahme durch antigravity gegen E6 s0. Vorher gesehen: alle Zahlen bis v5 (E6 s0 unter v5 84,2 %, unter v2 91,7 % / stress 87,5 %, Pixel 63,3 % / Fehlgriff 33 %). Vorhersage: (1) unter v5 Seed-Mittel geliefert ≥ 89 % (E6 s0 + 5); (2) unter v2 nominal Seed-Mittel ≥ 90 %; (3) Pixel: bester F-Seed geliefert ≥ 63,3 % (E6 s0); (4) Pixel: Fehlgriffe des besten F-Seeds höchstens 5 Prozentpunkte über E6 s0.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
