@@ -69,7 +69,7 @@ def live(series, weights, enc):
 
 
 def state(job):
-    name, noise_file, policy, eps, max_steps, slip_p, base_seed = job
+    name, noise_file, policy, eps, max_steps, slip_p, base_seed, *over = job
     hexapush()
     import torch
     torch.set_num_threads(1)
@@ -78,6 +78,9 @@ def state(job):
     from sim.rl_push_env import E3aNoiseParams, RLPushEnv
     from tools.measure_e3a_foreign_noise import _record_step
     noise = E3aNoiseParams.from_json(noise_file, profile="nominal")
+    if over and over[0]:
+        import dataclasses
+        noise = dataclasses.replace(noise, **over[0])
     env = RLPushEnv(family="push_cross", max_steps=max_steps, slip_p=slip_p, noise=noise)
     net = None if policy == "teacher" else load_rl_checkpoint(rl_dir() / f"{policy}.pt")[0]
     recs, n = _recs(), {ph: 0 for ph in PHASES}

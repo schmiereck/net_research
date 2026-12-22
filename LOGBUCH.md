@@ -12204,8 +12204,51 @@ Ziel-/Fremd-Felder (HexaPush).
 
 **Belege.** `results/e3a_map_phase.json`, `results/e3a_noise_v4_sd10.json`; `scripts/hexa_e3a_map_phase.py`.
 
+## 2026-12-22 — HexaPush E3a-Rauschmodell v5: Zieldose und Fremddosen getrennt
+
+**Frage.** Die Phasentrennung zeigte: live ist die freie Zieldose genauer (9,6 cm in Sicht) als die Fremddosen
+(12,8 cm), v3/v4 verrauschen die Zieldose doppelt so stark. Trifft ein nach Ziel und Fremd getrenntes Modell, geeicht
+mit ppo_b statt an der Lehrer-Quote, die Live-Karte und die Pixel-Reihenfolge?
+
+**Gemacht.** HexaPush bbb0116 (antigravity: *_target / *_foreign-Felder, None = gemeinsamer Wert; Kontrolle: v2
+identisch, v4 c1 mit ppo_b 2 von 120 Episoden anders, weil tc jetzt schon im ersten Schritt gilt).
+`scripts/hexa_e3a_noise_v5.py` (nutzt `hexa_e3a_map_phase.state`, das dafür Overrides annimmt): 72 Gitterpunkte,
+ppo_b, Phase frei, acht Live-Ziele; bester Punkt als `results/e3a_noise_v5.json`; Stufe 2 sechs Policies, 240
+Schritte, n = 120. Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> HexaPush E3a-Rauschmodell v5 (Zieldose und Fremddosen getrennt), Vorhersage vor dem Lauf (2026-12-22): HexaPush bbb0116 (antigravity) trennt die Sichtungs- und Versatz-Felder nach Ziel/Fremd (Kontrolle vorab: v2 identisch, v4 c1 mit ppo_b 2 von 120 Episoden anders, weil tc jetzt schon im ersten Schritt gilt). Ausgang v2 nominal, Gitter can_bias_sd_m_target {0,03 0,06 0,09} × can_meas_bearing_outlier_p_target {0,26 0,45} × can_bias_sd_m_foreign {0,10 0,14 0,18} × can_bias_redraw_p {0 0,1} × can_clear_misses {0 6}, rho 0,9; gemessen mit ppo_b (push_cross, 240 Schritte, 32 Ep., Seeds ab 700) in Phase frei gegen live (`results/e3a_map_phase.json`): Zieldose in Sicht Median/p90 und gesamt Median, Fremddosen in Sicht Median/p90, gesamt Median/p90, Geister; Verlust Summe der quadrierten Log-Verhältnisse. Stufe 2: der beste Kandidat mit Lehrer, B, E6 s0, E5 s1, D s2, C bei 240 Schritten, n = 120, gegen antigravitys Pixel-Lieferquoten (B 69 / E6 63 / E5 59 / D s2 58 %, C 48 % auf älterem Stand, Skript 40 %). Vorher gesehen: alle Zahlen der Phasentrennung und von v3/v4. Vorhersage: (1) bester Verlust < 0,3; (2) bester Kandidat Ziel-Versatz ≤ 0,06 m und Fremd-Versatz ≥ 0,14 m; (3) B geliefert unter v5 zwischen 60 und 85 %; (4) unter v5 liegt B unter den fünf RL-Policies vorn und C hinten; (5) Lehrer ≤ 30 %.
+
+**Ergebnis.** Bester Punkt (Verlust 0,74): Ziel-Versatz 0,03 m, Ziel-Ausreißer p 0,45, Fremd-Versatz 0,18 m,
+redraw_p 0,1, clear 0, rho 0,9. Phase frei, Median / p90 in cm, live in Klammern: Zieldose in Sicht 8,0 / 27 (9,6 /
+52), Zieldose gesamt 19,6 (17,3); Fremddosen in Sicht 18,4 / 38,8 (12,8 / 37,1), gesamt 21,1 / 43,5 (22,6 / 59,6),
+Geister 39 % (45 %). Der größte Rest ist der Ausläufer der Zieldose (p90 27 statt 52 cm); die nächsten Punkte
+(Verlust 0,81–0,83, Ziel-Versatz 0,09) liegen dicht dahinter, das Gitter ist mit 32 Episoden verrauscht.
+
+Stufe 2, geliefert bei 240 Schritten (n = 120) gegen antigravitys Pixel-Abnahme:
+
+| Policy | v5 | v2 (wo gemessen) | Pixel |
+|---|---|---|---|
+| Lehrer / Skript | 21,7 % | 39 % | 40 % |
+| B | 85,8 % | 96 % | 69 % |
+| E6 s0 | 84,2 % | – | 63 % |
+| E5 s1 | 86,7 % | – | 59 % |
+| D s2 | 80,0 % | 88 % | 58 % |
+| C | 59,2 % | 76 % | 48 % (älterer Stand) |
+
+**Vergleich mit der Vorhersage.** (1) nein: 0,74. (2) ja: 0,03 und 0,18 m. (3) nein, knapp: 85,8 % über 85 %.
+(4) nein: C hinten, aber E5 s1 (86,7 %) knapp vor B (85,8 %). (5) ja: 21,7 %. **2 von 5.**
+
+**Schluss.** v5 kommt der Pixel-Abnahme bei den RL-Policies näher als v2 (B +17 statt +27 Prozentpunkte),
+C bleibt deutlich hinten, aber B, E5, E6 und D s2 liegen unter v5 innerhalb von 7 Punkten und sind bei n = 120 nicht
+zu trennen (Rangkorrelation zur Pixel-Reihenfolge 0,7). Der Lehrer fällt unter v5 auf 22 % (Pixel 40 %), weil er
+ohne Kopf-Blicke die Zieldose seltener sieht. Den schweren Ausläufer der Live-Zieldose (p90 52 cm) bildet kein
+Gitterpunkt ab. v5 ist das beste bisherige State-Rauschen für die RL-Policies; als Trainingsrauschen wäre es ein
+eigener Versuch (PPO mit v5 oder Mischung v2/v5, Abnahme in Pixeln), nicht stillschweigend der neue Standard.
+
+**Belege.** `results/e3a_noise_v5_fit.jsonl` (72 Punkte), `results/e3a_noise_v5.json`, `results/hexa_rl_v5.jsonl`,
+`results/hexa_rl_episodes_v5.jsonl`; `scripts/hexa_e3a_noise_v5.py`, `scripts/hexa_e3a_map_phase.py`; HexaPush bbb0116.
+
 ## Laufend / offen
 
-- HexaPush E3a-Rauschmodell v5 (Zieldose und Fremddosen getrennt), Vorhersage vor dem Lauf (2026-12-22): HexaPush bbb0116 (antigravity) trennt die Sichtungs- und Versatz-Felder nach Ziel/Fremd (Kontrolle vorab: v2 identisch, v4 c1 mit ppo_b 2 von 120 Episoden anders, weil tc jetzt schon im ersten Schritt gilt). Ausgang v2 nominal, Gitter can_bias_sd_m_target {0,03 0,06 0,09} × can_meas_bearing_outlier_p_target {0,26 0,45} × can_bias_sd_m_foreign {0,10 0,14 0,18} × can_bias_redraw_p {0 0,1} × can_clear_misses {0 6}, rho 0,9; gemessen mit ppo_b (push_cross, 240 Schritte, 32 Ep., Seeds ab 700) in Phase frei gegen live (`results/e3a_map_phase.json`): Zieldose in Sicht Median/p90 und gesamt Median, Fremddosen in Sicht Median/p90, gesamt Median/p90, Geister; Verlust Summe der quadrierten Log-Verhältnisse. Stufe 2: der beste Kandidat mit Lehrer, B, E6 s0, E5 s1, D s2, C bei 240 Schritten, n = 120, gegen antigravitys Pixel-Lieferquoten (B 69 / E6 63 / E5 59 / D s2 58 %, C 48 % auf älterem Stand, Skript 40 %). Vorher gesehen: alle Zahlen der Phasentrennung und von v3/v4. Vorhersage: (1) bester Verlust < 0,3; (2) bester Kandidat Ziel-Versatz ≤ 0,06 m und Fremd-Versatz ≥ 0,14 m; (3) B geliefert unter v5 zwischen 60 und 85 %; (4) unter v5 liegt B unter den fünf RL-Policies vorn und C hinten; (5) Lehrer ≤ 30 %.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
