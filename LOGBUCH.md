@@ -13248,7 +13248,29 @@ Seed s1 träfe 2 von 5; er verfehlt auch (1) mit 0,847.
 - Skripte: `scripts/hexa_e3a_drop_eval.py`, `scripts/hexa_e3a_drop_cans.py`, `scripts/hexa_e3a_flip_onset.py`.
 - Gewichte auf dem Share `data/hexapush/e3a_h9_v18c@1_s0.pt` und `_s1.pt`.
 
+## 2026-12-23 — HexaPush N2, H9 im geschlossenen Sim-Test (HighLevel, ohne Vorhersage)
+
+**Frage.** Ersetzt H9-s0 im geschlossenen Ablauf auf HighLevels 60 Kreuzszenen das Live-Netz H8all-s1? Bedingung aus dem H9-Eintrag: nur bei klarem Gewinn.
+
+**Gemacht.** HighLevel (HexaPush) hat dieselben 60 Kreuzszenen mit beiden Gewichten gefahren. Gemessen hat HighLevel, nicht ich. Die Zahlen sind aus seiner Antwort übernommen und nicht nachgerechnet.
+
+**Ergebnis.**
+- Am Tor angekommen: H8all-s1 28, H9-s0 17. Nur H9 erfolgreich: 9 Szenen, nur H8all: 20 (p = 0,06).
+- FAILED: 22/22.
+- Endgier p90: 120° / 122°.
+
+**Schluss.**
+- H9 ist verworfen, live bleibt H8all-s1.
+- HighLevels Messungen auf 68 Live-Läufen (Wiki 20, letzter Abschnitt) zeigen, woran es liegt: Beim Kreuzen mit Dose ist nur in 2 % der Schritte ein Tor im Bild und wird übersehen, in 74 % ist keins im Blickfeld. Mit perfekter Torerkennung verirrt sich sein EKF gleich oft.
+- Es fehlt also an Blicken zum Tor, nicht an Schätzung oder Erkennung. HighLevel verfolgt einen Selbstalarm ohne Training: Das Tor ist laut eigener Pose im Bild, wird aber 3× nicht erkannt; der Alarm ist in 86–93 % der Fälle berechtigt.
+- Bandenkopf und weitere E3a-Trainings sind zurückgestellt, bis der Alarm im Ablauf geprüft ist.
+- Bekannte Lücke fürs nächste Encoder-Training: Mit Dose im Schieber erkennt v18c@1 ein frei sichtbares Tor bei 1,0–1,2 m nur zu 33 %, darüber zu 8 % (65 Bilder; ohne Dose 97 / 84 %). Gegenprobe mit einkopierter Dose: ab 1,2 m 42–68 % statt 89 %. Abhilfe dann: Kopier-Augmentierung „Dose im Schieber“ plus fernes Tor.
+- Die Kamera-Neigung in `in_view` bleibt, wie sie ist.
+
+**Belege.** ACC-Antwort von HighLevel `message_jEiua648ERzyC8Wap5JMcA` auf `message_nXcg-FQTDHNHNSSRKwV7pw`; Wiki-Seite 20 (HighLevel).
+
 ## Laufend / offen
 
+- Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bandenkopf und weitere E3a-Trainings zurückgestellt, bis HighLevels Selbstalarm im Ablauf geprüft ist.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
