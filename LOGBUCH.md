@@ -12911,6 +12911,63 @@ neuen Hinweis (Gier-Streuung > 0,5 rad oder FAILED). Eine verrauschte Pose (5 cm
 `seed_cans`, `E3aServer.reset`); `scripts/policy_server.py`; `scripts/hexa_e3a_server_check.py`;
 `scripts/hexa_e3a_reanchor.py`.
 
+## 2026-12-23 — HexaPush Phantomdosen von v18c@1 nach Farbe und Sichtbarkeit (Diagnose, ohne Vorhersage)
+
+**Frage.** Im Trockenlauf `live_fsm_dry_task6_1798042860` meldet v18c@1 eine gelbe Dose am Tor A, wo keine steht.
+HighLevel hat über 16 Live-Läufe gezählt, dass schwache Sichtungen (vis 0,5–0,7) bei Grün, Blau und Gelb meist falsch
+sind. Welche Sichtbarkeits-Schwelle je Farbe wäre für die Dosenkarte am besten, und was kostet sie an echten
+Sichtungen? Sitzen die Phantome bevorzugt am Torbrett? Die Tore bleiben getrennt, ihre Schwelle bleibt unverändert.
+
+**Gemacht.** `scripts/hexa_can_vis_thr.py` auf den 31 Live-Läufen mit Overhead ab Stempel 1797840622. Die
+Encoder-Ausgaben kommen aus dem E3a-Cache; nichts wurde neu gerechnet.
+- Ausgewertet sind alle Dosen-Sichtungen, die die Karte nehmen würde (vis > 0,5, Abstand 0,08–1,6 m, |Pan| < 65°;
+  3725 Sichtungen).
+- Phantom heißt wie bei HighLevel: Die Peilung liegt mehr als 25° neben der Overhead-Dose gleicher Farbe.
+- Ort der Phantome: Peilung höchstens 15° neben einem Tor, das der Encoder im selben Bild sieht; Weltlage (mit
+  Overhead-Pose) höchstens 25 cm vom Torpunkt.
+
+**Ergebnis.** Phantome / Sichtungen je Sichtbarkeits-Bereich:
+
+| Farbe | vis 0,5–0,7 | 0,7–0,9 | > 0,9 |
+|---|---|---|---|
+| Rot | 8/13 | 11/31 | 65/945 |
+| Grün | 58/92 | 43/120 | 52/524 |
+| Blau | 26/57 | 31/97 | 58/794 |
+| Gelb | 93/173 | 125/310 | 87/569 |
+
+Je Schwelle: Anteil der Phantome, der bleibt, / Anteil der echten Sichtungen, der bleibt, / Präzision.
+
+| Farbe | 0,5 (heute) | 0,7 | 0,8 | 0,9 |
+|---|---|---|---|---|
+| Rot | 100 / 100 / 0,92 | 90 / 99 / 0,92 | 83 / 99 / 0,93 | 77 / 97 / 0,93 |
+| Grün | 100 / 100 / 0,79 | 62 / 94 / 0,85 | 51 / 89 / 0,87 | 34 / 81 / 0,90 |
+| Blau | 100 / 100 / 0,88 | 77 / 96 / 0,90 | 69 / 94 / 0,91 | 50 / 88 / 0,93 |
+| Gelb | 100 / 100 / 0,71 | 70 / 89 / 0,76 | 49 / 81 / 0,80 | 29 / 65 / 0,85 |
+
+Nur Kopf geradeaus ist fast gleich.
+
+Ort der Phantome (vis 0,5–0,7 / > 0,7) gegen echte Sichtungen:
+
+| | Phantome | echte Sichtungen |
+|---|---|---|
+| Peilung auf einem gesehenen Tor | 35 / 30 % | 27 / 29 % |
+| Weltlage ≤ 25 cm vom Tor | 30 / 27 % | 23 % |
+| Wahre Dose ≤ 25 cm vom Tor | 24 / 21 % | 20 % |
+
+Von den gelben Phantomen liegen 24 % auf einem gesehenen Tor.
+
+**Schluss.**
+- Eine höhere Schwelle lohnt sich bei Grün und Gelb. Bei 0,8 fällt etwa die Hälfte der Phantome weg; dafür gehen 11 %
+  (Grün) bzw. 19 % (Gelb) der echten Sichtungen verloren.
+- Bei Blau reicht 0,7 (−23 % Phantome, −4 % echte). Bei Rot bringt eine Schwelle kaum etwas, denn dort sitzen die
+  wenigen Phantome bei hoher Sichtbarkeit.
+- Gelb bleibt auch bei 0,9 nur zu 85 % richtig. Eine Schwelle allein löst das Gelb-Problem nicht.
+- Die Phantome sitzen nur leicht bevorzugt am Torbrett (etwa 5 Prozentpunkte über den echten Sichtungen). Das
+  Torbrett ist also keine Hauptursache.
+- Einschränkung: Das 25°-Kriterium ist im Nahbereich streng; dort ist auch die echte Peilung breit.
+
+**Belege.** `results/hexa_can_vis_thr.jsonl`; `scripts/hexa_can_vis_thr.py`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
