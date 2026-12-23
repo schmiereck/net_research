@@ -51,11 +51,14 @@ Requests:
         -> arrays [["act", "int64", [1]]]: our GRU memory + look2 planner (stateful over the episode; prev = the
         action EXECUTED after the previous frame, 13 at the episode start); the caller applies the safety shield
     {"op": "hexa_load", ..., "e3a": "h1" | "b1" | "b1_unanchored" | null, "e3a_weights": <path> | null,
-     "e3a_yaw_var_scale": null}
+     "e3a_yaw_var_scale": null, "e3a_goal_gate": null}
         optional E3a space memory (HexaPush SPEC 0.3 section 7.2, netresearch/hexa_e3a.py) on the "encoder":
         h1 = E3aH1 (learned pose + explicit can map; weights default share e3a_h2_<encoder>_s0.pt, fallback
         e3a_h1_<encoder>_s1.pt; only trained for v17t and home starts; e3a_yaw_var_scale default 1.5),
         b1 = E3aB1 home prior, b1_unanchored = E3aB1 with 12 yaw hypotheses
+        e3a_goal_gate: null = off (as before) or {"near": 0.6, "far": 1.0, "n_exit": null, "sd_exit": 0.5}: a goal
+        sighting closer than near is not taken when the current pose puts that goal farther than far and the other
+        goal closer (netresearch.hexa_e3a.GoalGate; vis masked for the whole E3a)
     {"op": "hexa_e3a_reset", "yaw0": 0.0}                                             -> {"ok": true}
         new episode; yaw0 = start yaw (0 when the robot starts facing goal B, i.e. tasks with target goal A; pi else)
         optional "pose": [x m, y m, yaw rad] given from outside (e.g. after FAILED), "cov": [sd x m, sd y m, sd yaw rad]
@@ -221,7 +224,7 @@ def main():
                     if head.get("e3a"):
                         from netresearch.hexa_e3a import E3aServer
                         hexa["e3a"] = E3aServer(hexa["reader"], head["encoder"], head["e3a"], head.get("e3a_weights"),
-                                                head.get("e3a_yaw_var_scale"))
+                                                head.get("e3a_yaw_var_scale"), head.get("e3a_goal_gate"))
                     if head.get("mem"):
                         from netresearch.hexa_memory import MemPlanner
                         hexa["planner"] = MemPlanner(head["mem"])

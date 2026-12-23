@@ -13020,6 +13020,48 @@ Encoder-Ausgaben habe ich einmal in den E3a-Cache nachgerechnet.
 
 **Belege.** `results/hexa_goal_ab_confusion.jsonl`; `scripts/hexa_goal_ab_confusion.py`.
 
+## 2026-12-23 — HexaPush E3a-Torsperre: nahe Sichtung des falschen Tors verwerfen (ohne Vorhersage)
+
+**Frage.** HighLevel möchte die Regel aus dem vorigen Eintrag als Option im E3a-Server, standardmäßig aus. Eine
+Torsichtung näher als 0,6 m wird nicht genommen, wenn die aktuelle Pose dieses Tor mehr als 1 m entfernt sieht und das
+andere näher. Hilft das ohne Kipper, und schadet es nach einem Kipper, weil dann die richtige Sichtung verworfen wird?
+Welche Ausstiegsbedingung ist sinnvoll?
+
+**Gemacht.** `netresearch/hexa_e3a.py`: Klasse `GoalGate`.
+- Sie maskiert die Sichtung (vis → 0) vor E3a, also für das GRU und das innere E3aB1 zugleich.
+- Ausstiege: `sd_exit` (Gier-Streuung der letzten Pose) und `n_exit` (Anzahl verworfener Sichtungen seit der letzten
+  normalen Torsichtung).
+- `E3aServer(goal_gate=...)` und `policy_server` `hexa_load` `e3a_goal_gate`. Standard null, dann bitgleich: vc1 L2,
+  233 Schritte, Abweichung 0,0.
+- Messung `scripts/hexa_e3a_goalgate.py`: H8all-s1 auf v18c@1 auf allen 38 Live-Läufen mit Overhead ab 1797840622,
+  einschließlich der neuen vd1-Läufe.
+- Teil (a): Schritte vor dem ersten Gier-Kipper des Laufs ohne Sperre (Gier-Fehler > 45°), Läufe ohne Kipper ganz.
+  Teil (b): Schritte ab diesem Kipper.
+- Eine Maskierung gilt als richtig, wenn das maskierte Tor laut Overhead mehr als 1 m entfernt ist.
+
+**Ergebnis.** Pose Median / p90 in cm, Anteil Gier > 45°; maskierte Sichtungen richtig / falsch:
+
+| Variante | (a) ohne Kipper, 3554 Schritte | (b) nach Kipper, 2159 Schritte | maskiert |
+|---|---|---|---|
+| aus | 7,0 / 15,8, 0 % | 17,1 / 55,1, 41,5 % | – |
+| Sperre ohne Ausstieg | 7,0 / 15,8, 0 % | 17,2 / 63,9, 42,9 % | 33 / 17 |
+| Ausstieg n = 5 | unverändert | 17,3 / 63,9, 42,9 % | 30 / 11 |
+| Ausstieg sd > 0,5 rad | unverändert | 17,3 / 63,9, 43,1 % | 15 / 6 |
+| beide Ausstiege | unverändert | 17,3 / 63,9, 43,1 % | 15 / 5 |
+
+vd1 L2 (t148–213): bei allen Varianten gleich, 68 cm / 59° daneben. Die Sperre greift dort nicht. Die E3a-Pose ist
+schon ab t71 gekippt und steht nahe der Tischmitte. Von dort sind beide Tore weniger als 1 m entfernt, also ist die
+Bedingung „dieses Tor > 1 m, das andere näher“ nie erfüllt.
+
+**Schluss.**
+- Die Sperre wirkt kaum: über 38 Läufe 50 maskierte Sichtungen, davon ein Drittel falsch.
+- Ohne Kipper ändert sie nichts. Nach einem Kipper verschlechtert sie das p90 von 55 auf 64 cm.
+- Den Fall vd1 L2 fängt sie nicht, denn dort ist die Ursache die vorher gekippte Pose und nicht die nahe B-Sichtung.
+- Empfehlung: aus lassen. Gegen vd1 L2 helfen der Pose-Neustart (Brücke) und „orientiere dich“.
+
+**Belege.** `results/hexa_e3a_goalgate.jsonl`; `scripts/hexa_e3a_goalgate.py`; `netresearch/hexa_e3a.py`
+(`GoalGate`, `E3aServer`); `scripts/policy_server.py`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:

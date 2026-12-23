@@ -363,6 +363,46 @@ def seed_cans(f, cans, sd=0.05):
             f.age[k] = 0
 
 
+class GoalGate:
+    """Goal identity close to the board comes from memory (HighLevel 2026-12-23; LOGBUCH 'Tor A als Tor B gelesen'):
+    a sighting of goal g closer than `near` m is masked (vis -> 0, i.e. not seen, for the GRU and the inner E3aB1 alike)
+    when the current pose puts g farther than `far` m away and the other goal closer than `far` m. Exits: the pose is
+    doubtful (yaw sd > sd_exit rad), or more than n_exit sightings were masked since the last ordinary goal sighting."""
+
+    def __init__(self, near=0.6, far=1.0, n_exit=None, sd_exit=None, vis_thr=0.5):
+        self.near, self.far, self.n_exit, self.sd_exit, self.vis_thr = near, far, n_exit, sd_exit, vis_thr
+        self.reset()
+
+    def reset(self):
+        self.run, self.n_masked = 0, 0
+
+    def apply(self, inp, state):
+        """inp: E3aInput dict of this frame, state: the last E3aState (None at the start) -> inp (copied if masked)."""
+        if state is None or not state.get("pose_valid", True):
+            return inp
+        vis = np.asarray(inp["vis_prob"], float)
+        r, _ = meas(inp["pos"], inp.get("dist_cls"))
+        xy = np.asarray(state["pose_xy_yaw"], float)[:2]
+        dg = np.hypot(*(GOALS - xy).T)
+        sd_yaw = math.sqrt(max(float(np.asarray(state["cov_pose"])[2, 2]), 0.0))
+        out = None
+        for g in (0, 1):
+            if not vis[4 + g] > self.vis_thr:
+                continue
+            if 0.0 < r[4 + g] < self.near and dg[g] > self.far and dg[1 - g] < self.far:
+                if (self.sd_exit is not None and sd_yaw > self.sd_exit) or \
+                        (self.n_exit is not None and self.run >= self.n_exit):
+                    continue                                   # exit: take the sighting
+                self.run += 1
+                self.n_masked += 1
+                if out is None:
+                    out = vis.copy()
+                out[4 + g] = 0.0
+            else:
+                self.run = 0
+        return inp if out is None else dict(inp, vis_prob=out)
+
+
 BRIDGE_COV = (0.10, 0.10, math.radians(15))   # default sd of a pose given from outside (m, m, rad)
 BRIDGE_SWITCH, BRIDGE_BLEND = 15, 20          # chosen on the 31 live runs (LOGBUCH 2026-12-23, hexa_e3a_reanchor --bridge)
 
@@ -382,7 +422,10 @@ class E3aServer:
     """Wraps a hexa_code.Reader (encoder with range head) and one E3a instance for the policy server.
     kind: "h1" (E3aH1, weights trained for this encoder), "b1" (E3aB1 home), "b1_unanchored"."""
 
-    def __init__(self, reader, encoder, kind="h1", weights=None, yaw_var_scale=None):
+    def __init__(self, reader, encoder, kind="h1", weights=None, yaw_var_scale=None, goal_gate=None):
+        """goal_gate: None (off, as before) or GoalGate kwargs, e.g. {"near": 0.6, "far": 1.0, "sd_exit": 0.5}."""
+        self.gate = GoalGate(**goal_gate) if goal_gate else None
+        self.last = None
         if reader.Rg is None:
             raise ValueError("E3a needs an encoder with the range head (v16 on)")
         self.rd, self.kind = reader, kind
@@ -399,6 +442,9 @@ class E3aServer:
         None) from outside: E3aBridge for h1, E3aB1 at that pose for b1 / b1_unanchored."""
         if pose is None and cans is not None:
             raise ValueError("cans only together with pose")
+        self.last = None
+        if self.gate is not None:
+            self.gate.reset()
         if pose is not None:
             if self.kind == "h1":
                 self.f = E3aBridge(self.weights, pose, cov, yaw_var_scale=self.yaw_var_scale, cans=cans)
@@ -422,6 +468,10 @@ class E3aServer:
     def step(self, fov, per, head, prev_action, prev_cycles=1.0):
         """One frame: fov [3,48,48] u8, per [3,16,16] u8, head [2] (pan, tilt deg, commanded) -> E3aState dict."""
         P, V, R = self.rd.rng(fov[None], per[None], np.asarray(head, np.float32)[None])
-        return self.f.step({"pos": P[0], "vis_prob": V[0], "dist_cls": R["dist_cls"][0],
-                            "prev_action_id": int(prev_action), "prev_amount_cycles": float(prev_cycles),
-                            "head_pan_deg": float(head[0]), "head_tilt_deg": float(head[1])})
+        inp = {"pos": P[0], "vis_prob": V[0], "dist_cls": R["dist_cls"][0],
+               "prev_action_id": int(prev_action), "prev_amount_cycles": float(prev_cycles),
+               "head_pan_deg": float(head[0]), "head_tilt_deg": float(head[1])}
+        if self.gate is None:
+            return self.f.step(inp)
+        self.last = self.f.step(self.gate.apply(inp, self.last))
+        return self.last
