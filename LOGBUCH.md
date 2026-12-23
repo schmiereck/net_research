@@ -12496,8 +12496,80 @@ damit „Gelb“ nicht an einem Farbton hängt.
 
 **Belege.** `scripts/hexa_cip_twin_diag.py`; `light_twin_v1.npz` auf dem Share.
 
+## 2026-12-23 — HexaPush Sim-Kamerahöhe im Nahbereich (Linse 13 cm)
+
+**Frage.** Erklärt die gemessene Linsenhöhe (13,0 cm statt 14 cm in der Sim; Dose 11,0 cm Ring, 10,7 cm Deckel), warum
+eine Dose im Schieber live höher und größer im Bild erscheint, und wird Gelb in der Sim dann so schwer wie live?
+
+**Gemacht.** `scripts/hexa_geom_twin.py --render --eval` (4 Varianten, ~9 min Rendern, `geom_twin_v1.npz` auf dem
+Share). Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> HexaPush Sim-Kamerahöhe im Nahbereich (Nutzer-Messung 2026-12-23: Linse 13,0 cm über dem Tisch, Dose Metallring 11,0 cm, farbiger Deckel 10,7 cm; Sim v6/v7 Linse 14 cm, Dose 11 cm), Vorhersage vor dem Lauf (2026-12-23): `scripts/hexa_geom_twin.py`: Sim-Zwillinge der 3971 Testbilder (Licht L0, ohne Kamera-Look, Kamera-Zittern aus), Varianten G0 Linse 0,14 m / Neigung −7,5° (heute), G1 0,13 / −7,5, G2 0,13 / −6,5, G3 0,13 / −8,5. Maß: rote (und blaue) Dose geradeaus, oberste Bildzeile der Farbmaske in der Fovea je Entfernungsband, Zwilling − live, mittlerer Betrag gewichtet nach Bildern; Schieber-Köpfe v17s, v18c, v17sfyc. Vorher gesehen: Diagnose vom selben Tag (L0 mit Zittern: Oberkante im Schieber live 36 / Sim 42, 0,15–0,20 m 27 / 35, 0,20–0,27 22 / 28, 0,27–0,35 20 / 24, 0,35–0,50 19 / 20); Rechnung auf dem Papier: mit 2 statt 3 cm Höhenabstand Linse − Dose liegt die Dosen-Vorderkante im Schieber bei Zeile ~36. Vorhersage: (1) G1 senkt den mittleren Zeilenfehler der roten Dose gegenüber G0 um mindestens 50 %; (2) G1 im Schieber-Band (0,09–0,15 m) höchstens 2 Zeilen neben live; (3) G1 im fernsten Band (0,35–0,50 m) höchstens 2 Zeilen neben live; (4) unter G1–G3 hat G1 (Neigung −7,5) den kleinsten mittleren Zeilenfehler; (5) v17s erkennt Gelb im Schieber auf G1-Zwillingen um mindestens 0,10 seltener als auf G0 (näher an live 0,26).
+
+**Ergebnis.** Oberste Bildzeile der Dose geradeaus (Median; live / Zwilling) und mittlerer Zeilenfehler:
+
+| Variante | Rot im Schieber | Rot 0,35–0,50 m | Rot Fehler | Blau im Schieber | Blau Fehler* | v17s Gelb p ≥ 0,1 |
+|---|---|---|---|---|---|---|
+| live | 36 | 19 | – | 33 | – | 0,26 |
+| G0 0,14 m / −7,5° | 40 | 18 | 3,5 | 40 | 7,7 | 0,91 |
+| G1 0,13 m / −7,5° | 30 | 15 | 4,9 | 30 | 3,1 | 0,90 |
+| G2 0,13 m / −6,5° | 32 | 17 | **3,0** | 32 | 3,5 | 0,91 |
+| G3 0,13 m / −8,5° | 28 | 14 | 6,9 | 28 | 4,0 | 0,89 |
+
+*Blau im fernsten Band ist live unbrauchbar (Maske trifft Hintergrund). Ohne Kamera-Zittern liegt G0 im Schieber nur
+4 Zeilen daneben (die Diagnose mit Zittern zeigte 6). Bedeckung im Schieber: live Rot 0,19 / Blau 0,22, G0 0,12 / 0,12,
+G1 0,26 / 0,28.
+
+**Vergleich mit der Vorhersage.** (1) nein: 4,9 statt ≤ 1,8 (schlechter). (2) nein: 6 Zeilen. (3) nein: 4 Zeilen.
+(4) nein: G2 am besten. (5) nein: 0,90 gegen 0,91. **0 von 5.**
+
+**Schluss.** Mit 13 cm Linsenhöhe rutscht eine nahe Dose in der Sim über die Live-Lage hinaus; die Wahrheit liegt
+zwischen 14 und 13 cm bzw. braucht zusätzlich eine flachere Neigung (G2: 0,13 m / −6,5° ist am besten, Rot im
+Schieber noch 4 Zeilen zu hoch). Die Kantenmessung über Farbmasken ist auf 2–4 Zeilen genau; eine Geometrie-Eichung
+bräuchte gezielte Aufnahmen (Dose im Schieber, 20, 40 cm). Für die Gelb-Frage ist die Geometrie nicht der Hebel: in
+allen Varianten erkennt v17s Gelb im Schieber zu ~0,9 (live 0,26). Meine Papier-Rechnung hatte das Kamera-Zittern der
+Diagnose als Geometriefehler gelesen.
+
+**Belege.** `results/hexa_geom_twin.jsonl` (5 Zeilen); `geom_twin_v1.npz` auf dem Share; `scripts/hexa_geom_twin.py`.
+
+## 2026-12-23 — HexaPush Gelb im Schieber: die Farbe der gelben Dose erklärt die Sim-Lücke (Diagnose, ohne Vorhersage)
+
+**Frage.** Weder Licht noch Kamerahöhe machen Gelb in der Sim so schwer wie live. Liegt es an der Farbe der gelben
+Dose selbst (Sim ocker, live im Schieber blass gelbgrün)?
+
+**Gemacht.** `scripts/hexa_ycolor_twin.py`: Zwillinge wie G0 (Zittern aus, Licht L0, ohne Kamera-Look), Körper und
+Deckel der gelben Dose nach dem Reset umgefärbt (Ringe / Rand bleiben). Drei Farben: ocker (heutiges CAN_REAL_RGB
+0,86 / 0,70 / 0,18), gelbgrün 0,80 / 0,84 / 0,40, blass gelbgrün 0,82 / 0,90 / 0,55. (Ein erster Lauf färbte den
+Deckel nicht mit und änderte nichts; verworfen.) Diagnose ohne Vorhersage. Danach Beleuchtungs-Stresstest der
+heutigen Netze (`scripts/hexa_light_robust.py`, Live-Testbilder unter festen Farbstichen) als Grundlinie für die
+Beleuchtungs-Studie.
+
+**Ergebnis.** Schieber-Bereich bei Gelb im Schieber (Fovea unten Mitte) und Gelb-Werte der Köpfe auf den Zwillingen:
+
+| Sim-Gelb | Farbe Schieber-Bereich, Farbton | v17s p ≥ 0,1 / AUC / Median p | v18c p ≥ 0,1 / AUC | v17sfyc p ≥ 0,1 / AUC |
+|---|---|---|---|---|
+| live | 178 / 199 / 131, 79° | 0,26 / 0,69 / 0,005 | 0,39 / 0,70 | 0,61 / 0,85 |
+| ocker (heute) | 172 / 157 / 96, 48° | 0,92 / 0,96 / 0,99 | 0,90 / 0,96 | 0,86 / 0,97 |
+| gelbgrün | 166 / 172 / 119, 68° | 0,68 / 0,87 / 0,80 | 0,72 / 0,89 | 0,70 / 0,92 |
+| blass gelbgrün | 168 / 178 / 135, 75° | **0,32 / 0,75 / 0,004** | 0,31 / 0,77 | 0,27 / 0,83 |
+
+Stresstest (Live-Testbilder, Gelb p ≥ 0,1 im Schieber neutral → blass (Sättigung × 0,6); Spannweite über 9
+Lichtbedingungen): v17s 0,26 → 0,10, Spannweite 0,29; v17sfy 0,77 → 0,46, 0,38; v17sfyc 0,61 → 0,30, 0,42. R/G/B
+p ≥ 0,5 schwanken je um 0,16 (vor allem Grün und Blau bei warm / kühl / blass).
+
+**Schluss.** Die Farbe ist es: färbt man die Sim-Dose so blass gelbgrün, wie die echte im Schieber aussieht, fällt
+v17s in der Sim auf die Live-Werte (0,32 gegen 0,26, AUC 0,75 gegen 0,69, Median p 0,004 gegen 0,005), v18c ebenso.
+Die Netze haben „Gelb“ als Ocker gelernt; die Kamera zeigt die gelbe Dose unter dem Laborlicht mit Weißabgleich nahe
+am hellen Holz. Das ist genau die Beleuchtungsabhängigkeit, die der Nutzer vermeiden will; der Stresstest zeigt sie
+auch direkt (blasse Farben halbieren den Gelb-Recall). Folgen: Beleuchtungs-Studie (Training mit starkem
+Weißabgleich- / Sättigungs-Zufall); für HexaPush ein Gelb, das live gemessen ist, oder besser eine Spannweite von ocker
+bis blass gelbgrün in der Randomisierung.
+
+**Belege.** `results/hexa_ycolor_twin.jsonl` (3 Zeilen), `results/hexa_light_robust.jsonl` (3 Zeilen);
+`scripts/hexa_ycolor_twin.py`, `scripts/hexa_light_robust.py`.
+
 ## Laufend / offen
 
-- HexaPush Sim-Kamerahöhe im Nahbereich (Nutzer-Messung 2026-12-23: Linse 13,0 cm über dem Tisch, Dose Metallring 11,0 cm, farbiger Deckel 10,7 cm; Sim v6/v7 Linse 14 cm, Dose 11 cm), Vorhersage vor dem Lauf (2026-12-23): `scripts/hexa_geom_twin.py`: Sim-Zwillinge der 3971 Testbilder (Licht L0, ohne Kamera-Look, Kamera-Zittern aus), Varianten G0 Linse 0,14 m / Neigung −7,5° (heute), G1 0,13 / −7,5, G2 0,13 / −6,5, G3 0,13 / −8,5. Maß: rote (und blaue) Dose geradeaus, oberste Bildzeile der Farbmaske in der Fovea je Entfernungsband, Zwilling − live, mittlerer Betrag gewichtet nach Bildern; Schieber-Köpfe v17s, v18c, v17sfyc. Vorher gesehen: Diagnose vom selben Tag (L0 mit Zittern: Oberkante im Schieber live 36 / Sim 42, 0,15–0,20 m 27 / 35, 0,20–0,27 22 / 28, 0,27–0,35 20 / 24, 0,35–0,50 19 / 20); Rechnung auf dem Papier: mit 2 statt 3 cm Höhenabstand Linse − Dose liegt die Dosen-Vorderkante im Schieber bei Zeile ~36. Vorhersage: (1) G1 senkt den mittleren Zeilenfehler der roten Dose gegenüber G0 um mindestens 50 %; (2) G1 im Schieber-Band (0,09–0,15 m) höchstens 2 Zeilen neben live; (3) G1 im fernsten Band (0,35–0,50 m) höchstens 2 Zeilen neben live; (4) unter G1–G3 hat G1 (Neigung −7,5) den kleinsten mittleren Zeilenfehler; (5) v17s erkennt Gelb im Schieber auf G1-Zwillingen um mindestens 0,10 seltener als auf G0 (näher an live 0,26).
+- HexaPush Beleuchtungs-Studie: Farben unabhängig vom Licht (Nutzer 2026-12-23: „Farb-Erkennung möglichst von der Beleuchtung unabhängig“, Studie „sinnvoll“), Vorhersage vor dem Lauf (2026-12-23): neue Option `hexa_percept.py --aug-strong`: zusätzlich zur bisherigen Augmentierung je Bild ein Weißabgleich-Fehler warm/kühl t ±0,25 (R × (1+t), B × (1−t)) und grün/magenta u ±0,15 (G × (1+u)), Sättigung × 0,55–1,25 um den Grauwert, Gamma 0,8–1,25. Worker-Jobs: `v17sfl` = v17sfy-Rezept (Feintuning von v17s, Live-Schieber-Strom vor 1797840622, 10000 Updates, lr 3e-4) + `--aug-strong`, Seeds 0 und 1; `v17sl` = Feintuning von v17s mit `--aug-strong` ohne Live-Schieber-Strom (wie Kontrolle v17sfk). Tests: T1 `hexa_cip_ft_eval.py` (zeitlicher Holdout A/B); T2 `hexa_light_robust.py` (Live-Testbilder unter 9 festen Lichtbedingungen); T3 `hexa_ycolor_twin.py` (Sim-Zwillinge mit blass gelbgrüner Dose 0,82 / 0,90 / 0,55 = Live-Aussehen). Vorher gesehen: Einträge vom selben Tag; T2-Grundlinie v17s / v17sfy / v17sfyc (Spannweite Gelb p ≥ 0,1: 0,29 / 0,38 / 0,42; Gelb p ≥ 0,1 unter „blass“ 0,10 / 0,46 / 0,30; R/G/B-Spannweite je 0,16); T3 v17s 0,32, v18c 0,31, v17sfyc 0,27; T1 v17sfy A AUC 0,87, v17sfk 0,69. Vorhersage: (1) T2 v17sfl Seed 0 Spannweite Gelb p ≥ 0,1 ≤ 0,20; (2) T2 v17sfl Seed 0 Gelb p ≥ 0,1 unter „blass“ ≥ 0,65; (3) T1 v17sfl Seed 0 A AUC ≥ 0,85; (4) T3 v17sl (ohne Live-Gelb-Bilder) Gelb p ≥ 0,1 auf blass gelbgrünen Zwillingen ≥ 0,60; (5) T1 v17sl A AUC ≥ 0,75; (6) v17sfl Seed 1 A AUC höchstens 0,05 neben Seed 0; (7) T2 v17sfl Seed 0 R/G/B-Spannweite ≤ 0,10.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

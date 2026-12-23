@@ -270,14 +270,35 @@ def batch(D, idx):
     return (torch.from_numpy(D["fov"][idx]), torch.from_numpy(D["per"][idx]), torch.from_numpy(D["head"][idx]))
 
 
+AUG_STRONG = False      # --aug-strong (2026-12-23): illumination-independent colours, see augment
+
+
 def augment(fov, per, g):
     """Photometric augmentation, the same for fovea and periphery of one frame: brightness x0.6-1.4, per-channel gain
-    +-12 %, additive offset +-15 grey levels, pixel noise std 4 (so light and colour cast cannot serve as a scene key)."""
+    +-12 %, additive offset +-15 grey levels, pixel noise std 4 (so light and colour cast cannot serve as a scene key).
+    AUG_STRONG (2026-12-23, user: colour recognition should not depend on the lighting; live frames are green-tinted by
+    the camera's white balance, the yellow can in the pusher looks pale yellow-green): on top, per frame an illuminant /
+    white-balance error - warm/cool tint t (R x (1+t), B x (1-t), t +-0.25), green/magenta tint u (G x (1+u), u +-0.15)
+    - a saturation factor 0.55-1.25 around the pixel's grey value and a gamma 0.8-1.25."""
     n = fov.shape[0]
-    gain = torch.from_numpy((g.uniform(0.6, 1.4, (n, 1, 1, 1)) * g.uniform(0.88, 1.12, (n, 3, 1, 1))).astype(np.float32))
+    gain = g.uniform(0.6, 1.4, (n, 1, 1, 1)) * g.uniform(0.88, 1.12, (n, 3, 1, 1))
+    if AUG_STRONG:
+        t, u = g.uniform(-0.25, 0.25, n), g.uniform(-0.15, 0.15, n)
+        gain = gain * np.stack([1 + t, 1 + u, 1 - t], 1)[:, :, None, None]
+    gain = torch.from_numpy(gain.astype(np.float32))
     off = torch.from_numpy(g.uniform(-15, 15, (n, 1, 1, 1)).astype(np.float32))
     f = fov.float() * gain + off + 4 * torch.randn(fov.shape)
     p = per.float() * gain + off + 4 * torch.randn(per.shape)
+    if AUG_STRONG:
+        sat = torch.from_numpy(g.uniform(0.55, 1.25, (n, 1, 1, 1)).astype(np.float32))
+        gam = torch.from_numpy(g.uniform(0.8, 1.25, (n, 1, 1, 1)).astype(np.float32))
+        out = []
+        for x in (f, p):
+            x = x.clamp(0, 255)
+            grey = x.mean(1, keepdim=True)
+            x = (grey + sat * (x - grey)).clamp(0, 255)
+            out.append(255.0 * (x / 255.0) ** gam)
+        f, p = out
     return f.clamp(0, 255), p.clamp(0, 255)
 
 
@@ -585,6 +606,8 @@ def enc_path(tag, seed):
 
 
 def run(a):
+    global AUG_STRONG
+    AUG_STRONG = a.aug_strong
     torch.set_num_threads(a.threads)
     D = load(",".join(str(share_dir() / x) for x in a.data.split(",")), a.limit)
     eps = D["ep"]
@@ -619,7 +642,7 @@ def run(a):
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "lr": a.lr, "finetune": a.finetune, "cip_live": a.cip_live,
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "lr": a.lr, "aug_strong": a.aug_strong, "finetune": a.finetune, "cip_live": a.cip_live,
            "cip_live_before": a.cip_live_before, "cip_live_n": a.cip_live_n, "cip_live_w": a.cip_live_w,
            "cip_live_yw": a.cip_live_yw, "cip_live_cols": a.cip_live_cols, "cip_live_focus": a.cip_live_focus, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
@@ -696,6 +719,7 @@ def main():
     ap.add_argument("--cam-frame", action="store_true", help="v18: camera-frame encoder (no pan input, positions "
                     "rotated analytically by the actual head pan; live frames mapped with pan_actual)")
     ap.add_argument("--lr", type=float, default=2e-3, help="peak lr of the one-cycle schedule")
+    ap.add_argument("--aug-strong", action="store_true", help="illumination augmentation (white balance, saturation, gamma)")
     ap.add_argument("--finetune", default=None, help="tag of a trained encoder: start encoder + pusher + range head from it, all keep learning")
     ap.add_argument("--cip-live", default=None, help="live pusher-head frames npz (scripts/hexa_cip_ft_data.py), pusher loss only")
     ap.add_argument("--cip-live-before", type=int, default=0, help="only episodes with stamp < this (temporal holdout)")
