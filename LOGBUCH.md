@@ -12653,6 +12653,39 @@ die auf Daten außerhalb dieser Episoden festgelegt wird.
 **Belege.** `results/hexa_cip_ft.jsonl`, `results/hexa_light_robust.jsonl`, `results/hexa_ycolor_twin.jsonl` (je
 neue Zeilen); Checkpoint `hexa_percept_v17sflc_s0.pt` auf der Freigabe.
 
+## 2026-12-23 — HexaPush Live-A/B Gelb v17sfyc gegen v17s (ProveNet, yab1–4)
+
+**Frage.** Erkennt der kalibrierte Schieber-Kopf v17sfyc Gelb live besser als v17s?
+
+**Gemacht.** ProveNet fuhr nach Nutzer-Go je zwei Serien ABAB (yab1 / yab3 v17sfyc, yab2 / yab4 v17s), Tasks 6 und 7.
+Setup: HexaPush 75415ef, ppo_e6_s0, H8all-s1, v18c@1, Flags wie vh11. Der Nutzer stellte Gelb vor jedem Lauf auf etwa
+(0,42 / 0,25) zurück, alle Resets ≤ 5 cm / ≤ 13°. Recall = Schritte mit Fang-Stack UND Overhead „Dose im Schieber“
+geteilt durch Overhead-Schritte; Fehlfang = Fang-Beginn > 15 cm vom Schieber. Zahlen aus ProveNets Bericht (ACC
+message_UMjMbNz4nuEanHtT8C7JiA), von mir nicht nachgerechnet. Keine Vorhersage von mir.
+
+**Ergebnis.**
+
+| | v17sfyc (4 Läufe) | v17s (4 Läufe) |
+|---|---|---|
+| Gelb im Tor < 25 cm | 3 / 4 (Release 2 / 4) | 4 / 4 (Release 3 / 4) |
+| Recall gepoolt | 129 / 377 = 0,34 | 140 / 451 = 0,31 |
+| Fehlfänge | 0 | 0 |
+| erster Fang nach Overhead | 0–5 Schritte (Ausnahme yab3 L2: 13) | 0–3 Schritte |
+
+Beide fangen live fast sofort, nachdem die Dose im Schieber ist. Die RL-Policy schiebt Gelb auch vor dem Fang weiter
+Richtung Tor; deshalb liefert auch v17s. Neue Fehlerbilder (beide Köpfe): (1) Dose im Tor, aber kein Release
+(yab1 L1, yab2 L2): Der Roboter drückt gegen die Rückwand des Tors, E3a integriert weiter, bis 20–50 cm hinter das
+Tor und außerhalb des Tischs; (2) Tor-Flip in E3a nach einem Blick zu Tor B (yab1 L2, −148°).
+
+**Schluss.** Live kein Unterschied zwischen v17sfyc und v17s bei Gelb. Der Recall liegt bei beiden um 0,3, deutlich
+über den rund 0,08 früherer Live-Serien, und keiner fängt falsch. Der Vorteil aus Holdout (AUC 0,87 gegen 0,69) und
+Pixel-Abnahme (90 gegen 72,5 % mit Schlupf) zeigt sich bei 8 Läufen nicht; für einen Unterschied dieser Größe sind
+das zu wenige Läufe. Der Hauptfehler liegt jetzt nicht mehr im Gelb-Fang, sondern in E3a am Tor (kein Release,
+Tor-Flip).
+
+**Belege.** ProveNet-Bericht ACC message_UMjMbNz4nuEanHtT8C7JiA; Episoden task6_1798023303, task7_1798023620,
+task6_1798023989, task7_1798024211, task6_1798024631, task7_1798024942, task6_1798025238, task7_1798025531.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
