@@ -12784,6 +12784,88 @@ Torabstands-Kopf: Hintergrund-Tausch als Augmentierung im Training, und die Test
 
 **Belege.** `results/hexa_goal_bg_test.jsonl`; `scripts/hexa_goal_bg_test.py`.
 
+## 2026-12-23 — HexaPush E3a mitten im Lauf neu verankern; Torabstand auf den RL-Live-Läufen (Diagnose, ohne Vorhersage)
+
+**Frage.** HighLevel fragt nach dem Gier-Kipper in vc1 L2 (`live_fsm_live_task0_1798037678`, H8all-s1 kippt nach dem
+Umschauen ab t105 um bis zu 174°, Ende 108 cm daneben). Bei FAILED soll künftig ein Folgebefehl von außen kommen; der
+hilft nur, wenn die Pose wieder stimmt. (1) Kann E3a an einer vorgegebenen Pose neu starten? (2) Kann es sich ohne
+Hilfe von außen neu verankern (Zustand verwerfen, `b1_unanchored`)? (3) Zeigt die eigene Unsicherheit den Kipper an?
+Dazu bittet HighLevel, seinen Torabstand auf den RL-Live-Läufen nachzurechnen (Tor A 15–30 cm Median 5,0 cm zu weit,
+Tor B 2,7 cm).
+
+**Gemacht.** `scripts/hexa_e3a_reanchor.py`: alle 31 HexaPush-Live-Läufe mit Overhead ab Stempel 1797840622 (alle mit
+H8all-s1 gefahren, keiner in dessen Training). Die Wiedergabe von H8all-s1 auf v18c@1 trifft die geloggte Live-Pose
+genau (Median-Abstand 0,0 cm). Alle 15 Schritte startet auf denselben Encoder-Ausgaben und Aktionen je ein frischer
+Schätzer für 60 Schritte: E3aB1 an der wahren Pose (P0 10 cm / 15°); E3aH1 mit frischem GRU-Zustand und innerem
+E3aB1 und yaw0 an der wahren Pose; `E3aB1(start="unanchored")` wie vorhanden (12 Gier-Hypothesen in der Tischmitte);
+dasselbe mit Hypothesen auf einem Raster 5 × 3 über den Tisch. Die E3aB1-Varianten nehmen Torpeilungen bis 65° Pan,
+wie die H1-Gewichte. 303 Neustarts, davon 38 an einer Stelle, an der H8all-s1 schon mehr als 45° daneben lag; sie
+stammen fast alle aus 7 Läufen mit langen Kippern. Unsicherheit: eigene Streuung von H8all-s1 je Schritt gegen den
+wahren Fehler (4998 Schritte). Kein Training, `netresearch/hexa_e3a.py` unverändert. `scripts/hexa_goal_rng_rl.py`:
+die 22 RL-Live-Läufe (ppo_b, ppo_e6_s0), Kopf geradeaus, Tor höchstens 22° neben der Roboterachse, Klassen-Auslese
+und Positionskopf gegen den Overhead.
+
+**Ergebnis.** Neustart, Pose-Fehler Median / p90 in cm, Anteil der Schritte mit Gier-Fehler > 45°, nach 10–20 /
+25–35 / 50–60 Schritten:
+
+| Schätzer | alle 303 Neustarts | 38 Neustarts nach einem Kipper |
+|---|---|---|
+| H8all-s1 läuft weiter | 9 / 29, 13 % · 9 / 31, 14 % · 10 / 35, 14 % | 21 / 82, 71 % · 20 / 91, 60 % · 38 / 103, 62 % |
+| E3aB1 an wahrer Pose | 7 / 18, 4 % · 10 / 33, 11 % · 14 / 64, 17 % | 11 / 43, 5 % · 20 / 85, 28 % · 64 / 165, 63 % |
+| E3aH1 an wahrer Pose | 16 / 26, 2 % · 12 / 22, 5 % · 9 / 25, 9 % | 18 / 30, 1 % · 15 / 26, 2 % · 21 / 36, 28 % |
+| `b1_unanchored` (Mitte) | 12 / 29, 12 % · 11 / 33, 13 % · 13 / 59, 16 % | 15 / 118, 37 % · 24 / 83, 48 % · 62 / 126, 58 % |
+| unverankert, Raster | 17 / 45, 24 % · 15 / 46, 23 % · 13 / 51, 18 % | 15 / 107, 45 % · 24 / 73, 40 % · 30 / 100, 49 % |
+
+Die unverankerten Varianten finden nach Median 3–4 Schritten (nach einem Kipper 7–10) eine erste Torsichtung (98 %
+bzw. 92 % der Neustarts). E3aH1 an der wahren Pose liegt in den ersten 5 Schritten 28 cm daneben: Das GRU fängt an
+seinem gelernten Heimstart an und übernimmt nur die Gier (über yaw0), die Position holt es erst in 30–50 Schritten
+über Torsichtungen ein. In vc1 L2 hätte E3aH1, ab t105 an der wahren Pose neu gestartet, 7–13 cm und 12–31° erreicht
+(statt 25–107 cm und 81–138°). Die unverankerten Varianten hätten dort nur bei Neustart t105/t120 richtig gegriffen
+(13–23 cm, 10–29°), bei t45–t90 und t150 falsch (56–109°).
+
+Eigene Unsicherheit von H8all-s1 (12 % der Schritte mit Gier-Fehler > 45°, 11 % mit Pose-Fehler > 30 cm): Gier-Streuung
+AUC 0,77 für Gier-Fehler > 45° (Median 0,21 rad wenn richtig, 0,52 rad wenn gekippt); Positions-Streuung AUC 0,89 für
+Pose-Fehler > 30 cm (0,07 gegen 0,12 m).
+
+| Schwelle Gier-Streuung | erkannte Kipper-Schritte | Fehlalarm bei richtiger Gier | davon wirklich gekippt |
+|---|---|---|---|
+| 0,3 rad | 73 % | 25 % | 29 % |
+| 0,5 rad | 52 % | 9 % | 44 % |
+| 0,8 rad | 30 % | 4 % | 52 % |
+
+Abgleich der Torpeilung, die die Pose vorhersagt, mit der gemessenen: AUC 0,53, nur in 37 % der Schritte möglich,
+taugt nicht.
+
+Torabstand auf den RL-Live-Läufen, Klassen-Auslese, Tor als sichtbar gemeldet (vis > 0,5), in cm (Bias / Median-Fehler
+/ p90):
+
+| Abstand | Tor A | Tor B | beide |
+|---|---|---|---|
+| 0,15–0,30 m | +4,3 / 4,3 / 5,9 (24 Bilder, 7 Läufe) | +2,7 / 2,7 / 6,3 (158, 11) | +2,9 / 2,9 / 6,3 (182, 17) |
+| 0,10–0,15 m | +9,4 (20, 2) | +4,6 (32, 2) | +5,1 (52, 4) |
+| 0,30–0,50 m | +2,5 (72, 11) | +1,3 (44, 12) | +2,3 (116, 19) |
+
+Der Positionskopf allein (|pos|) ist schlechter: 0,15–0,30 m Tor B +5,8 / p90 13,9 cm.
+
+**Schluss.** (1) E3aB1 lässt sich an jeder Pose starten (Anfangswert und Kovarianz); an der wahren Pose ist es sofort
+gut, driftet aber nach 30–60 Schritten wieder weg (p90 64 cm). E3aH1 kann eine Position nur mit neuem Training
+übernehmen (Starts an zufälligen Posen mit Pose-Eingabe). Die Gier übernimmt es schon heute über yaw0, und das wirkt:
+Nach einem Kipper fallen die Schritte mit Gier-Fehler > 45° für 35 Schritte von 60–71 % auf 1–2 %. Ohne Training ginge
+eine Mischung: die ersten etwa 20 Schritte E3aB1 an der vorgegebenen Pose, daneben E3aH1 neu mit yaw0 aus der
+vorgegebenen Gier, danach E3aH1. (2) Allein neu verankern hilft auf den gespeicherten Läufen nicht. Nach einem Kipper
+bleibt die Gier in 37–58 % der Schritte falsch, und über alle Neustarts ist es nicht besser als einfach weiterzulaufen.
+Vermutlich verwechselt eine einzelne Torsichtung die beiden gleich aussehenden Tore und lässt Lage und Gier gegeneinander
+verschieben. Ein gezielter Rundumblick mit beiden Toren lässt sich auf gespeicherten Läufen nicht prüfen. (3) Die
+Gier-Streuung zeigt Kipper an, aber nur teilweise: Bei 0,5 rad findet sie die Hälfte der Kipper-Schritte bei 9 %
+Fehlalarm; der Sim-Fall mit 3,1 rad liegt weit darüber. Brauchbar ist sie als „Pose zweifelhaft“ (FAILED oder um eine
+Pose von außen bitten), nicht als sicherer Detektor. Torabstand: HighLevels Zahlen bestätigt (Tor B 2,7 cm, Tor A 4,3
+statt 5,0 cm zu weit; die Bildzahlen weichen durch die Auswahl ab). Der Kopf liest durchweg zu weit, die Ankunft fällt
+also eher zu spät als zu früh. Das gilt nur, wenn `with_range` (--range-head cls) aktiv ist; der rohe Positionskopf ist
+deutlich ungenauer.
+
+**Belege.** `results/hexa_e3a_reanchor.jsonl`; `scripts/hexa_e3a_reanchor.py`; `scripts/hexa_goal_rng_rl.py`
+(Ausgabe in diesem Eintrag).
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
