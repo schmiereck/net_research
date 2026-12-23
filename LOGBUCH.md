@@ -12400,8 +12400,54 @@ Schwelle −2,944 ist am Test gewählt; ehrlich prüft sie erst ein neuer Live-L
 **Belege.** `results/hexa_cip_twin.jsonl` (4 Zeilen), `results/hexa_cip_ft.jsonl` (Zeile v17sfyc);
 `hexa_percept_v17sfyc_s0.pt`, `cip_twin_v1.npz` auf dem Share; `scripts/hexa_cip_calib.py`, `scripts/hexa_cip_twin.py`.
 
+## 2026-12-23 — HexaPush Sim-Beleuchtung wie im Labor: Deckenlicht, leicht gelb
+
+**Frage.** Passen die Farben der Sim-Zwillinge besser zu den Live-Bildern, wenn die Simulation wie im Labor von
+einem leicht gelben Deckenlicht etwa 1,5 m über dem Tisch beleuchtet wird, und wird „Gelb im Schieber“ in der Sim
+dadurch so schwer wie live?
+
+**Gemacht.** `scripts/hexa_light_twin.py --render --eval` (~8 min Rendern), Daten `light_twin_v1.npz` auf dem Share.
+Danach Diagnose ohne Vorhersage: feste Kanalverstärkung je Farbkanal (mittleres RGB live / Zwilling über alle
+Testbilder) auf L0- und L2-Zwillinge, dann Farbabstand und Schieber-Köpfe neu. Vorhersage vor dem Lauf (wörtlich aus
+„Laufend / offen“):
+
+> HexaPush Sim-Beleuchtung wie live (Nutzer 2026-12-23: Licht etwa 1,5 m über der Tischmitte, nicht ganz mittig, leicht gelb), Vorhersage vor dem Lauf (2026-12-23): `scripts/hexa_light_twin.py`: Sim-Zwillinge der 3971 Testbilder (wie hexa_cip_twin, aber ohne zufälligen Kamera-Look, damit Belichtung und Farbstich je Episode die Lichtfarbe nicht überdecken), gleiche Szenen je Variante, Lichter nach dem Reset überschrieben: L0 Szene wie gezogen (Spot zufällig 1,8 m hoch, zufällig warm/kalt, schräges Fülllicht, Kopflicht); L1 ein Deckenlicht 1,5 m über der Mitte, leicht gelb (1 / 0,95 / 0,85) × 1,0, Fülllicht × 0,3, Kopflicht 0,15; L2 wie L1, gelber (1 / 0,90 / 0,70); L3 wie L1, 0,3 / 0,2 m neben der Mitte. Maße: Abstand der mittleren Chromatizität (r, g) live gegen Zwilling je Bild (Median; Fovea, untere Fovea-Hälfte = Tisch / Schieber / Dose, Peripherie; alle Bilder und Gelb-im-Schieber-Bilder), Helligkeitsverhältnis; Schieber-Köpfe v17s, v18c, v17sfyc auf den Zwillingen. Vorher gesehen: die Zwilling-Tabelle vom selben Tag (mit Kamera-Look) und 4 Bilder einer Rot-Episode live gegen L0/L1/L2 (alte L1/L2 mit Licht 0,7: dunkler als live, Hintergrund der Sim braun statt hell). Vorhersage: (1) die beste der Varianten L1–L3 senkt den Chromatizitäts-Abstand der unteren Fovea gegenüber L0 um mindestens 20 %; (2) bei Gelb-im-Schieber-Bildern ist L2 besser als L1 (kleinerer Abstand untere Fovea); (3) L3 gegen L1: Abstand untere Fovea höchstens 10 % verschieden; (4) v17s Gelb p ≥ 0,1 im Schieber bleibt auf allen Zwillingen mindestens 0,25 über live (0,26), die Beleuchtung allein schließt die Sim-Lücke nicht; (5) Helligkeitsverhältnis Zwilling / live in L0 unter 0,85.
+
+**Ergebnis.** Median-Abstand der Chromatizität live gegen Zwilling (untere Fovea-Hälfte; alle / Gelb im Schieber),
+mittlerer Versatz Zwilling − live (r, g), Helligkeit Zwilling / live, Gelb im Schieber p ≥ 0,1 (live: v17s 0,26,
+v18c 0,39, v17sfyc 0,61):
+
+| Variante | Abstand alle / Gelb | Versatz r, g | Helligkeit | v17s | v18c | v17sfyc |
+|---|---|---|---|---|---|---|
+| L0 Sim-Licht | 0,046 / 0,048 | +0,024 / −0,024 | 0,88 | 0,92 | 0,87 | 0,84 |
+| L1 Decke, leicht gelb | 0,047 / 0,049 | +0,030 / −0,023 | 0,77 | 0,94 | 0,92 | 0,88 |
+| L2 Decke, gelber | 0,050 / 0,054 | +0,036 / −0,022 | 0,76 | 0,94 | 0,92 | 0,88 |
+| L3 Decke, aus der Mitte | 0,046 / 0,046 | +0,029 / −0,023 | 0,73 | 0,93 | 0,90 | 0,87 |
+| L0 + Kanalverstärkung | 0,040 / 0,027 | – | 1 | 0,91 | 0,88 | 0,86 |
+| L2 + Kanalverstärkung | 0,039 / 0,025 | – | 1 | 0,92 | 0,92 | 0,88 |
+
+Mittleres RGB der Fovea: live 131 / 148 / 123, L0 132 / 131 / 116. Die Live-Bilder sind grünstichig (G über R), die
+Sim-Bilder neutral bis rötlich; gelbes Licht schiebt die Sim weiter nach Rot, also in die falsche Richtung. Die
+Kanalverstärkung (G × 1,13, B × 1,06 bei L0) halbiert den Farbabstand der Gelb-Bilder (0,048 → 0,027), ändert die
+Gelb-Erkennung in der Sim aber kaum. Ohne Kamera-Look erkennen alle Köpfe Gelb im Zwilling zu 0,84–0,94, mit
+Kamera-Look (Eintrag davor) zu 0,70–0,80.
+
+**Vergleich mit der Vorhersage.** (1) nein: bestes −1 % statt −20 %. (2) nein: L2 schlechter als L1. (3) ja.
+(4) ja: v17s 0,92–0,94 gegen 0,26. (5) nein: 0,88. **2 von 5.**
+
+**Schluss.** Die Lichtrichtung und ein gelber Lichtanteil bringen die Sim-Farben nicht näher an live: die echte
+Kamera gleicht das gelbe Licht per Weißabgleich aus und landet dabei im Grünen; diesen Farbstich bildet eine feste
+Kanalverstärkung (G × 1,13, B × 1,06) besser nach als jedes Licht. Für die Gelb-Lücke ist die Farbe aber nicht der
+Hebel: auch mit passender Farbe erkennen die alten Köpfe Gelb in der Sim zu ~0,9 gegen 0,26–0,39 live. Was die
+Lücke verkleinert, ist die Bildqualität (Kamera-Look mit Unschärfe, Rauschen, JPEG: 0,92 → 0,80) und ein
+Schieber-Kopf, der auf Live-Bildern gelernt hat (v17sfyc). Vorschlag für HexaPush (antigravity / ProveNet): im
+real_lab-Preset den Kamera-Farbstich als festen Grünstich statt Zufall; das Deckenlicht ist für die Farbe neutral und
+kann bleiben oder nicht.
+
+**Belege.** `results/hexa_light_twin.jsonl` (5 Zeilen); `light_twin_v1.npz` auf dem Share;
+`scripts/hexa_light_twin.py`.
+
 ## Laufend / offen
 
-- HexaPush Sim-Beleuchtung wie live (Nutzer 2026-12-23: Licht etwa 1,5 m über der Tischmitte, nicht ganz mittig, leicht gelb), Vorhersage vor dem Lauf (2026-12-23): `scripts/hexa_light_twin.py`: Sim-Zwillinge der 3971 Testbilder (wie hexa_cip_twin, aber ohne zufälligen Kamera-Look, damit Belichtung und Farbstich je Episode die Lichtfarbe nicht überdecken), gleiche Szenen je Variante, Lichter nach dem Reset überschrieben: L0 Szene wie gezogen (Spot zufällig 1,8 m hoch, zufällig warm/kalt, schräges Fülllicht, Kopflicht); L1 ein Deckenlicht 1,5 m über der Mitte, leicht gelb (1 / 0,95 / 0,85) × 1,0, Fülllicht × 0,3, Kopflicht 0,15; L2 wie L1, gelber (1 / 0,90 / 0,70); L3 wie L1, 0,3 / 0,2 m neben der Mitte. Maße: Abstand der mittleren Chromatizität (r, g) live gegen Zwilling je Bild (Median; Fovea, untere Fovea-Hälfte = Tisch / Schieber / Dose, Peripherie; alle Bilder und Gelb-im-Schieber-Bilder), Helligkeitsverhältnis; Schieber-Köpfe v17s, v18c, v17sfyc auf den Zwillingen. Vorher gesehen: die Zwilling-Tabelle vom selben Tag (mit Kamera-Look) und 4 Bilder einer Rot-Episode live gegen L0/L1/L2 (alte L1/L2 mit Licht 0,7: dunkler als live, Hintergrund der Sim braun statt hell). Vorhersage: (1) die beste der Varianten L1–L3 senkt den Chromatizitäts-Abstand der unteren Fovea gegenüber L0 um mindestens 20 %; (2) bei Gelb-im-Schieber-Bildern ist L2 besser als L1 (kleinerer Abstand untere Fovea); (3) L3 gegen L1: Abstand untere Fovea höchstens 10 % verschieden; (4) v17s Gelb p ≥ 0,1 im Schieber bleibt auf allen Zwillingen mindestens 0,25 über live (0,26), die Beleuchtung allein schließt die Sim-Lücke nicht; (5) Helligkeitsverhältnis Zwilling / live in L0 unter 0,85.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
