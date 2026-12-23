@@ -12447,6 +12447,55 @@ kann bleiben oder nicht.
 **Belege.** `results/hexa_light_twin.jsonl` (5 Zeilen); `light_twin_v1.npz` auf dem Share;
 `scripts/hexa_light_twin.py`.
 
+## 2026-12-23 — HexaPush Gelb im Schieber: warum die Sim leicht ist (Diagnose, ohne Vorhersage)
+
+**Frage.** Auch mit passender Bildfarbe erkennen die alten Schieber-Köpfe Gelb im Sim-Zwilling zu ~0,9, live zu
+0,26–0,39. Was unterscheidet die Dose im Schieber zwischen live und Sim (Auftrag des Nutzers, Punkt 2)?
+
+**Gemacht.** `scripts/hexa_cip_twin_diag.py` auf `light_twin_v1.npz` (Variante L0, ohne Kamera-Look): 16 zufällige
+Gelb-im-Schieber-Paare als Bild; mittlere Farbe des Bildbereichs, in dem eine Dose im Schieber liegt (Fovea Zeilen
+34–47, Spalten 14–33) je Farbe; für die rote Dose geradeaus (kontraststark, Farbton live und Sim gleich) oberste und
+unterste Bildzeile der Rot-Maske und Bedeckung je Entfernung. Diagnose ohne Vorhersage.
+
+**Ergebnis.** v17s Gelb-p im Schieber: live Median 0,00 (Quartile 0 / 0,11), Zwilling 0,98 (0,76 / 1,00).
+
+Farbe im Schieber-Bereich (live / Sim), dazu leerer Schieber:
+
+| Dose | live RGB, Farbton | Sim RGB, Farbton |
+|---|---|---|
+| Rot | 179 / 102 / 84, 11° | 154 / 87 / 75, 9° |
+| Grün | 139 / 186 / 135, 116° | 138 / 160 / 114, 88° |
+| Blau | 85 / 194 / 190, 178° | 83 / 155 / 168, 189° |
+| Gelb | 178 / 199 / 131, **79°** | 168 / 155 / 102, **48°** |
+| leer (Tisch / Tasche) | 186 / 182 / 121 | 176 / 167 / 128 |
+
+Rote Dose geradeaus, oberste Bildzeile der Dose (von 48) und Bedeckung, live / Sim:
+
+| Entfernung | oberste Zeile | Bedeckung |
+|---|---|---|
+| 0,09–0,15 m (im Schieber, n = 376) | 36 / 42 | 0,18 / 0,09 |
+| 0,15–0,20 m (105) | 27 / 35 | 0,16 / 0,12 |
+| 0,20–0,27 m (59) | 22 / 28 | 0,25 / 0,20 |
+| 0,27–0,35 m (41) | 20 / 24 | 0,17 / 0,19 |
+| 0,35–0,50 m (17) | 19 / 20 | 0,19 / 0,21 |
+
+In den Bildpaaren: live füllt die gelbe Dose im Schieber die untere Fovea mit einem großen, blassen, gelbgrünen
+Deckel-Oval; in der Sim ist nur ein schmaler ockerfarbener Streifen am unteren Rand zu sehen.
+
+**Schluss.** Zwei Sim-Unterschiede, beide im Nahbereich: (1) Geometrie: live erscheint eine Dose im Schieber 6–8
+Zeilen höher und doppelt so groß; der Fehler wächst, je näher die Dose ist (bei 0,35–0,50 m 1 Zeile). Das passt zu
+einem kleineren Höhenabstand Linse − Dosenoberkante als in der Sim (Kamera 0,14 m, Dose 0,11 m): Kamera tiefer oder
+Dose höher als modelliert; die Ferne (an der die Neigung geeicht wurde) merkt das kaum. (2) Farbe: die echte gelbe
+Dose sieht im Schieber blass gelbgrün aus (79°) und ist damit fast so gefärbt wie der leere Schieber über dem hellen
+Holz (186 / 182 / 121); in der Sim ist sie ocker (48°, CAN_REAL_RGB vom 2026-12-06). Live ist Gelb im Schieber also
+eine große, blasse, holzähnliche Fläche, in der Sim ein satter Streifen am Rand, den die Netze aus den Sim-Daten gut
+kennen. Folgen: die Sim-Geometrie im Nahbereich prüfen (Linsenhöhe und Dosenhöhe am Roboter messen) und die Gelb-Farbe
+der Sim nachziehen (HexaPush); für die Netze gilt der Wunsch des Nutzers, Farben beleuchtungsunabhängig zu erkennen:
+Training mit stärkerem Weißabgleich- / Farbton-Zufall (heute Farbstich ±6 % je Kanal, live liegt G × 1,13 daneben),
+damit „Gelb“ nicht an einem Farbton hängt.
+
+**Belege.** `scripts/hexa_cip_twin_diag.py`; `light_twin_v1.npz` auf dem Share.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
