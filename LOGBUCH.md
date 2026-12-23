@@ -12361,8 +12361,46 @@ Rest unverändert), geprüft auf neuen Live-Läufen.
 20261222-233344-hexa_percept_v17sfy, 20261222-233345-hexa_percept_v17sfy_s1 / _v17sfk; Skripte
 `scripts/hexa_cip_ft_data.py`, `scripts/hexa_cip_ft_eval.py`.
 
+## 2026-12-23 — HexaPush Gelb-Kalibrierung v17sfyc und Schieber-Werte live gegen Sim-Zwilling
+
+**Frage.** (a) Fängt v17sfy mit einer Gelb-Schwelle, die nur den Gelb-Ausgang verschiebt, mit der Live-Regel sauber?
+(b) Liefert die Simulation dem Schieber-Kopf dieselben Gelb-Werte wie die Wirklichkeit (Wunsch des Nutzers vor dem
+Live-Test)?
+
+**Gemacht.** `scripts/hexa_cip_calib.py` → `hexa_percept_v17sfyc_s0.pt` (Gelb-Bias −2,944, R/G/B bitgleich).
+`scripts/hexa_cip_twin.py --render`: 3971 Sim-Zwillinge der Testbilder (19 Episoden ab 1797840622, ~6 min),
+`--eval` für v17s, v17sfy, v17sfyc, v18c. Vorhersage vor dem Lauf (wörtlich aus „Laufend / offen“):
+
+> HexaPush Gelb-Kalibrierung v17sfyc und Gelb-Werte in der Simulation (Nutzer 2026-12-23: „es wäre schön, wenn die Simulation ähnliche Gelb-Werte liefert“), Vorhersage vor dem Lauf (2026-12-23): `scripts/hexa_cip_calib.py`: v17sfyc = v17sfy Seed 0 mit Gelb-Logit −2,944 (= logit 0,95; R/G/B bitgleich). Gewählt per Nachspielen auf den 6 Gelb-Test-Episoden (Gitter 0 … −4: nur −2,944 ohne Fehlfang bei Seed 0, −2,5 und −3,5 je ein Fehlfang; Seed 1 bei −2,944 ein „früh“), also am Test gewählt; v17sfyc auf A+B: Gelb p ≥ 0,1 im Schieber 0,61 bei Stopp-FA 0,08 (v17s 0,26 / 0,07), Nachspielen alle 5 Gelb-im-Schieber-Episoden 1–6 Schritte nach GT, kein Fehlfang. Sim-Zwillinge (`scripts/hexa_cip_twin.py`): jedes Bild des Tests (A+B, 3971) in sim_s1_v7 mit der Randomisierung der Pixel-Abnahme (real_lab, echte Dosenfarben, Gummiringe, Ränder, Kamera-Look, keine Zusatzdosen), Kopf am tatsächlichen Live-Pan, eine Zufallsszene je Episode; jedes Netz mit eigenem Kopf auf Live-Bild und Zwilling (gleiche Kopfeingabe). Vorher gesehen: 3 Zwillinge einer Rot-Episode (Geometrie passt), keine Gelb-Werte auf Zwillingen. Netze v17s, v17sfy, v17sfyc, v18c (dessen Kopf nutzt die Pixel-Abnahme). Vorhersage: (1) v17sfyc Gelb p ≥ 0,1 im Schieber, Zwilling höchstens 0,15 neben live; (2) v17sfyc Gelb-Stopp-FA p ≥ 0,1, Zwilling höchstens 0,10 neben live; (3) v17sfy Spearman Gelb-Logit live gegen Zwilling (vertraute Gelb-Bilder) ≥ 0,6; (4) v17s erkennt Gelb im Schieber auf Zwillingen leichter: Recall p ≥ 0,1 mindestens 0,15 über live; (5) v17s Rot im Schieber p ≥ 0,5, Zwilling höchstens 0,10 neben live.
+
+**Ergebnis.** Gelb im Schieber (376 Bilder) und Stopp-Bereich (348), live / Zwilling:
+
+| Netz | Gelb p ≥ 0,1 | Gelb p ≥ 0,5 | Stopp-FA p ≥ 0,1 | AUC | Median p im Schieber | Spearman Gelb-Logit |
+|---|---|---|---|---|---|---|
+| v17s (live-Schieber) | 0,26 / 0,80 | 0,16 / 0,65 | 0,07 / 0,10 | 0,69 / 0,93 | 0,01 / 0,94 | 0,52 |
+| v18c (Pixel-Abnahme) | 0,39 / 0,79 | 0,26 / 0,65 | 0,10 / 0,12 | 0,70 / 0,93 | 0,02 / 0,93 | 0,49 |
+| v17sfy | 0,77 / 0,86 | 0,65 / 0,73 | 0,21 / 0,12 | 0,85 / 0,94 | 0,90 / 0,99 | 0,52 |
+| **v17sfyc** | **0,61 / 0,70** | 0,44 / 0,58 | **0,08 / 0,05** | 0,85 / 0,94 | 0,33 / 0,82 | 0,52 |
+
+Rot / Blau im Schieber p ≥ 0,5 live / Zwilling: v17s 0,89 / 0,90 und 0,74 / 0,82; Grün 0,49 / 0,55. Gleiche Seite von
+0,5 bei 94–96 % der vertrauten Gelb-Bilder (meist beide „nein“).
+
+**Vergleich mit der Vorhersage.** (1) ja: 0,70 gegen 0,61. (2) ja: 0,05 gegen 0,08. (3) nein: 0,52. (4) ja: +0,53.
+(5) ja: 0,90 gegen 0,89. **4 von 5.**
+
+**Schluss.** Die Simulation macht „Gelb im Schieber“ für die bisherigen Netze viel zu leicht: v17s und v18c erkennen
+Gelb im Zwilling zu 0,79–0,80, live nur zu 0,26–0,39 (AUC 0,93 gegen 0,69). Das erklärt, warum Gelb in der
+Pixel-Abnahme gefangen wird und live nicht. Mit v17sfyc rücken Sim und live zusammen (0,70 / 0,61, Stopp-FA
+0,05 / 0,08); die Trennschärfe bleibt im Zwilling höher (AUC 0,94 / 0,85), die Bild-für-Bild-Übereinstimmung ist
+mäßig (Spearman 0,52). Damit die Pixel-Abnahme Gelb ehrlich vorhersagt, sollte sie mit demselben Schieber-Kopf
+fangen wie live (heute v18c-Kopf, Gate 0,2); dann liegt die Sim bei Gelb in der Nähe von live. Der Rest (Zwilling
+leichter) ist ein Sim-Unterschied, vermutlich der fehlende gelbe Farbstich der Holztasche (Weißabgleich). Die
+Schwelle −2,944 ist am Test gewählt; ehrlich prüft sie erst ein neuer Live-Lauf.
+
+**Belege.** `results/hexa_cip_twin.jsonl` (4 Zeilen), `results/hexa_cip_ft.jsonl` (Zeile v17sfyc);
+`hexa_percept_v17sfyc_s0.pt`, `cip_twin_v1.npz` auf dem Share; `scripts/hexa_cip_calib.py`, `scripts/hexa_cip_twin.py`.
+
 ## Laufend / offen
 
-- HexaPush Gelb-Kalibrierung v17sfyc und Gelb-Werte in der Simulation (Nutzer 2026-12-23: „es wäre schön, wenn die Simulation ähnliche Gelb-Werte liefert“), Vorhersage vor dem Lauf (2026-12-23): `scripts/hexa_cip_calib.py`: v17sfyc = v17sfy Seed 0 mit Gelb-Logit −2,944 (= logit 0,95; R/G/B bitgleich). Gewählt per Nachspielen auf den 6 Gelb-Test-Episoden (Gitter 0 … −4: nur −2,944 ohne Fehlfang bei Seed 0, −2,5 und −3,5 je ein Fehlfang; Seed 1 bei −2,944 ein „früh“), also am Test gewählt; v17sfyc auf A+B: Gelb p ≥ 0,1 im Schieber 0,61 bei Stopp-FA 0,08 (v17s 0,26 / 0,07), Nachspielen alle 5 Gelb-im-Schieber-Episoden 1–6 Schritte nach GT, kein Fehlfang. Sim-Zwillinge (`scripts/hexa_cip_twin.py`): jedes Bild des Tests (A+B, 3971) in sim_s1_v7 mit der Randomisierung der Pixel-Abnahme (real_lab, echte Dosenfarben, Gummiringe, Ränder, Kamera-Look, keine Zusatzdosen), Kopf am tatsächlichen Live-Pan, eine Zufallsszene je Episode; jedes Netz mit eigenem Kopf auf Live-Bild und Zwilling (gleiche Kopfeingabe). Vorher gesehen: 3 Zwillinge einer Rot-Episode (Geometrie passt), keine Gelb-Werte auf Zwillingen. Netze v17s, v17sfy, v17sfyc, v18c (dessen Kopf nutzt die Pixel-Abnahme). Vorhersage: (1) v17sfyc Gelb p ≥ 0,1 im Schieber, Zwilling höchstens 0,15 neben live; (2) v17sfyc Gelb-Stopp-FA p ≥ 0,1, Zwilling höchstens 0,10 neben live; (3) v17sfy Spearman Gelb-Logit live gegen Zwilling (vertraute Gelb-Bilder) ≥ 0,6; (4) v17s erkennt Gelb im Schieber auf Zwillingen leichter: Recall p ≥ 0,1 mindestens 0,15 über live; (5) v17s Rot im Schieber p ≥ 0,5, Zwilling höchstens 0,10 neben live.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
