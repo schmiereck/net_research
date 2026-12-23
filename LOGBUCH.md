@@ -12716,6 +12716,36 @@ E3a-Pose, nicht in der Policy.
 **Belege.** `results/hexa_rl_v6.jsonl`, `results/hexa_rl_episodes_v6.jsonl` (360 Episoden mit End-xy),
 `results/hexa_rl_goalgap.jsonl`; `scripts/hexa_rl_goalgap.py`.
 
+## 2026-12-23 — HexaPush Torabstand aus dem vorhandenen Abstandskopf (Diagnose, ohne Vorhersage)
+
+**Frage.** HighLevel meldet, dass im Pixel-Stack zwei Drittel der DONE am Tor falsch sind, weil die E3a-Pose kurz vor
+dem Tor 15–17 cm daneben liegt. Laut HighLevel hat der Nutzer entschieden, dass das Netz den Abstand zur Torplatte
+lernen darf (die Platte ist Teil der Szene, nur der Hintergrund nicht); die Bestätigung in dieser Session steht noch
+aus. Wie gut liest der schon vorhandene Abstandskopf (v16-Rezept, in v18c) den Torabstand live, ohne neues Training?
+
+**Gemacht.** `scripts/hexa_goal_rng_diag.py`: Live-Holdout aus `cip_live_v1` (Stempel ≥ 1797840622), Bilder mit
+einem Tor höchstens 22° neben der Kameraachse (1034 Tor-Ansichten), Abstand Robotermitte → Torpunkt aus dem Overhead
+gegen die Klassen- und die Geometrie-Auslese des Kopfs. Diagnose ohne Vorhersage.
+
+**Ergebnis.** v18c@1, Klassen-Auslese, in cm (Median-Fehler / Bias / p90-Fehler):
+
+| Abstand | n | Fehler |
+|---|---|---|
+| 0,10–0,20 m | 152 | 4,2 / +4,2 / 6,1 |
+| 0,20–0,35 m | 93 | 2,3 / +2,0 / 6,9 |
+| 0,35–0,50 m | 155 | 2,1 / +1,2 / 8,1 |
+| 0,50–0,70 m | 185 | 3,0 / +2,1 / 10,5 |
+
+Die Geometrie-Auslese ist ähnlich (0,20–0,35 m: 2,4 / 10,1 p90), v17s ebenso (0,20–0,30 m 3,3 cm).
+
+**Schluss.** Der vorhandene Abstandskopf liest den Torabstand live schon auf etwa 2–3 cm im Median, mit p90 um
+7–10 cm. Das ist weit genauer als die E3a-Pose am Tor (15–17 cm). Vor einem neuen Kopf lohnt deshalb zuerst der
+Versuch ohne Training: Torabstand aus dem vorhandenen Kopf plus Stillstandserkennung als DONE-Beleg, nur wenn das Tor
+im Bild ist. Offen ist, ob der Kopf dabei am Hintergrund hängt; das prüfen Hintergrund-Tausch und Abdecken der Platte
+(Plan an HighLevel).
+
+**Belege.** `scripts/hexa_goal_rng_diag.py` (Ausgabe in diesem Eintrag).
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
