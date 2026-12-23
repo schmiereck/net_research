@@ -12746,8 +12746,45 @@ im Bild ist. Offen ist, ob der Kopf dabei am Hintergrund hängt; das prüfen Hin
 
 **Belege.** `scripts/hexa_goal_rng_diag.py` (Ausgabe in diesem Eintrag).
 
+## 2026-12-23 — HexaPush Hintergrund-Test des Torabstands (v18c-Abstandskopf)
+
+**Frage.** Der Nutzer hat erlaubt, dass das Netz den Abstand zur Torplatte lernt, nur den Hintergrund nicht. Liest
+der vorhandene Abstandskopf von v18c@1 den Torabstand aus der Platte, oder hängt er am Hintergrund?
+
+**Gemacht.** `scripts/hexa_goal_bg_test.py`, nach der Vorhersage um die Sammelzeile 0,20–0,50 m ergänzt. Vorhersage
+vor dem Lauf:
+
+> HexaPush Hintergrund-Test des Torabstands (Nutzer 2026-12-23: „das Netz darf den Abstand zur Torplatte lernen“, nur den Hintergrund nicht), Vorhersage vor dem Lauf (2026-12-23): `scripts/hexa_goal_bg_test.py` auf dem Live-Holdout (`cip_live_v1`, Stempel ≥ 1797840622, Tor ≤ 22° neben der Kameraachse, Abstand Robotermitte → Torpunkt 0,15–0,70 m, 496 Tor-Ansichten). Jede Fovea- und Peripherie-Zelle wird über ihren Mittelstrahl (retina_v1, fovy 41, Linse 0,045 / 0,13 m, Neigung −6,5° + tilt, tatsächlicher Pan) als Torplatte / Tisch (mit Rand bis 6 cm) / Hintergrund markiert; die Arena-Lage folgt aus den Overhead-Torpositionen. Störungen: Hintergrund-Zellen → Zufallsrauschen, → Grau 128, → Hintergrund eines anderen Bilds; Torplatte → Tischfarbe des Bilds („abgedeckt“). Gemessen: Abstandskopf (Klassen-Auslese) von v18c@1, Verschiebung gegen ungestört, Fehler gegen Overhead, Tor-Sichtbarkeit des Encoders. Vorher gesehen: Diagnose vom selben Tag (ungestört 0,20–0,35 m Median-Fehler 2,3 cm); Masken-Kontrolle an 6 Bildern (Platte und Hintergrund grob richtig) und Anteile (Fovea Hintergrund 24 %, Tisch 20 %, Platte 57 %). Vorhersage: (1) Rauschen: Median-Verschiebung ≤ 1,5 cm in 0,20–0,35 und 0,35–0,50 m; (2) anderer Hintergrund: ≤ 1,0 cm in beiden Bereichen; (3) Grau: ≤ 1,0 cm; (4) unter allen drei Hintergrund-Störungen Median-Fehler gegen Overhead in 0,20–0,50 m ≤ 3,5 cm; (5) Platte abgedeckt: Tor-Sichtbarkeit < 0,5 in ≥ 50 % der Ansichten 0,20–0,50 m; (6) Platte abgedeckt: Median-Verschiebung ≥ 3 cm in 0,20–0,50 m.
+
+**Ergebnis.** v18c@1, 0,20–0,50 m (n = 248), in cm; Verschiebung = Median |gestört − ungestört|:
+
+| Störung | Verschiebung | Fehler Median / p90 | Tor sichtbar < 0,5 |
+|---|---|---|---|
+| ungestört | – | 2,1 / 7,7 | 8 % |
+| Hintergrund → anderes Bild | 1,6 (0,20–0,35: 1,2; 0,35–0,50: 2,0) | 2,8 / 7,2 | 10 % |
+| Hintergrund → Grau | 2,2 (1,6; 2,6) | 3,6 / 8,4 | 6 % |
+| Hintergrund → Rauschen | 2,8 (1,7; 3,8) | 4,0 / 17,2 | 14 % |
+| Torplatte abgedeckt | 8,1 | 9,2 / 37,5 | **92 %** |
+
+Bei 0,50–0,70 m, wo mehr Hintergrund im Bild ist, verschiebt Rauschen um 6,4 cm, ein anderer Hintergrund um 2,5 cm.
+
+**Vergleich mit der Vorhersage.** (1) Rauschen ≤ 1,5 cm: 1,7 / 3,8 — daneben. (2) anderer Hintergrund ≤ 1,0 cm:
+1,2 / 2,0 — daneben. (3) Grau ≤ 1,0 cm: 1,6 / 2,6 — daneben. (4) Fehler ≤ 3,5 cm unter allen drei: anderes Bild 2,8,
+Grau 3,6, Rauschen 4,0 — daneben. (5) abgedeckt sichtbar < 0,5 in ≥ 50 %: 92 % — Treffer. (6) abgedeckt Verschiebung
+≥ 3 cm: 8,1 — Treffer. **2 von 6.**
+
+**Schluss.** Der Kopf liest den Torabstand vor allem aus der Platte: ohne sie hält er das Tor für unsichtbar, und der
+Abstand springt um 8 cm. Der Hintergrund trägt aber mehr mit, als ich erwartet hatte. Ein realistischer Tausch
+(Hintergrund eines anderen Live-Bilds) verschiebt im DONE-Bereich 0,20–0,35 m um 1,2 cm und hebt den Fehler von 2,1 auf
+2,8 cm; mit wachsendem Abstand und Hintergrund-Anteil wird es mehr. Für den DONE-Beleg nahe am Tor ist das klein, aber
+nicht null. Einschränkung: Die Masken kommen aus Overhead-Pose und Kamerageometrie und können am Plattenrand um eine
+Zelle danebenliegen; ein Teil der Verschiebung kann also von der Oberkante der Platte stammen. Folge für einen eigenen
+Torabstands-Kopf: Hintergrund-Tausch als Augmentierung im Training, und die Tests (2)–(4) als Abnahme mit der Schwelle
+„anderer Hintergrund ≤ 1 cm“.
+
+**Belege.** `results/hexa_goal_bg_test.jsonl`; `scripts/hexa_goal_bg_test.py`.
+
 ## Laufend / offen
 
-- HexaPush Hintergrund-Test des Torabstands (Nutzer 2026-12-23: „das Netz darf den Abstand zur Torplatte lernen“, nur den Hintergrund nicht), Vorhersage vor dem Lauf (2026-12-23): `scripts/hexa_goal_bg_test.py` auf dem Live-Holdout (`cip_live_v1`, Stempel ≥ 1797840622, Tor ≤ 22° neben der Kameraachse, Abstand Robotermitte → Torpunkt 0,15–0,70 m, 496 Tor-Ansichten). Jede Fovea- und Peripherie-Zelle wird über ihren Mittelstrahl (retina_v1, fovy 41, Linse 0,045 / 0,13 m, Neigung −6,5° + tilt, tatsächlicher Pan) als Torplatte / Tisch (mit Rand bis 6 cm) / Hintergrund markiert; die Arena-Lage folgt aus den Overhead-Torpositionen. Störungen: Hintergrund-Zellen → Zufallsrauschen, → Grau 128, → Hintergrund eines anderen Bilds; Torplatte → Tischfarbe des Bilds („abgedeckt“). Gemessen: Abstandskopf (Klassen-Auslese) von v18c@1, Verschiebung gegen ungestört, Fehler gegen Overhead, Tor-Sichtbarkeit des Encoders. Vorher gesehen: Diagnose vom selben Tag (ungestört 0,20–0,35 m Median-Fehler 2,3 cm); Masken-Kontrolle an 6 Bildern (Platte und Hintergrund grob richtig) und Anteile (Fovea Hintergrund 24 %, Tisch 20 %, Platte 57 %). Vorhersage: (1) Rauschen: Median-Verschiebung ≤ 1,5 cm in 0,20–0,35 und 0,35–0,50 m; (2) anderer Hintergrund: ≤ 1,0 cm in beiden Bereichen; (3) Grau: ≤ 1,0 cm; (4) unter allen drei Hintergrund-Störungen Median-Fehler gegen Overhead in 0,20–0,50 m ≤ 3,5 cm; (5) Platte abgedeckt: Tor-Sichtbarkeit < 0,5 in ≥ 50 % der Ansichten 0,20–0,50 m; (6) Platte abgedeckt: Median-Verschiebung ≥ 3 cm in 0,20–0,50 m.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.

@@ -177,7 +177,7 @@ def main():
                 p2 = perturb(per, MP, mode, rng, per[perm], MP[perm])
                 dd, vv = read(E, Rg, f2, p2, hd, gk)
             o = {}
-            for lo, hi in BINS:
+            for lo, hi in BINS + ((0.2, 0.5),):
                 m = (rt >= lo) & (rt < hi)
                 o[f"{lo}-{hi}"] = {"n": int(m.sum()),
                                    "err_med_cm": round(float(np.median(np.abs(dd[m] - rt[m]))) * 100, 1),
