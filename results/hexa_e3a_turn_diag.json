@@ -1,0 +1,1196 @@
+{
+ "motion_b1": {
+  "1": -2.05,
+  "2": 1.8002,
+  "3": 17.0999,
+  "4": -17.2002
+ },
+ "motion_train": {
+  "1": -1.7,
+  "2": 1.7,
+  "3": 16.15,
+  "4": -16.1
+ },
+ "cip_agree": [
+  21808,
+  22491
+ ],
+ "sources": {
+  "live_old": {
+   "episodes": 241,
+   "turns": {
+    "steps_w": 94468.0,
+    "turn_share": 0.2817,
+    "turn_cip_share_of_steps": 0.0091,
+    "turn_cip_share_of_turns": 0.0323,
+    "ge6": 2112.0,
+    "ge6_cip": 168.0,
+    "ge10": 1092.0,
+    "ge10_cip": 96.0
+   },
+   "motion": {
+    "BACK_cip": {
+     "n": 612,
+     "median_deg": 1.9
+    },
+    "BACK_free": {
+     "n": 573,
+     "median_deg": 1.8
+    },
+    "FWD_cip": {
+     "n": 376,
+     "median_deg": -1.8
+    },
+    "FWD_free": {
+     "n": 1238,
+     "median_deg": -1.9
+    },
+    "turn_first_cip": {
+     "n": 35,
+     "median_deg": 9.9
+    },
+    "turn_first_free": {
+     "n": 602,
+     "median_deg": 10.1
+    },
+    "turn_later_cip": {
+     "n": 71,
+     "median_deg": 14.7
+    },
+    "turn_later_free": {
+     "n": 3197,
+     "median_deg": 16.9
+    }
+   },
+   "replay_turn": {
+    "free_nogoal": {
+     "n": 2399,
+     "true_med": 17.0,
+     "e3a_med": 15.57,
+     "sum_ratio": 0.91,
+     "under_half": 0.055
+    },
+    "free_goal": {
+     "n": 1400,
+     "true_med": 14.7,
+     "e3a_med": 14.62,
+     "sum_ratio": 1.164,
+     "under_half": 0.121
+    },
+    "free_all": {
+     "n": 3799,
+     "true_med": 16.4,
+     "e3a_med": 15.39,
+     "sum_ratio": 0.99,
+     "under_half": 0.079
+    },
+    "cip_nogoal": {
+     "n": 61,
+     "true_med": 14.2,
+     "e3a_med": 13.03,
+     "sum_ratio": 0.922,
+     "under_half": 0.049
+    },
+    "cip_goal": {
+     "n": 45,
+     "true_med": 13.0,
+     "e3a_med": 11.58,
+     "sum_ratio": 1.094,
+     "under_half": 0.089
+    },
+    "cip_all": {
+     "n": 106,
+     "true_med": 13.7,
+     "e3a_med": 12.19,
+     "sum_ratio": 0.988,
+     "under_half": 0.066
+    }
+   },
+   "replay_ride": {
+    "no_ride": {
+     "n": 2350,
+     "true_med": 17.0,
+     "e3a_med": 15.66,
+     "b1_med": 17.2,
+     "e3a_ratio": 0.912,
+     "b1_ratio": 1.017,
+     "e3a_under_half": 0.049,
+     "b1_under_half": 0.001
+    },
+    "ride": {
+     "n": 82,
+     "true_med": 14.3,
+     "e3a_med": 12.85,
+     "b1_med": 17.2,
+     "e3a_ratio": 0.977,
+     "b1_ratio": 1.29,
+     "e3a_under_half": 0.061,
+     "b1_under_half": 0.0
+    }
+   },
+   "replay_since_goal": {
+    "0-5": {
+     "n": 1555,
+     "e3a_ratio": 0.973,
+     "e3a_under_half": 0.015
+    },
+    "5-15": {
+     "n": 649,
+     "e3a_ratio": 0.805,
+     "e3a_under_half": 0.105
+    },
+    "15-30": {
+     "n": 196,
+     "e3a_ratio": 0.82,
+     "e3a_under_half": 0.112
+    },
+    "30-": {
+     "n": 32,
+     "e3a_ratio": 0.719,
+     "e3a_under_half": 0.219
+    }
+   }
+  },
+  "sim_v7": {
+   "episodes": 240,
+   "turns": {
+    "steps_w": 60560.0,
+    "turn_share": 0.509,
+    "turn_cip_share_of_steps": 0.0067,
+    "turn_cip_share_of_turns": 0.0131,
+    "ge6": 1644.0,
+    "ge6_cip": 0.0,
+    "ge10": 684.0,
+    "ge10_cip": 0.0
+   },
+   "motion": {
+    "BACK_cip": {
+     "n": 332,
+     "median_deg": 1.88
+    },
+    "BACK_free": {
+     "n": 1541,
+     "median_deg": 1.94
+    },
+    "FWD_cip": {
+     "n": 84,
+     "median_deg": -1.78
+    },
+    "FWD_free": {
+     "n": 2510,
+     "median_deg": -1.81
+    },
+    "turn_first_cip": {
+     "n": 52,
+     "median_deg": 16.48
+    },
+    "turn_first_free": {
+     "n": 2826,
+     "median_deg": 16.05
+    },
+    "turn_later_cip": {
+     "n": 49,
+     "median_deg": 15.88
+    },
+    "turn_later_free": {
+     "n": 4756,
+     "median_deg": 16.55
+    }
+   },
+   "replay_turn": {
+    "free_nogoal": {
+     "n": 5659,
+     "true_med": 16.26,
+     "e3a_med": 14.11,
+     "sum_ratio": 0.838,
+     "under_half": 0.164
+    },
+    "free_goal": {
+     "n": 1923,
+     "true_med": 16.7,
+     "e3a_med": 16.09,
+     "sum_ratio": 1.021,
+     "under_half": 0.12
+    },
+    "free_all": {
+     "n": 7582,
+     "true_med": 16.35,
+     "e3a_med": 14.53,
+     "sum_ratio": 0.886,
+     "under_half": 0.153
+    },
+    "cip_nogoal": {
+     "n": 74,
+     "true_med": 16.46,
+     "e3a_med": 12.82,
+     "sum_ratio": 0.744,
+     "under_half": 0.23
+    },
+    "cip_goal": {
+     "n": 27,
+     "true_med": 16.19,
+     "e3a_med": 15.06,
+     "sum_ratio": 0.934,
+     "under_half": 0.185
+    },
+    "cip_all": {
+     "n": 101,
+     "true_med": 16.42,
+     "e3a_med": 13.27,
+     "sum_ratio": 0.794,
+     "under_half": 0.218
+    }
+   },
+   "replay_ride": {
+    "no_ride": {
+     "n": 5466,
+     "true_med": 16.31,
+     "e3a_med": 14.23,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.844,
+     "b1_ratio": 1.051,
+     "e3a_under_half": 0.158,
+     "b1_under_half": 0.0
+    },
+    "ride": {
+     "n": 146,
+     "true_med": 14.59,
+     "e3a_med": 12.77,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.861,
+     "b1_ratio": 1.17,
+     "e3a_under_half": 0.192,
+     "b1_under_half": 0.0
+    }
+   },
+   "replay_since_goal": {
+    "0-5": {
+     "n": 2436,
+     "e3a_ratio": 1.009,
+     "e3a_under_half": 0.043
+    },
+    "5-15": {
+     "n": 1797,
+     "e3a_ratio": 0.789,
+     "e3a_under_half": 0.159
+    },
+    "15-30": {
+     "n": 806,
+     "e3a_ratio": 0.674,
+     "e3a_under_half": 0.298
+    },
+    "30-": {
+     "n": 573,
+     "e3a_ratio": 0.519,
+     "e3a_under_half": 0.455
+    }
+   }
+  },
+  "sim_headlook": {
+   "episodes": 100,
+   "turns": {
+    "steps_w": 70176.0,
+    "turn_share": 0.3431,
+    "turn_cip_share_of_steps": 0.0499,
+    "turn_cip_share_of_turns": 0.1454,
+    "ge6": 588.0,
+    "ge6_cip": 36.0,
+    "ge10": 180.0,
+    "ge10_cip": 4.0
+   },
+   "motion": {
+    "BACK_cip": {
+     "n": 506,
+     "median_deg": 1.79
+    },
+    "BACK_free": {
+     "n": 1080,
+     "median_deg": 1.76
+    },
+    "FWD_cip": {
+     "n": 544,
+     "median_deg": -1.78
+    },
+    "FWD_free": {
+     "n": 2378,
+     "median_deg": -1.8
+    },
+    "turn_first_cip": {
+     "n": 513,
+     "median_deg": 15.06
+    },
+    "turn_first_free": {
+     "n": 2370,
+     "median_deg": 16.14
+    },
+    "turn_later_cip": {
+     "n": 356,
+     "median_deg": 15.08
+    },
+    "turn_later_free": {
+     "n": 2750,
+     "median_deg": 16.37
+    }
+   },
+   "replay_turn": {
+    "free_nogoal": {
+     "n": 3633,
+     "true_med": 16.28,
+     "e3a_med": 12.91,
+     "sum_ratio": 0.784,
+     "under_half": 0.206
+    },
+    "free_goal": {
+     "n": 1487,
+     "true_med": 16.16,
+     "e3a_med": 15.52,
+     "sum_ratio": 0.981,
+     "under_half": 0.16
+    },
+    "free_all": {
+     "n": 5120,
+     "true_med": 16.26,
+     "e3a_med": 13.43,
+     "sum_ratio": 0.84,
+     "under_half": 0.193
+    },
+    "cip_nogoal": {
+     "n": 669,
+     "true_med": 15.19,
+     "e3a_med": 11.43,
+     "sum_ratio": 0.733,
+     "under_half": 0.22
+    },
+    "cip_goal": {
+     "n": 200,
+     "true_med": 14.66,
+     "e3a_med": 12.6,
+     "sum_ratio": 0.915,
+     "under_half": 0.24
+    },
+    "cip_all": {
+     "n": 869,
+     "true_med": 15.07,
+     "e3a_med": 11.6,
+     "sum_ratio": 0.774,
+     "under_half": 0.224
+    }
+   },
+   "replay_ride": {
+    "no_ride": {
+     "n": 3761,
+     "true_med": 16.3,
+     "e3a_med": 12.84,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.772,
+     "b1_ratio": 1.05,
+     "e3a_under_half": 0.202,
+     "b1_under_half": 0.0
+    },
+    "ride": {
+     "n": 350,
+     "true_med": 14.34,
+     "e3a_med": 10.82,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.762,
+     "b1_ratio": 1.183,
+     "e3a_under_half": 0.194,
+     "b1_under_half": 0.0
+    }
+   },
+   "replay_since_goal": {
+    "0-5": {
+     "n": 1626,
+     "e3a_ratio": 0.907,
+     "e3a_under_half": 0.12
+    },
+    "5-15": {
+     "n": 1215,
+     "e3a_ratio": 0.743,
+     "e3a_under_half": 0.188
+    },
+    "15-30": {
+     "n": 643,
+     "e3a_ratio": 0.657,
+     "e3a_under_half": 0.269
+    },
+    "30-": {
+     "n": 627,
+     "e3a_ratio": 0.579,
+     "e3a_under_half": 0.368
+    }
+   }
+  },
+  "live_precal": {
+   "episodes": 7,
+   "turns": {
+    "steps_w": 3104.0,
+    "turn_share": 0.3196,
+    "turn_cip_share_of_steps": 0.0,
+    "turn_cip_share_of_turns": 0.0,
+    "ge6": 68.0,
+    "ge6_cip": 0.0,
+    "ge10": 32.0,
+    "ge10_cip": 0.0
+   },
+   "motion": {
+    "BACK_cip": {
+     "n": 19,
+     "median_deg": 3.4
+    },
+    "BACK_free": {
+     "n": 34,
+     "median_deg": 2.8
+    },
+    "FWD_cip": {
+     "n": 6,
+     "median_deg": -4.2
+    },
+    "FWD_free": {
+     "n": 42,
+     "median_deg": -2.9
+    },
+    "turn_first_free": {
+     "n": 41,
+     "median_deg": 8.7
+    },
+    "turn_later_free": {
+     "n": 104,
+     "median_deg": 16.1
+    }
+   },
+   "replay_turn": {
+    "free_nogoal": {
+     "n": 94,
+     "true_med": 15.25,
+     "e3a_med": 13.83,
+     "sum_ratio": 0.957,
+     "under_half": 0.053
+    },
+    "free_goal": {
+     "n": 51,
+     "true_med": 14.0,
+     "e3a_med": 16.3,
+     "sum_ratio": 1.302,
+     "under_half": 0.078
+    },
+    "free_all": {
+     "n": 145,
+     "true_med": 15.0,
+     "e3a_med": 14.04,
+     "sum_ratio": 1.075,
+     "under_half": 0.062
+    }
+   },
+   "replay_ride": {
+    "no_ride": {
+     "n": 93,
+     "true_med": 15.3,
+     "e3a_med": 13.89,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.948,
+     "b1_ratio": 1.184,
+     "e3a_under_half": 0.054,
+     "b1_under_half": 0.0
+    },
+    "ride": {
+     "n": 1,
+     "true_med": -5.0,
+     "e3a_med": 7.86,
+     "b1_med": 17.1,
+     "e3a_ratio": 7863412.376,
+     "b1_ratio": 17099900.0,
+     "e3a_under_half": 0.0,
+     "b1_under_half": 0.0
+    }
+   },
+   "replay_since_goal": {
+    "0-5": {
+     "n": 50,
+     "e3a_ratio": 1.06,
+     "e3a_under_half": 0.02
+    },
+    "5-15": {
+     "n": 31,
+     "e3a_ratio": 0.849,
+     "e3a_under_half": 0.065
+    },
+    "15-30": {
+     "n": 12,
+     "e3a_ratio": 0.866,
+     "e3a_under_half": 0.167
+    },
+    "30-": {
+     "n": 1,
+     "e3a_ratio": 0.661,
+     "e3a_under_half": 0.0
+    }
+   }
+  },
+  "live_postcal": {
+   "episodes": 34,
+   "turns": {
+    "steps_w": 139224.0,
+    "turn_share": 0.3336,
+    "turn_cip_share_of_steps": 0.0543,
+    "turn_cip_share_of_turns": 0.1628,
+    "ge6": 1464.0,
+    "ge6_cip": 144.0,
+    "ge10": 576.0,
+    "ge10_cip": 24.0
+   },
+   "motion": {
+    "BACK_cip": {
+     "n": 143,
+     "median_deg": -0.3
+    },
+    "BACK_free": {
+     "n": 454,
+     "median_deg": -0.4
+    },
+    "FWD_cip": {
+     "n": 179,
+     "median_deg": -0.3
+    },
+    "FWD_free": {
+     "n": 704,
+     "median_deg": 0.1
+    },
+    "turn_first_cip": {
+     "n": 127,
+     "median_deg": 8.7
+    },
+    "turn_first_free": {
+     "n": 500,
+     "median_deg": 9.8
+    },
+    "turn_later_cip": {
+     "n": 80,
+     "median_deg": 15.4
+    },
+    "turn_later_free": {
+     "n": 631,
+     "median_deg": 17.3
+    }
+   },
+   "replay_turn": {
+    "free_nogoal": {
+     "n": 741,
+     "true_med": 15.4,
+     "e3a_med": 12.83,
+     "sum_ratio": 0.837,
+     "under_half": 0.189
+    },
+    "free_goal": {
+     "n": 390,
+     "true_med": 13.8,
+     "e3a_med": 14.51,
+     "sum_ratio": 1.136,
+     "under_half": 0.133
+    },
+    "free_all": {
+     "n": 1131,
+     "true_med": 14.9,
+     "e3a_med": 13.31,
+     "sum_ratio": 0.935,
+     "under_half": 0.17
+    },
+    "cip_nogoal": {
+     "n": 153,
+     "true_med": 12.9,
+     "e3a_med": 12.4,
+     "sum_ratio": 0.948,
+     "under_half": 0.131
+    },
+    "cip_goal": {
+     "n": 54,
+     "true_med": 9.35,
+     "e3a_med": 12.26,
+     "sum_ratio": 1.482,
+     "under_half": 0.148
+    },
+    "cip_all": {
+     "n": 207,
+     "true_med": 12.3,
+     "e3a_med": 12.32,
+     "sum_ratio": 1.061,
+     "under_half": 0.135
+    }
+   },
+   "replay_ride": {
+    "no_ride": {
+     "n": 799,
+     "true_med": 15.2,
+     "e3a_med": 13.08,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.889,
+     "b1_ratio": 1.244,
+     "e3a_under_half": 0.151,
+     "b1_under_half": 0.0
+    },
+    "ride": {
+     "n": 59,
+     "true_med": 12.2,
+     "e3a_med": 12.32,
+     "b1_med": 17.2,
+     "e3a_ratio": 0.984,
+     "b1_ratio": 1.571,
+     "e3a_under_half": 0.136,
+     "b1_under_half": 0.0
+    }
+   },
+   "replay_since_goal": {
+    "0-5": {
+     "n": 336,
+     "e3a_ratio": 0.988,
+     "e3a_under_half": 0.071
+    },
+    "5-15": {
+     "n": 241,
+     "e3a_ratio": 0.888,
+     "e3a_under_half": 0.124
+    },
+    "15-30": {
+     "n": 126,
+     "e3a_ratio": 0.872,
+     "e3a_under_half": 0.19
+    },
+    "30-": {
+     "n": 155,
+     "e3a_ratio": 0.648,
+     "e3a_under_half": 0.329
+    }
+   }
+  },
+  "vd1": {
+   "episodes": 7,
+   "turns": {
+    "steps_w": 983.0,
+    "turn_share": 0.3703,
+    "turn_cip_share_of_steps": 0.1119,
+    "turn_cip_share_of_turns": 0.3022,
+    "ge6": 13.0,
+    "ge6_cip": 2.0,
+    "ge10": 5.0,
+    "ge10_cip": 1.0
+   },
+   "motion": {
+    "BACK_cip": {
+     "n": 8,
+     "median_deg": -1.3
+    },
+    "BACK_free": {
+     "n": 11,
+     "median_deg": 2.9
+    },
+    "FWD_cip": {
+     "n": 90,
+     "median_deg": 0.5
+    },
+    "FWD_free": {
+     "n": 89,
+     "median_deg": -0.1
+    },
+    "turn_first_cip": {
+     "n": 22,
+     "median_deg": 6.7
+    },
+    "turn_first_free": {
+     "n": 40,
+     "median_deg": 9.7
+    },
+    "turn_later_cip": {
+     "n": 27,
+     "median_deg": 16.0
+    },
+    "turn_later_free": {
+     "n": 105,
+     "median_deg": 16.8
+    }
+   },
+   "replay_turn": {
+    "free_nogoal": {
+     "n": 98,
+     "true_med": 16.35,
+     "e3a_med": 12.16,
+     "sum_ratio": 0.638,
+     "under_half": 0.418
+    },
+    "free_goal": {
+     "n": 47,
+     "true_med": 15.0,
+     "e3a_med": 5.01,
+     "sum_ratio": 0.497,
+     "under_half": 0.681
+    },
+    "free_all": {
+     "n": 145,
+     "true_med": 16.1,
+     "e3a_med": 7.52,
+     "sum_ratio": 0.596,
+     "under_half": 0.503
+    },
+    "cip_nogoal": {
+     "n": 36,
+     "true_med": 12.45,
+     "e3a_med": 11.03,
+     "sum_ratio": 1.325,
+     "under_half": 0.083
+    },
+    "cip_goal": {
+     "n": 13,
+     "true_med": 14.5,
+     "e3a_med": 0.53,
+     "sum_ratio": 0.119,
+     "under_half": 0.692
+    },
+    "cip_all": {
+     "n": 49,
+     "true_med": 12.7,
+     "e3a_med": 10.4,
+     "sum_ratio": 0.961,
+     "under_half": 0.245
+    }
+   },
+   "replay_ride": {
+    "no_ride": {
+     "n": 55,
+     "true_med": 16.4,
+     "e3a_med": 12.28,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.778,
+     "b1_ratio": 1.177,
+     "e3a_under_half": 0.273,
+     "b1_under_half": 0.0
+    },
+    "ride": {
+     "n": 7,
+     "true_med": 13.5,
+     "e3a_med": 15.5,
+     "b1_med": 17.1,
+     "e3a_ratio": 1.101,
+     "b1_ratio": 1.277,
+     "e3a_under_half": 0.0,
+     "b1_under_half": 0.0
+    }
+   },
+   "replay_since_goal": {
+    "0-5": {
+     "n": 30,
+     "e3a_ratio": 0.679,
+     "e3a_under_half": 0.3
+    },
+    "5-15": {
+     "n": 17,
+     "e3a_ratio": 0.679,
+     "e3a_under_half": 0.235
+    },
+    "15-30": {
+     "n": 5,
+     "e3a_ratio": 2.176,
+     "e3a_under_half": 0.0
+    },
+    "30-": {
+     "n": 10,
+     "e3a_ratio": 0.938,
+     "e3a_under_half": 0.2
+    }
+   }
+  },
+  "vd2": {
+   "episodes": 7,
+   "turns": {
+    "steps_w": 458.0,
+    "turn_share": 0.4869,
+    "turn_cip_share_of_steps": 0.0786,
+    "turn_cip_share_of_turns": 0.1614,
+    "ge6": 13.0,
+    "ge6_cip": 2.0,
+    "ge10": 6.0,
+    "ge10_cip": 0.0
+   },
+   "motion": {
+    "BACK_cip": {
+     "n": 6,
+     "median_deg": -0.8
+    },
+    "BACK_free": {
+     "n": 6,
+     "median_deg": -4.2
+    },
+    "FWD_cip": {
+     "n": 26,
+     "median_deg": -0.4
+    },
+    "FWD_free": {
+     "n": 37,
+     "median_deg": 0.1
+    },
+    "turn_first_cip": {
+     "n": 4,
+     "median_deg": 6.7
+    },
+    "turn_first_free": {
+     "n": 19,
+     "median_deg": 11.5
+    },
+    "turn_later_cip": {
+     "n": 12,
+     "median_deg": 14.2
+    },
+    "turn_later_free": {
+     "n": 86,
+     "median_deg": 17.4
+    }
+   },
+   "replay_turn": {
+    "free_nogoal": {
+     "n": 72,
+     "true_med": 17.3,
+     "e3a_med": 15.87,
+     "sum_ratio": 0.899,
+     "under_half": 0.139
+    },
+    "free_goal": {
+     "n": 33,
+     "true_med": 15.4,
+     "e3a_med": 15.79,
+     "sum_ratio": 1.147,
+     "under_half": 0.091
+    },
+    "free_all": {
+     "n": 105,
+     "true_med": 16.4,
+     "e3a_med": 15.85,
+     "sum_ratio": 0.971,
+     "under_half": 0.124
+    },
+    "cip_nogoal": {
+     "n": 7,
+     "true_med": 12.8,
+     "e3a_med": 9.75,
+     "sum_ratio": 0.768,
+     "under_half": 0.286
+    },
+    "cip_goal": {
+     "n": 9,
+     "true_med": 14.2,
+     "e3a_med": 13.59,
+     "sum_ratio": 1.008,
+     "under_half": 0.111
+    },
+    "cip_all": {
+     "n": 16,
+     "true_med": 13.65,
+     "e3a_med": 11.3,
+     "sum_ratio": 0.909,
+     "under_half": 0.188
+    }
+   },
+   "replay_ride": {
+    "no_ride": {
+     "n": 67,
+     "true_med": 16.5,
+     "e3a_med": 15.97,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.948,
+     "b1_ratio": 1.049,
+     "e3a_under_half": 0.09,
+     "b1_under_half": 0.0
+    },
+    "ride": {
+     "n": 1,
+     "true_med": 6.7,
+     "e3a_med": 3.69,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.55,
+     "b1_ratio": 2.552,
+     "e3a_under_half": 0.0,
+     "b1_under_half": 0.0
+    }
+   },
+   "replay_since_goal": {
+    "0-5": {
+     "n": 46,
+     "e3a_ratio": 0.993,
+     "e3a_under_half": 0.022
+    },
+    "5-15": {
+     "n": 16,
+     "e3a_ratio": 0.784,
+     "e3a_under_half": 0.312
+    },
+    "30-": {
+     "n": 6,
+     "e3a_ratio": 0.979,
+     "e3a_under_half": 0.0
+    }
+   }
+  },
+  "vd3": {
+   "episodes": 4,
+   "turns": {
+    "steps_w": 1381.0,
+    "turn_share": 0.3099,
+    "turn_cip_share_of_steps": 0.1354,
+    "turn_cip_share_of_turns": 0.4369,
+    "ge6": 23.0,
+    "ge6_cip": 9.0,
+    "ge10": 7.0,
+    "ge10_cip": 2.0
+   },
+   "motion": {
+    "BACK_cip": {
+     "n": 18,
+     "median_deg": -0.3
+    },
+    "BACK_free": {
+     "n": 8,
+     "median_deg": 1.1
+    },
+    "FWD_cip": {
+     "n": 188,
+     "median_deg": 0.0
+    },
+    "FWD_free": {
+     "n": 56,
+     "median_deg": 0.1
+    },
+    "turn_first_cip": {
+     "n": 23,
+     "median_deg": 9.7
+    },
+    "turn_first_free": {
+     "n": 39,
+     "median_deg": 11.6
+    },
+    "turn_later_cip": {
+     "n": 54,
+     "median_deg": 15.1
+    },
+    "turn_later_free": {
+     "n": 72,
+     "median_deg": 17.0
+    }
+   },
+   "replay_turn": {
+    "free_nogoal": {
+     "n": 89,
+     "true_med": 16.0,
+     "e3a_med": 8.88,
+     "sum_ratio": 0.507,
+     "under_half": 0.427
+    },
+    "free_goal": {
+     "n": 22,
+     "true_med": 15.15,
+     "e3a_med": 3.18,
+     "sum_ratio": 0.712,
+     "under_half": 0.636
+    },
+    "free_all": {
+     "n": 111,
+     "true_med": 15.7,
+     "e3a_med": 8.28,
+     "sum_ratio": 0.547,
+     "under_half": 0.468
+    },
+    "cip_nogoal": {
+     "n": 63,
+     "true_med": 13.7,
+     "e3a_med": 11.18,
+     "sum_ratio": 1.04,
+     "under_half": 0.381
+    },
+    "cip_goal": {
+     "n": 14,
+     "true_med": 12.0,
+     "e3a_med": 8.94,
+     "sum_ratio": -0.968,
+     "under_half": 0.357
+    },
+    "cip_all": {
+     "n": 77,
+     "true_med": 13.4,
+     "e3a_med": 10.4,
+     "sum_ratio": 0.711,
+     "under_half": 0.377
+    }
+   },
+   "replay_ride": {
+    "no_ride": {
+     "n": 73,
+     "true_med": 15.8,
+     "e3a_med": 11.9,
+     "b1_med": 17.1,
+     "e3a_ratio": 0.633,
+     "b1_ratio": 1.134,
+     "e3a_under_half": 0.384,
+     "b1_under_half": 0.0
+    },
+    "ride": {
+     "n": 8,
+     "true_med": 14.05,
+     "e3a_med": 13.23,
+     "b1_med": 17.1,
+     "e3a_ratio": 1.043,
+     "b1_ratio": 1.206,
+     "e3a_under_half": 0.0,
+     "b1_under_half": 0.0
+    }
+   },
+   "replay_since_goal": {
+    "0-5": {
+     "n": 30,
+     "e3a_ratio": 0.253,
+     "e3a_under_half": 0.467
+    },
+    "5-15": {
+     "n": 26,
+     "e3a_ratio": 1.023,
+     "e3a_under_half": 0.077
+    },
+    "15-30": {
+     "n": 9,
+     "e3a_ratio": 1.824,
+     "e3a_under_half": 0.222
+    },
+    "30-": {
+     "n": 16,
+     "e3a_ratio": 0.416,
+     "e3a_under_half": 0.625
+    }
+   }
+  }
+ },
+ "replay_train_all": {
+  "ride": {
+   "no_ride": {
+    "n": 12469,
+    "true_med": 16.4,
+    "e3a_med": 14.05,
+    "b1_med": 17.1,
+    "e3a_ratio": 0.839,
+    "b1_ratio": 1.055,
+    "e3a_under_half": 0.15,
+    "b1_under_half": 0.0
+   },
+   "ride": {
+    "n": 638,
+    "true_med": 14.2,
+    "e3a_med": 11.86,
+    "b1_med": 17.1,
+    "e3a_ratio": 0.829,
+    "b1_ratio": 1.223,
+    "e3a_under_half": 0.171,
+    "b1_under_half": 0.0
+   }
+  },
+  "since_goal": {
+   "0-5": {
+    "n": 6003,
+    "e3a_ratio": 0.972,
+    "e3a_under_half": 0.058
+   },
+   "5-15": {
+    "n": 3933,
+    "e3a_ratio": 0.783,
+    "e3a_under_half": 0.156
+   },
+   "15-30": {
+    "n": 1783,
+    "e3a_ratio": 0.696,
+    "e3a_under_half": 0.259
+   },
+   "30-": {
+    "n": 1388,
+    "e3a_ratio": 0.562,
+    "e3a_under_half": 0.396
+   }
+  }
+ },
+ "replay_vd1_vd3": {
+  "ride": {
+   "no_ride": {
+    "n": 128,
+    "true_med": 16.0,
+    "e3a_med": 12.09,
+    "b1_med": 17.1,
+    "e3a_ratio": 0.694,
+    "b1_ratio": 1.152,
+    "e3a_under_half": 0.336,
+    "b1_under_half": 0.0
+   },
+   "ride": {
+    "n": 15,
+    "true_med": 13.6,
+    "e3a_med": 14.73,
+    "b1_med": 17.1,
+    "e3a_ratio": 1.07,
+    "b1_ratio": 1.238,
+    "e3a_under_half": 0.0,
+    "b1_under_half": 0.0
+   }
+  },
+  "since_goal": {
+   "0-5": {
+    "n": 60,
+    "e3a_ratio": 0.455,
+    "e3a_under_half": 0.383
+   },
+   "5-15": {
+    "n": 43,
+    "e3a_ratio": 0.88,
+    "e3a_under_half": 0.14
+   },
+   "15-30": {
+    "n": 14,
+    "e3a_ratio": 1.938,
+    "e3a_under_half": 0.143
+   },
+   "30-": {
+    "n": 26,
+    "e3a_ratio": 0.601,
+    "e3a_under_half": 0.462
+   }
+  }
+ },
+ "train_total": {
+  "steps_w": 367532.0,
+  "turn_share": 0.3508,
+  "turn_cip_share_of_steps": 0.0335,
+  "turn_cip_share_of_turns": 0.0956,
+  "ge6": 5876.0,
+  "ge6_cip": 348.0,
+  "ge10": 2564.0,
+  "ge10_cip": 124.0
+ },
+ "fwd_recent": {
+  "FWD": {
+   "n": 145,
+   "median_true_e3a_b1": [
+    -0.1,
+    0.05,
+    -2.05
+   ],
+   "mean_true_e3a_b1": [
+    -0.15,
+    -0.36,
+    -2.05
+   ]
+  },
+  "BACK": {
+   "n": 18,
+   "median_true_e3a_b1": [
+    0.7,
+    2.15,
+    1.8
+   ],
+   "mean_true_e3a_b1": [
+    1.12,
+    3.0,
+    1.8
+   ]
+  }
+ }
+}

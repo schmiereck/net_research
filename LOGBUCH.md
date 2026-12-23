@@ -13062,6 +13062,62 @@ Bedingung „dieses Tor > 1 m, das andere näher“ nie erfüllt.
 **Belege.** `results/hexa_e3a_goalgate.jsonl`; `scripts/hexa_e3a_goalgate.py`; `netresearch/hexa_e3a.py`
 (`GoalGate`, `E3aServer`); `scripts/policy_server.py`.
 
+## 2026-12-23 — HexaPush: Warum die E3a-Gier bei Kreuzaufgaben kippt (ohne Vorhersage)
+
+**Frage.** HighLevel: Auf live vd3 (4 Kreuzaufgaben) und vd1 kippt die E3a-Pose (H8all-s1) in 6 von 12 Läufen, zuerst die Gier, meist beim Drehen und ohne Tor im Bild (Beispiel 1798052978 t24–25: echt +18/+14°, E3a +2/−1°). (1) Sieht H1 die vorige Aktion, und fehlt im Training das lange Drehen mit Dose? (2) Steckt der falsche FWD/BACK-Drift aus der Sim auch im Training von H8all? (3) Vorschlag für ein Nachtraining. Diagnose ohne Training, daher ohne Vorhersage.
+
+**Gemacht.** `scripts/hexa_e3a_turn_diag.py`, ein Prozess. Trainingssatz genau wie H8all (`--stack --live2 --headlook --live-all --oversample 6`): 622 Episoden. Gewichte je Kopie wie im Training: 4 je Episode, 24 für Live-Läufe nach der Kalibrierung. Neue Live-Läufe vd1/vd2/vd3 sind nicht im Training. Encoder-Cache v18c@1 für vd2/vd3 nachgerechnet. Dose im Schieber geometrisch aus der Wahrheit; das stimmt live in 97 % der Schritte mit `gt_can_in_pusher` überein. Ein Drehsegment ist eine Folge gleichgerichteter Drehbefehle. Nachrechnung von H8all-s1 auf allen 622 Trainings- und 18 neuen Episoden. Pro Drehschritt (amount_cycles 1, gültige Wahrheit) verglichen: wahrer Gierzuwachs, E3a-Zuwachs und der Zuwachs des inneren E3aB1 von H1, der mit fester Schritttabelle rechnet. Ausgewertet in Drehrichtung, ohne Tor im nächsten Bild und nur solange E3a noch nicht mehr als 45° daneben liegt.
+
+**Ergebnis.**
+
+H1 bekommt die vorige Aktion (one-hot und Zyklen) und die Lage seines inneren E3aB1. Dieser zählt mit MOTION_B1 17° je Drehschritt, −2,05° je FWD und +1,8° je BACK. Im Beispiel 1798052978 t23–27 folgt der innere B1 der Wahrheit auf 1–4° (160/177/−165/−148° gegen echt 164/178/−165/−152°); das GRU hält die Gier fast fest (146/145/154/171°).
+
+E3a-Zuwachs / wahrer Zuwachs je Drehschritt ohne Torsicht, nach Schritten seit der letzten Torsicht:
+
+| | 0–5 | 5–15 | 15–30 | ≥ 30 |
+|---|---|---|---|---|
+| Trainingssatz gesamt (n 13107) | 0,97 | 0,78 | 0,70 | 0,56 |
+| Anteil Schritte mit E3a < halber Drehung | 6 % | 16 % | 26 % | 40 % |
+| vd1 + vd3 (n 143) | 0,46 | 0,88 | 1,94 | 0,60 |
+
+Der innere B1 zählt in allen Gruppen voll (1,05–1,2, weil 17° größer ist als die wahre Drehung).
+
+Eine „mitfahrende“ Dose (nah, gleiche Peilung vor und nach dem Schritt) macht im Training keinen Unterschied: 0,83 gegen 0,84 ohne. In vd1+vd3 ist es 1,07 gegen 0,69 (15 gegen 128 Schritte).
+
+Drehen mit Dose im Schieber:
+- Training: 9,6 % der Drehschritte (3,4 % aller Schritte). 57 Segmente mit ≥ 6 Drehungen am Stück mit Dose, 26 mit ≥ 10 (≈ 160°). Diese kommen fast nur aus alten Live-Läufen (42 / 24).
+- vd3: 44 % der Drehschritte (13,5 % aller Schritte), in 4 Läufen 9 bzw. 2 solche Segmente.
+- Lange Drehungen ohne Dose sind im Training häufig: 521 Segmente mit ≥ 10 Drehungen.
+- Blinde Strecken ≥ 30 Schritte: 11 % der Trainings-Drehschritte, 20 % in vd3.
+
+Wahre Bewegung je Schritt (Median):
+
+| Quelle | FWD | BACK | erste Drehung | weitere Drehungen |
+|---|---|---|---|---|
+| Sim v7 / Kopfblick-Sim | −1,8° | +1,8° | 15–16° | 15–16,5° |
+| alte Live-Läufe (vor der Kalibrierung) | −1,9° | +1,8° | 10° | 15–17° |
+| Live nach der Kalibrierung (Training) | 0 bis −0,3° | −0,3 bis −0,4° | 9–10° | 15–17° |
+| vd1–vd3 | 0 bis 0,5° | gemischt | 7–12° | 14–17° |
+
+Sim und alte Live-Läufe machen gewichtet 62 % der Trainingsschritte aus.
+
+Auf vd1–vd3 zählt E3a pro FWD-Schritt im Mittel −0,36° (echt −0,15°, innerer B1 −2,05°, n 145). Pro BACK-Schritt sind es +3,0° (echt +1,1°, B1 +1,8°, n 18).
+
+**Schluss.**
+- Die Gier kippt nicht, weil H1 die Aktion nicht sieht. Der innere B1 zählt jede Drehung voll.
+- Das GRU dämpft Drehungen ohne Torsicht umso stärker, je länger die letzte Torsicht her ist. Das hat es so gelernt: Schon im eigenen Trainingssatz zählt es nach ≥ 30 blinden Schritten nur 56 % der Drehung, in der Sim wie live.
+- Kreuzaufgaben verdoppeln die langen blinden Strecken und häufen Drehungen mit Dose. Das macht die Dämpfung live sichtbar. Eine eigene Wirkung der Dose im Schieber ist nicht nachweisbar.
+- Der FWD/BACK-Drift steckt zwar in Sim, alten Live-Läufen und der B1-Tabelle, das GRU korrigiert ihn bei FWD aber schon weg. Er ist nicht die Ursache.
+- Der kürzere erste Drehschritt (live 9–10°, Sim 16°) kostet B1 etwa 7° je Drehsegment, das GRU dämpft ohnehin.
+- Vorbehalt: In vd1+vd3 sind die Gruppen klein (14–60 Schritte), und die Zahlen dort schwanken stark.
+- Vorschlag an HighLevel, Start nur mit Thomas' Go:
+  1. Tor-Ausfall als Augmentierung: Fenster von 20–60 Schritten, in denen Torsichtungen in Trainingskopien gelöscht sind; das Ziel bleibt die Wahrheit.
+  2. Der innere B1 rechnet nach der Kalibrierung mit der gemessenen Tabelle (`--motion2`).
+  3. vd1/vd2/vd3 bleiben draußen und dienen der Abnahme.
+  4. Kreuzaufgaben in der Sim nur, falls 1–3 nicht reichen.
+
+**Belege.** `results/hexa_e3a_turn_diag.json`, `scripts/hexa_e3a_turn_diag.py`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
