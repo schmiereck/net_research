@@ -13156,6 +13156,32 @@ Mit Dose im Schieber liegt der Winkel nahe am Zufall: Live→vd 19,0° / 39,1° 
 
 **Belege.** `results/hexa_rail_probe.json`, `scripts/hexa_rail_probe.py`.
 
+## 2026-12-23 — HexaPush: Kamera-Neigung in `in_view`, −4,5° gegen −7,5° (ohne Vorhersage)
+
+**Frage.** HighLevel: Lohnt es sich, in HexaPush `robot/target_memory` das Kameramodell (CAM_X 0,035, CAM_Z 0,13, PITCH −4,5°) auf die Sim-Geometrie v6/v7 umzustellen (0,045 / 0,14 / −7,5°; ProveNets Bandenfit −7,0 ± 0,5°)? Wie oft sagt `in_view` „müsste zu sehen sein“, obwohl die Dose nicht erkannt wird, und umgekehrt?
+
+**Gemacht.** `scripts/hexa_inview_pitch.py`, ein Prozess.
+- Alle 600 Live-Läufe mit Overhead und e3a-Cache; je Frame und Objekt die Körperlage aus der Wahrheit.
+- Pan tatsächlich (`live_head`), Tilt wie befohlen.
+- `in_view` direkt aus HexaPush aufgerufen; für „neu“ werden die Modulkonstanten getauscht.
+- „Erkannt“ heißt v18c@1 vis > 0,5. Dosen im Schieber laufen getrennt.
+
+**Ergebnis.**
+- Die neue Neigung nimmt nur Fälle aus dem Sichtfeld heraus, sie fügt keine hinzu.
+- Dosen außerhalb des Schiebers: Betroffen sind 536 von 155 000 Frames (0,3 %). In diesen Frames wird die Dose nur zu 25–48 % erkannt, wo beide Modelle „im Bild“ sagen, zu 82–93 %. Dort hat das neue Modell also recht.
+- Der Anteil „im Bild, aber nicht erkannt“ sinkt je Abstandsklasse um höchstens 1,5 Prozentpunkte (0,2–0,3 m: 13,6 → 12,1 %; 0,3–0,5 m: 9,8 → 8,6 %). Der Anteil „erkannt, aber laut `in_view` draußen“ steigt um 0,3–1 Punkte.
+- Dosen im Schieber: 99 → 96 % „im Bild“. In den 203 strittigen Frames ist die Dose aber zu 77 % erkannt; dort liegt das alte Modell näher.
+- Tore: Unterschiede unter 2 Punkte.
+
+**Schluss.**
+- Die Neigung ist für `in_view` fast egal. Die Fehlalarme „müsste zu sehen sein“ (8–14 % bei 0,2–0,9 m) kommen von etwas anderem: Bildrand, Verdeckung, Erkennungsgrenzen.
+- Die Nutzer von `in_view` live arbeiten mit 10° Rand und ab 0,22–0,30 m: `can_guard`, `ObjectMemory`, `PoseFilter`, `e3a_remote.clear_in_view`. Dort ändert sich praktisch nichts.
+- rl_push hängt nicht davon ab: `sim/rl_push_env.py` hat einen eigenen Sichtkegel (±30°, r > 0,11 m).
+- Der E3a-Stack-Export nutzt `in_view` nur im gt-Modus.
+- Eine Umstellung lohnt höchstens der Einheitlichkeit wegen.
+
+**Belege.** `results/hexa_inview_pitch.json`, `scripts/hexa_inview_pitch.py`.
+
 ## Laufend / offen
 
 - HexaPush N2, H9 (Tor-Ausfall im E3a-Training), Vorhersage vor dem Lauf (2026-12-23, Vorschlag aus der Gier-Diagnose 8a1c897, mit HighLevel abgestimmt; Start nur mit Thomas' Go): H8all-Rezept (`hexa_e3a_learn.py --enc v18c@1 --stack --live2 --headlook --live-all --oversample 6 --pan-max 65 --stall-keep 0.5 --yvs 1.5`), dazu `--goal-drop 0.3 --drop-len 20 60 --drop-turn 0.8`: in 30 % der Trainingskopien 1–2 Fenster von 20–60 Schritten ohne Torsichtung, für den GRU-Eingang und den inneren E3aB1. Ein Fenster liegt mit 80 % Wahrscheinlichkeit über einer Drehung. Maskiert sind 11 % der Frames; 42 % der Fenster-Frames sind Drehschritte, gegen 35 % insgesamt; 13 % aller Drehschritte liegen in Fenstern. Kein `--motion2`: H4b brachte am 19.12. nichts Sicheres, und eine live-spezifische B1-Tabelle würde die Sim-Prüfung verzerren. vd1–vd3 stehen nicht im Manifest, sind also nicht im Training. Seeds 0/1, Wahl nach Val-NLL (nicht auf vd), beide Seeds werden gemeldet. Mit `--goal-drop 0` ist der Aufbau bit-gleich zu vorher (max. Abweichung 0,0). Auswertung `scripts/hexa_e3a_drop_eval.py`. Vorher gesehen: die Gier-Diagnose und die Basislinie H8all-s1 aus `results/hexa_e3a_drop_eval.jsonl`. Diese Basislinie: vd1+vd3 Gier > 45° 44,3 %, Kipper in 9/11 Läufen (≥ 3 Schritte > 45°); vh8+vh9s+vh10 Pose p90 16,8 cm; live_ab p90 11,7 cm; Sim-Val mit künstlichen Fenstern Drehverhältnis 0,79, Erholung ≤ 5 Schritte 73,5 %; natürliche blinde Strecken live 73,7 %. Vorhersage für den gewählten Seed: (1) Sim-Val-Fenster Drehverhältnis ≥ 0,90; (2) vd1+vd3 Anteil Gier > 45° ≤ 22 %; (3) vd1+vd3 Kipper ≤ 5/11; (4) vh8+vh9s+vh10 Pose p90 ≤ 19,3 cm und live_ab p90 ≤ 13,5 cm; (5) Erholung ≤ 5 Schritte höchstens 5 Prozentpunkte unter H8all-s1, in der Sim-Val (≥ 68,5 %) und live (≥ 68,7 %).
