@@ -12568,8 +12568,52 @@ bis blass gelbgrün in der Randomisierung.
 **Belege.** `results/hexa_ycolor_twin.jsonl` (3 Zeilen), `results/hexa_light_robust.jsonl` (3 Zeilen);
 `scripts/hexa_ycolor_twin.py`, `scripts/hexa_light_robust.py`.
 
+## 2026-12-23 — HexaPush Beleuchtungs-Studie: Farben unabhängig vom Licht (v17sfl, v17sl)
+
+**Frage.** Wird die Farberkennung im Schieber lichtunabhängiger, wenn das Training jedes Bild zufällig im Weißabgleich,
+in der Sättigung und im Gamma verfälscht? Und reicht diese Augmentierung allein, ohne Live-Gelb-Bilder?
+
+**Gemacht.** Worker-Jobs `v17sfl` Seed 0 / 1 (v17sfy-Rezept + `--aug-strong`) und `v17sl` (nur `--aug-strong`, ohne
+Live-Schieber-Strom); danach T1 `hexa_cip_ft_eval.py`, T2 `hexa_light_robust.py`, T3 `hexa_ycolor_twin.py --rgb
+0.82,0.90,0.55`. Vorhersage vor dem Lauf:
+
+> HexaPush Beleuchtungs-Studie: Farben unabhängig vom Licht (Nutzer 2026-12-23: „Farb-Erkennung möglichst von der Beleuchtung unabhängig“, Studie „sinnvoll“), Vorhersage vor dem Lauf (2026-12-23): neue Option `hexa_percept.py --aug-strong`: zusätzlich zur bisherigen Augmentierung je Bild ein Weißabgleich-Fehler warm/kühl t ±0,25 (R × (1+t), B × (1−t)) und grün/magenta u ±0,15 (G × (1+u)), Sättigung × 0,55–1,25 um den Grauwert, Gamma 0,8–1,25. Worker-Jobs: `v17sfl` = v17sfy-Rezept (Feintuning von v17s, Live-Schieber-Strom vor 1797840622, 10000 Updates, lr 3e-4) + `--aug-strong`, Seeds 0 und 1; `v17sl` = Feintuning von v17s mit `--aug-strong` ohne Live-Schieber-Strom (wie Kontrolle v17sfk). Tests: T1 `hexa_cip_ft_eval.py` (zeitlicher Holdout A/B); T2 `hexa_light_robust.py` (Live-Testbilder unter 9 festen Lichtbedingungen); T3 `hexa_ycolor_twin.py` (Sim-Zwillinge mit blass gelbgrüner Dose 0,82 / 0,90 / 0,55 = Live-Aussehen). Vorher gesehen: Einträge vom selben Tag; T2-Grundlinie v17s / v17sfy / v17sfyc (Spannweite Gelb p ≥ 0,1: 0,29 / 0,38 / 0,42; Gelb p ≥ 0,1 unter „blass“ 0,10 / 0,46 / 0,30; R/G/B-Spannweite je 0,16); T3 v17s 0,32, v18c 0,31, v17sfyc 0,27; T1 v17sfy A AUC 0,87, v17sfk 0,69. Vorhersage: (1) T2 v17sfl Seed 0 Spannweite Gelb p ≥ 0,1 ≤ 0,20; (2) T2 v17sfl Seed 0 Gelb p ≥ 0,1 unter „blass“ ≥ 0,65; (3) T1 v17sfl Seed 0 A AUC ≥ 0,85; (4) T3 v17sl (ohne Live-Gelb-Bilder) Gelb p ≥ 0,1 auf blass gelbgrünen Zwillingen ≥ 0,60; (5) T1 v17sl A AUC ≥ 0,75; (6) v17sfl Seed 1 A AUC höchstens 0,05 neben Seed 0; (7) T2 v17sfl Seed 0 R/G/B-Spannweite ≤ 0,10.
+
+**Ergebnis.**
+
+| Netz | T1 A AUC / Recall @ Stopp-FA 0,067 | T1 B AUC | T1 A Gelb p ≥ 0,1 / Stopp-FA | T2 Gelb p ≥ 0,1 neutral → blass | T2 Spannweite Gelb p ≥ 0,1 / Gelb-AUC / R/G/B | T3 blass gelbgrüne Zwillinge p ≥ 0,1 / AUC |
+|---|---|---|---|---|---|---|
+| v17s | 0,69 / 0,28 | 0,71 | 0,26 / 0,07 | 0,26 → 0,10 | 0,29 / 0,065 / 0,17 | 0,32 / 0,75 |
+| v17sfy | 0,87 / 0,62 | 0,67 | 0,79 / 0,17 | 0,77 → 0,46 | 0,38 / 0,068 / 0,16 | 0,50 / 0,83 |
+| **v17sfl s0** | **0,87 / 0,62** | 0,65 | 0,84 / 0,24 | **0,82 → 0,68** | **0,17 / 0,044 / 0,05** | **0,67 / 0,85** |
+| v17sfl s1 | 0,88 / 0,62 | 0,64 | 0,84 / 0,23 | 0,82 → 0,68 | 0,18 / 0,045 / 0,05 | – |
+| v17sl | 0,67 / 0,27 | 0,70 | 0,24 / 0,06 | 0,24 → 0,16 | 0,17 / 0,072 / 0,07 | 0,42 / 0,75 |
+
+(v17s- und v17sfy-Zeilen aus den Einträgen vom selben Tag; v17sfy in T3 neu gerechnet.) Replay mit der Live-Regel
+(Gelb, 6 Test-Episoden): v17sfl s0 und s1 wie v17sfy 2 richtige und 4 zu frühe Fänge; v17sl 3 richtige, 3 zu frühe
+(wie v17s).
+
+**Vergleich mit der Vorhersage.** (1) Spannweite 0,17 ≤ 0,20 — Treffer. (2) „blass“ 0,68 ≥ 0,65 — Treffer.
+(3) A AUC 0,874 ≥ 0,85 — Treffer. (4) v17sl auf blass gelbgrünen Zwillingen 0,42 < 0,60 — daneben. (5) v17sl A AUC
+0,67 < 0,75 — daneben. (6) Seed 1 0,881 neben 0,874 — Treffer. (7) R/G/B-Spannweite 0,05 ≤ 0,10 — Treffer.
+**5 von 7.**
+
+**Schluss.** Die starke Licht-Augmentierung macht v17sfl deutlich lichtfester, ohne auf dem Holdout etwas zu kosten:
+Gelb unter blassen Farben 0,68 statt 0,46, Spannweite über die 9 Lichtbedingungen 0,17 statt 0,38, Rot / Grün / Blau
+schwanken nur noch um 0,05 statt 0,16; beide Seeds gleich. Ehrliche Einschränkung: die Recall-Spannweite bei p ≥ 0,1
+hängt an der Schwelle; die schwellenfreie Gelb-AUC-Spannweite sinkt nur mäßig (0,068 → 0,044), und v17sfl feuert bei
+p ≥ 0,1 im Stopp-Bereich öfter (0,24 gegen 0,17). Unter der Live-Regel fängt v17sfl wie v17sfy zu früh; live
+brauchte es also wieder eine Bias-Kalibrierung wie bei v17sfyc. Die Augmentierung allein (v17sl) lehrt Gelb nicht:
+auf Live-Bildern bleibt sie auf v17s-Niveau, auf den blassen Zwillingen hebt sie nur von 0,32 auf 0,42. Die
+Live-Gelb-Bilder sind der Hebel für Gelb, die Augmentierung macht ihn lichtfest. Meine Erwartung, dass zufälliger
+Weißabgleich das blasse Gelbgrün schon abdeckt, war falsch: der Farbton der echten Dose (79°) liegt außerhalb dessen,
+was ein Weißabgleich-Fehler aus Ocker (48°) macht.
+
+**Belege.** `results/hexa_percept.jsonl` (v17sfl s0 / s1, v17sl), `results/hexa_cip_ft.jsonl`,
+`results/hexa_light_robust.jsonl`, `results/hexa_ycolor_twin.jsonl` (je neue Zeilen); Worker-Jobs
+20261223-085512-hexa_percept_v17sfl, 20261223-085512-hexa_percept_v17sfl_s1, 20261223-085513-hexa_percept_v17sl.
+
 ## Laufend / offen
 
-- HexaPush Beleuchtungs-Studie: Farben unabhängig vom Licht (Nutzer 2026-12-23: „Farb-Erkennung möglichst von der Beleuchtung unabhängig“, Studie „sinnvoll“), Vorhersage vor dem Lauf (2026-12-23): neue Option `hexa_percept.py --aug-strong`: zusätzlich zur bisherigen Augmentierung je Bild ein Weißabgleich-Fehler warm/kühl t ±0,25 (R × (1+t), B × (1−t)) und grün/magenta u ±0,15 (G × (1+u)), Sättigung × 0,55–1,25 um den Grauwert, Gamma 0,8–1,25. Worker-Jobs: `v17sfl` = v17sfy-Rezept (Feintuning von v17s, Live-Schieber-Strom vor 1797840622, 10000 Updates, lr 3e-4) + `--aug-strong`, Seeds 0 und 1; `v17sl` = Feintuning von v17s mit `--aug-strong` ohne Live-Schieber-Strom (wie Kontrolle v17sfk). Tests: T1 `hexa_cip_ft_eval.py` (zeitlicher Holdout A/B); T2 `hexa_light_robust.py` (Live-Testbilder unter 9 festen Lichtbedingungen); T3 `hexa_ycolor_twin.py` (Sim-Zwillinge mit blass gelbgrüner Dose 0,82 / 0,90 / 0,55 = Live-Aussehen). Vorher gesehen: Einträge vom selben Tag; T2-Grundlinie v17s / v17sfy / v17sfyc (Spannweite Gelb p ≥ 0,1: 0,29 / 0,38 / 0,42; Gelb p ≥ 0,1 unter „blass“ 0,10 / 0,46 / 0,30; R/G/B-Spannweite je 0,16); T3 v17s 0,32, v18c 0,31, v17sfyc 0,27; T1 v17sfy A AUC 0,87, v17sfk 0,69. Vorhersage: (1) T2 v17sfl Seed 0 Spannweite Gelb p ≥ 0,1 ≤ 0,20; (2) T2 v17sfl Seed 0 Gelb p ≥ 0,1 unter „blass“ ≥ 0,65; (3) T1 v17sfl Seed 0 A AUC ≥ 0,85; (4) T3 v17sl (ohne Live-Gelb-Bilder) Gelb p ≥ 0,1 auf blass gelbgrünen Zwillingen ≥ 0,60; (5) T1 v17sl A AUC ≥ 0,75; (6) v17sfl Seed 1 A AUC höchstens 0,05 neben Seed 0; (7) T2 v17sfl Seed 0 R/G/B-Spannweite ≤ 0,10.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
