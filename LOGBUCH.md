@@ -13118,6 +13118,44 @@ Auf vd1–vd3 zählt E3a pro FWD-Schritt im Mittel −0,36° (echt −0,15°, in
 
 **Belege.** `results/hexa_e3a_turn_diag.json`, `scripts/hexa_e3a_turn_diag.py`.
 
+## 2026-12-23 — HexaPush: Steckt der Bandenwinkel schon im Latent von v18c@1? (ohne Vorhersage)
+
+**Frage.** Thomas' Idee, über HighLevel und ProveNet: Orientierung an den Banden, wenn kein Tor im Bild ist. Vorprüfung ohne Training von Encoder oder E3a: Kann eine lineare Sonde auf dem Latent die Gier modulo 90° und den Abstand zur Bande in Blickrichtung lesen? Hält das gegen den Hintergrund? Alle Live-Läufe stammen aus demselben Raum.
+
+**Gemacht.** `scripts/hexa_rail_probe.py`, ein Prozess.
+- Sonde: Ridge-Regression auf dem 128er-Latent (e3a-Cache) mit den Zielen cos/sin(4·Gier) und dem Abstand von der Kamera zur Bande entlang der Blickrichtung. λ wird per 80/20-Teilung nach Episoden gewählt; gewählt wurde 1000, der Rand des Gitters.
+- Nur Frames mit geradem Kopf (|Pan| < 7,5°), Wahrheit von oben bzw. aus der Sim.
+- Live-Training: 569 Läufe vor vd1. Test: vd1–vd3 (18 Läufe).
+- Sim: die E3a-Stack-Episoden mit zufälligem Raum je Szene (Wandfarben und -muster, Möbel, Störobjekte außerhalb der Bande). Training 340 Episoden, Validierung 80 aus eigenen Szenen.
+- Richtungen: Live→vd, Sim→vd, Sim→Live vor vd1, Live→Sim-Val, Sim→Sim-Val.
+- Konstante Vorhersage als Zufallsbasis.
+
+**Ergebnis.** Ohne Tor im Bild:
+
+| Richtung | Winkel Median / p90 / > 25° | Abstand Median / p90 cm |
+|---|---|---|
+| Live → vd1–vd3 | 16,3° / 38,6° / 32 % | 9,6 / 22,0 |
+| Sim → vd1–vd3 | 18,7° / 40,9° / 38 % | 13,5 / 27,5 |
+| Sim → Live vor vd1 | 17,2° / 38,8° / 34 % | 7,7 / 20,4 |
+| Live → Sim-Val | 17,9° / 38,1° / 32 % | 7,8 / 18,9 |
+| Sim → Sim-Val | 13,6° / 35,0° / 24 % | 5,1 / 15,3 |
+| konstant (vd / Sim-Val) | 22,4° / 41,0° / 45 % bzw. 26,6° / 41,7° / 54 % | 31,3 bzw. 16,1 |
+
+Ohne Tor beim Drehen ist es etwa gleich (Live→vd 14,1° / 36,5° / 27 %).
+
+Mit Dose im Schieber liegt der Winkel nahe am Zufall: Live→vd 19,0° / 39,1° / 36 %, Sim→vd 22,3° / 42,3° / 42 %. Der Abstand ist dort 10–15 cm daneben.
+
+**Schluss.**
+- Der Abstand zur Bande in Blickrichtung steckt im Latent und hält in beide Richtungen gegen den Hintergrund (Sim→Live 7,7 cm, Live→Sim 7,8 cm). Er kommt also nicht vom Raum.
+- Der Bandenwinkel modulo 90° steckt nur grob darin: Median 14–19° statt 22° Zufall, aber p90 bei 37–41° wie der Zufall. Mit Dose im Schieber verschwindet er fast ganz; vermutlich verdeckt die Dose das Bild.
+- Was da ist, hält gegen den Hintergrund ähnlich, ist also kein Raumwissen, aber schwach.
+- Als Gier-Beobachtung im Filter taugt der Winkel aus dem Latent so nicht. Ein Drittel der Werte liegt > 25° daneben, und modulo 90 kippt ein Fehler bei 45°.
+- Der Abstand wäre als eine Koordinate brauchbar.
+- Ob die klassische Kantenmessung an den Pixeln (ProveNet) den Winkel besser liefert, ist offen.
+- Vorbehalt: nur linear, nur gerader Kopf, λ am Gitterrand.
+
+**Belege.** `results/hexa_rail_probe.json`, `scripts/hexa_rail_probe.py`.
+
 ## Laufend / offen
 
 - HexaPush N2, H9 (Tor-Ausfall im E3a-Training), Vorhersage vor dem Lauf (2026-12-23, Vorschlag aus der Gier-Diagnose 8a1c897, mit HighLevel abgestimmt; Start nur mit Thomas' Go): H8all-Rezept (`hexa_e3a_learn.py --enc v18c@1 --stack --live2 --headlook --live-all --oversample 6 --pan-max 65 --stall-keep 0.5 --yvs 1.5`), dazu `--goal-drop 0.3 --drop-len 20 60 --drop-turn 0.8`: in 30 % der Trainingskopien 1–2 Fenster von 20–60 Schritten ohne Torsichtung, für den GRU-Eingang und den inneren E3aB1. Ein Fenster liegt mit 80 % Wahrscheinlichkeit über einer Drehung. Maskiert sind 11 % der Frames; 42 % der Fenster-Frames sind Drehschritte, gegen 35 % insgesamt; 13 % aller Drehschritte liegen in Fenstern. Kein `--motion2`: H4b brachte am 19.12. nichts Sicheres, und eine live-spezifische B1-Tabelle würde die Sim-Prüfung verzerren. vd1–vd3 stehen nicht im Manifest, sind also nicht im Training. Seeds 0/1, Wahl nach Val-NLL (nicht auf vd), beide Seeds werden gemeldet. Mit `--goal-drop 0` ist der Aufbau bit-gleich zu vorher (max. Abweichung 0,0). Auswertung `scripts/hexa_e3a_drop_eval.py`. Vorher gesehen: die Gier-Diagnose und die Basislinie H8all-s1 aus `results/hexa_e3a_drop_eval.jsonl`. Diese Basislinie: vd1+vd3 Gier > 45° 44,3 %, Kipper in 9/11 Läufen (≥ 3 Schritte > 45°); vh8+vh9s+vh10 Pose p90 16,8 cm; live_ab p90 11,7 cm; Sim-Val mit künstlichen Fenstern Drehverhältnis 0,79, Erholung ≤ 5 Schritte 73,5 %; natürliche blinde Strecken live 73,7 %. Vorhersage für den gewählten Seed: (1) Sim-Val-Fenster Drehverhältnis ≥ 0,90; (2) vd1+vd3 Anteil Gier > 45° ≤ 22 %; (3) vd1+vd3 Kipper ≤ 5/11; (4) vh8+vh9s+vh10 Pose p90 ≤ 19,3 cm und live_ab p90 ≤ 13,5 cm; (5) Erholung ≤ 5 Schritte höchstens 5 Prozentpunkte unter H8all-s1, in der Sim-Val (≥ 68,5 %) und live (≥ 68,7 %).
