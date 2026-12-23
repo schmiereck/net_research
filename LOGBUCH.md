@@ -12968,6 +12968,58 @@ Von den gelben Phantomen liegen 24 % auf einem gesehenen Tor.
 
 **Belege.** `results/hexa_can_vis_thr.jsonl`; `scripts/hexa_can_vis_thr.py`.
 
+## 2026-12-23 — HexaPush Tor A als Tor B gelesen, nah am Brett mit Dose im Schieber (Diagnose, ohne Vorhersage)
+
+**Frage.** Live vd1 L2 (`live_fsm_live_task0_1798045488`, t148–213): rote Dose im Schieber, Roboter 15–28 cm vor
+Tor A. v18c@1 meldet Tor A fast nie, Tor B dagegen zeitweise mit vis bis 0,99 und dist_cls 0,33–0,48 m. Die Ankunft
+wird nie bestätigt. HighLevel fragt: (1) Wie oft kommt die A/B-Verwechslung unter 35 cm mit Dose im Schieber vor?
+(2) Reicht der Bildinhalt zur Unterscheidung, oder geht es nur über das Gedächtnis? (3) Was würde ein Nachtraining
+kosten?
+
+**Gemacht.** `scripts/hexa_goal_ab_confusion.py` auf allen 332 HexaPush-Live-Läufen mit Overhead. Fehlende
+Encoder-Ausgaben habe ich einmal in den E3a-Cache nachgerechnet.
+- Ausgewertet sind Bilder, in denen ein Tor laut Overhead höchstens 25° neben der Kameraachse liegt (tatsächlicher
+  Pan) und weniger als 0,5 m entfernt ist (Robotermitte → Torpunkt); 3239 Bilder.
+- Einteilung: richtig (eigenes Tor vis > 0,5, anderes ≤ 0,5), vertauscht, beide, keins.
+- Getrennt ausgewertet: Holdout ab Stempel 1797840622 gegen ältere Läufe (teils im Encoder-Training).
+- Sonde zur Diagnose: logistische Regression A gegen B auf dem Encoder-Latent, trainiert auf den älteren Läufen, getestet
+  auf dem Holdout. Es entsteht kein Netz für den Einsatz.
+- Bildvergleich: Fovea und Peripherie von vd1 L2 t150/162/170/186 und je zwei richtig erkannte Nahbilder von Tor A und
+  Tor B.
+
+**Ergebnis.** Holdout, Dose im Schieber (richtig / vertauscht / keins, Anzahl Läufe):
+
+| Abstand | Tor A | Tor B |
+|---|---|---|
+| < 0,25 m | 37 / 3 / 22 (8 Läufe, Tausch in 1) | 138 / 0 / 113 (11) |
+| 0,25–0,35 m | 35 / 2 / 3 (11, Tausch in 1) | 34 / 2 / 2 (12, Tausch in 2) |
+| 0,35–0,50 m | 55 / 0 / 1 (13) | 22 / 1 / 7 (10) |
+
+- Ohne Dose im Schieber sieht es ähnlich aus (Holdout A 0,25–0,35 m 10 / 2 / 1). In den älteren Läufen sind Tausche
+  fast null (≤ 2 je Zelle).
+- Die Sonde trennt A und B auf dem Holdout zu 88 % (alle Bilder < 0,5 m). Unter 0,35 m mit Dose im Schieber sind es
+  nur 82 % (A 88 %, B 80 %).
+- Bildvergleich:
+  - Die richtig erkannten Nahbilder zeigen das Muster: bei Tor A schwarze und weiße Felder, bei Tor B den Ring der
+    Zielscheibe.
+  - In vd1 L2 bei t162 und t170 (15–16 cm) zeigt die Fovea nur eine weiße Fläche mit Rand, davor die Dosen. Vom
+    Schachbrett ist nichts zu sehen. Erst bei t186 ist ein schwarzes Feld im Bild (Tor A vis 0,38).
+
+**Schluss.**
+- (1) Die Vertauschung ist selten: im Holdout unter 35 cm mit Dose 5 von 102 Bildern bei Tor A und 2 von 289 bei Tor
+  B, jeweils in 1–2 Läufen. vd1 L2 ist ein schlimmer Einzelfall. Häufiger ist „kein Tor“: Unter 25 cm erkennt v18c@1
+  Tor A in 35 % und Tor B in 45 % der Bilder gar nicht.
+- (2) Nah am Brett zeigt das Bild oft nur ein weißes Feld; das Muster ist dann nicht da. Die einzigen anderen
+  Unterschiede wären Rand und Hintergrund, und den Hintergrund darf das Netz nicht lernen. Die Torkennung nah am Brett
+  muss deshalb aus dem Gedächtnis kommen: das Tor des Anflugs beibehalten und eine Sichtung des anderen Tors verwerfen,
+  wenn die Pose es mehr als 1 m entfernt sieht.
+- (3) Ein Nachtraining würde nur dort helfen, wo das Muster angeschnitten sichtbar ist. Nötig wären ein Feintuning des
+  Encoders mit Nahbildern beider Bretter, teils verdeckt durch Dosen (Sim und live), mit Hintergrund-Tausch als
+  Augmentierung, dazu Abnahme und Hintergrund-Test. Ich schätze etwa einen halben Tag mit 2 Seeds auf dem Worker.
+  Ein reiner Kopf auf dem vorhandenen Latent reicht nach der Sonde (82 %) nicht.
+
+**Belege.** `results/hexa_goal_ab_confusion.jsonl`; `scripts/hexa_goal_ab_confusion.py`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
