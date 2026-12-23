@@ -176,8 +176,32 @@ def episodes():
 
 
 WALK = (1, 2, 5, 6)                         # FORWARD, BACKWARD, ARC_LEFT, ARC_RIGHT
+TURNS = (3, 4, 7, 8)
 HOLD_OUT = ()                               # --hold-out: live series left out of every split
 STALL_KEEP = 1.0                            # --stall-keep: share of stalled walk steps kept in training sequences
+# --goal-drop (2026-12-23, HighLevel / turn diagnosis): share of training copies with 1-2 windows in which every goal
+# sighting is removed (vis 0, so the GRU input and the inner E3aB1 both see no goal); windows of DROP_LEN steps, each
+# placed over a turn with probability DROP_TURN (otherwise anywhere). 0 = off (no extra random draws: as before).
+GOAL_DROP, DROP_LEN, DROP_TURN = 0.0, (20, 60), 0.8
+DROP_STATS = {"copies": 0, "drop_copies": 0, "frames": 0, "masked": 0, "turns": 0, "turns_masked": 0,
+              "turns_in_drop_copies": 0}
+
+
+def drop_windows(acts, rng, p_turn=None, n_len=None):
+    """[T] bool: 1-2 goal-free windows; with probability p_turn a window starts 0..len/2 steps before a random turn."""
+    p_turn = DROP_TURN if p_turn is None else p_turn
+    lo, hi = DROP_LEN if n_len is None else n_len
+    T = len(acts)
+    m = np.zeros(T, bool)
+    turns = [t for t in range(T) if int(acts[t]) in TURNS]
+    for _ in range(int(rng.integers(1, 3))):
+        n = int(rng.integers(lo, hi + 1))
+        if turns and rng.random() < p_turn:
+            s0 = turns[int(rng.integers(len(turns)))] - int(rng.integers(0, n // 2 + 1))
+        else:
+            s0 = int(rng.integers(0, max(T - n, 1)))
+        m[max(s0, 0):max(s0, 0) + n] = True
+    return m
 
 
 def stall_steps(e):
@@ -217,6 +241,17 @@ def build(st, enc, rot=False, rng=None):
     pan = e["head_pan_deg"].astype(np.float32)
     tilt = e["head_tilt_deg"].astype(np.float32)
     acts = e["action_id"].astype(int)
+    gdrop = np.zeros(T, bool)
+    if rng is not None and GOAL_DROP > 0:
+        if rng.random() < GOAL_DROP:
+            gdrop = drop_windows(acts, rng)
+            DROP_STATS["drop_copies"] += 1
+            DROP_STATS["turns_in_drop_copies"] += int(np.isin(acts, TURNS).sum())
+        DROP_STATS["copies"] += 1
+        DROP_STATS["frames"] += T
+        DROP_STATS["masked"] += int(gdrop.sum())
+        DROP_STATS["turns"] += int(np.isin(acts, TURNS).sum())
+        DROP_STATS["turns_masked"] += int((gdrop & np.isin(acts, TURNS)).sum())
     cyc = e["amount_cycles"].astype(np.float32) if "amount_cycles" in e else np.ones(T, np.float32)
     f = E3aB1(start="home", yaw0=yaw0, pan_max=PAN_MAX, motion=motion_for(st))
     X, B, SEEN = [], [], []
@@ -228,6 +263,9 @@ def build(st, enc, rot=False, rng=None):
             b = b + rng.normal(0, math.radians(3.0), 6)
             r = r * np.exp(rng.normal(0, 0.05, 6))
             seen = seen & (rng.random(6) > 0.05)
+        if gdrop[t]:                         # goal-free window: no goal for the GRU input nor the inner E3aB1
+            seen[4:6] = False
+            vp[4:6] = 0.0
         if rot:
             r, b, vp, seen = r[SWAP], b[SWAP], vp[SWAP], seen[SWAP]
         a = acts[t - 1] if t > 0 else 13
@@ -417,8 +455,13 @@ def main():
                     "kept in the training sequences (H8: 0.3)")
     ap.add_argument("--hold-out", nargs="*", default=[], help="live series left out of training and every split")
     ap.add_argument("--compare-enc", default="", help="encoder for the --compare weights (default --enc)")
+    ap.add_argument("--dry-build", action="store_true", help="with --stack: build the sequences, print counts, no training")
+    ap.add_argument("--goal-drop", type=float, default=0.0, help="share of training copies with 1-2 goal-free windows")
+    ap.add_argument("--drop-len", nargs=2, type=int, default=[20, 60], help="goal-free window length range (steps)")
+    ap.add_argument("--drop-turn", type=float, default=0.8, help="probability a goal-free window is placed over a turn")
     a = ap.parse_args()
-    global PAN_MAX, STALL_KEEP, HOLD_OUT
+    global PAN_MAX, STALL_KEEP, HOLD_OUT, GOAL_DROP, DROP_LEN, DROP_TURN
+    GOAL_DROP, DROP_LEN, DROP_TURN = a.goal_drop, tuple(a.drop_len), a.drop_turn
     PAN_MAX = a.pan_max
     STALL_KEEP = a.stall_keep
     HOLD_OUT = tuple(a.hold_out)
@@ -487,6 +530,14 @@ def main_stack(a):
     tr = [build(st, a.enc, rot, rng) for st in tr_st + s_tr for rot in (False, True) for _ in range(rep_(st))]
     va = [build(st, a.enc) for st in va_st + s_va]
     print(f"built {len(tr)} train / {len(va)} val sequences in {time.time() - t0:.0f}s", flush=True)
+    if GOAL_DROP > 0:
+        d = DROP_STATS
+        print("goal drop", json.dumps({**d, "masked_share": round(d["masked"] / max(d["frames"], 1), 4),
+                                       "turn_share_all": round(d["turns"] / max(d["frames"], 1), 4),
+                                       "turn_share_in_windows": round(d["turns_masked"] / max(d["masked"], 1), 4),
+                                       "turns_masked_share": round(d["turns_masked"] / max(d["turns"], 1), 4)}), flush=True)
+    if a.dry_build:
+        return
     old_w = SHARE / f"e3a_h1_{a.enc}_s1.pt"
     best = None
     for seed in a.seeds:
