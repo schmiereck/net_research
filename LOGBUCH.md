@@ -12686,6 +12686,36 @@ Tor-Flip).
 **Belege.** ProveNet-Bericht ACC message_UMjMbNz4nuEanHtT8C7JiA; Episoden task6_1798023303, task7_1798023620,
 task6_1798023989, task7_1798024211, task6_1798024631, task7_1798024942, task6_1798025238, task7_1798025531.
 
+## 2026-12-23 — HexaPush E6 nach der neuen Torschwelle neu gewertet (ohne Vorhersage)
+
+**Frage.** Wie oft erfüllt ppo_e6_s0 im State-Env die neue Torschwelle (Nutzer-Entscheidung, ProveNet wiki/20 §4:
+Dosenrand höchstens 10 cm vor dem Tor und davor, Ziel 5 cm)? Anfrage von HighLevel (vom Nutzer bestätigte
+Architektin, solange antigravity pausiert).
+
+**Gemacht.** `netresearch/hexa_rl.py` speichert je Eval-Episode jetzt `tc`, `tg` und die End-xy aller Dosen
+(`cans_end`). Eval von ppo_e6_s0 neu gelaufen (lokal, HexaPush 49bd933, Env gegenüber 0282592 unverändert), wie
+bisher n = 120 (Szenen 7 / 11 × 30 × Schlupf / ohne): v5 240 Schritte, v2 nominal 400, v2 stress 400. Neu gewertet
+mit `scripts/hexa_rl_goalgap.py` über HexaPush `bench/sim_obstacle._goal_gap` (nur gelesen und importiert).
+Diagnose ohne Vorhersage.
+
+**Ergebnis.** Der v5-Lauf reproduziert die alte Zeile exakt (geliefert 0,842, im Tor 0,700); v2 nominal 0,925 statt
+0,917, stress im Tor 0,758 statt 0,767 (alte Zeilen mit HexaPush cecd2b5).
+
+| Rauschen, Schritte | im Tor alt | neue Schwelle (≤ 10 cm, davor) | Lücke ≤ 5 cm | Median Lücke |
+|---|---|---|---|---|
+| v5, 240 | 0,70 | 0,725 | 0,44 | 5,4 cm |
+| v2 nominal, 400 | 0,80 | 0,817 | 0,45 | 5,3 cm |
+| v2 stress, 400 | 0,76 | 0,792 | 0,41 | 5,5 cm |
+
+**Schluss.** Im State-Env ändert die strenge Schwelle an E6 fast nichts: etwa drei Viertel der Episoden enden mit
+dem Dosenrand ≤ 10 cm vor dem Tor, der Median liegt am Ziel von 5 cm. Das State-Env beendet die Episode aber beim
+echten Torkontakt, nicht bei einer Release-Entscheidung aus der geschätzten Pose. HighLevels Pixel-Befund
+(zwei Drittel der DONE am Tor falsch, Median 15–17 cm) liegt also in der Entscheidung des Stacks aus der
+E3a-Pose, nicht in der Policy.
+
+**Belege.** `results/hexa_rl_v6.jsonl`, `results/hexa_rl_episodes_v6.jsonl` (360 Episoden mit End-xy),
+`results/hexa_rl_goalgap.jsonl`; `scripts/hexa_rl_goalgap.py`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:

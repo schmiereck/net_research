@@ -152,7 +152,8 @@ def _eval_episode(job):
                 "in_goal": info["in_goal"], "goal_dist_cm": info["goal_dist_cm"],
                 "foreign_moved_cm": info["foreign_moved_cm"], "blocked": info["blocked"],
                 "captured": info["captured"], "wrong_capture": info["wrong_capture"], "steps": info["steps"],
-                "reason": info["reason"], "return": round(ret, 3)}
+                "reason": info["reason"], "return": round(ret, 3), "tc": int(env._tc), "tg": int(env._tg),
+                "cans_end": [[round(float(x), 4) for x in c[:2]] for c in env._sim.cans_xyz()]}
     finally:
         env.close()
 
