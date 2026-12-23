@@ -58,6 +58,11 @@ Requests:
         b1 = E3aB1 home prior, b1_unanchored = E3aB1 with 12 yaw hypotheses
     {"op": "hexa_e3a_reset", "yaw0": 0.0}                                             -> {"ok": true}
         new episode; yaw0 = start yaw (0 when the robot starts facing goal B, i.e. tasks with target goal A; pi else)
+        optional "pose": [x m, y m, yaw rad] given from outside (e.g. after FAILED), "cov": [sd x m, sd y m, sd yaw rad]
+        (default 0.10, 0.10, 15 deg), "cans": [4] of [x, y] table frame or null (only with pose): E3aBridge (h1: E3aB1
+        at the pose for 15 steps, E3aH1 restarted with yaw0 = the given yaw blended in over 20 steps; can map dropped,
+        given cans enter as just seen). The pose is the pose at the next frame. -> {"ok": true, "pose": [x, y, yaw]}
+        (a server without this would ignore pose). Without "pose" exactly as before.
     {"op": "hexa_e3a_step", "arrays": [fov [1,...], per [1,...], head [1,2] (commanded pan, tilt deg),
      ["prev", "int64", [1]] (action EXECUTED after the previous frame, 13 at the episode start),
      optional ["cycles", "float32", [1]] (its gait cycles, default 1)]}
@@ -265,8 +270,17 @@ def main():
                     if not hexa or not hexa.get("e3a"):
                         send(conn, {"ok": False, "error": "no e3a loaded (hexa_load with e3a)"})
                     else:
-                        hexa["e3a"].reset(float(head.get("yaw0", 0.0)))
-                        send(conn, {"ok": True})
+                        pose, cans = head.get("pose"), head.get("cans")
+                        try:
+                            hexa["e3a"].reset(float(head.get("yaw0", 0.0)),
+                                              None if pose is None else [float(v) for v in pose],
+                                              None if head.get("cov") is None else [float(v) for v in head["cov"]],
+                                              None if cans is None else [None if c is None else [float(v) for v in c]
+                                                                         for c in cans])
+                        except ValueError as ex:
+                            send(conn, {"ok": False, "error": str(ex)})
+                        else:
+                            send(conn, {"ok": True} if pose is None else {"ok": True, "pose": [float(v) for v in pose]})
                 elif op == "hexa_e3a_step":
                     if not hexa or not hexa.get("e3a"):
                         send(conn, {"ok": False, "error": "no e3a loaded (hexa_load with e3a)"})

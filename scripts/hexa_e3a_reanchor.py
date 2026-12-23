@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import hexa_e3a_learn as L  # noqa: E402
 from hexa_e3a_bench import cache  # noqa: E402
-from netresearch.hexa_e3a import E3aB1, E3aH1, _EKF, GOALS, MOTION_B1, NOISE_B1, wrap  # noqa: E402
+from netresearch.hexa_e3a import E3aB1, E3aBridge, E3aH1, _EKF, GOALS, MOTION_B1, NOISE_B1, wrap  # noqa: E402
 
 EP = r"C:/Users/thomas/Projekte/HexaPush/data/episodes/live_fsm/live_fsm_live_*.npz"
 ENC = "v18c@1"
@@ -77,10 +77,13 @@ def main():
     ap.add_argument("--horizon", type=int, default=60)
     ap.add_argument("--min-stamp", type=int, default=1797840622)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--bridge", default="", help="comma list switch:blend -> E3aBridge variants at the true pose (and "
+                    "one noisy pose 5 cm / 10 deg for the first) instead of the self_* variants")
     a = ap.parse_args()
     wp = str(L.SHARE / a.weights)
     files = sorted(f for f in glob.glob(EP) if int(Path(f).stem.split("_")[-1]) >= a.min_stamp)
     U, R, per_ep = [], [], []
+    rng = np.random.default_rng(0)
     for fp in files:
         st = Path(fp).stem.split("_")[-1]
         e = np.load(fp)
@@ -119,8 +122,18 @@ def main():
         for t0 in range(a.every, T - 10, a.every):
             if not ok[t0]:
                 continue
-            ests = {"oracle_b1": b1_at(g[t0]), "oracle_h1": h1_at(wp, g[t0]),
-                    "self_origin": E3aB1(start="unanchored", yaw0=y0, pan_max=PAN), "self_grid": grid(y0)}
+            if a.bridge:
+                ests = {"oracle_b1": b1_at(g[t0]), "oracle_h1": h1_at(wp, g[t0])}
+                for i, sb in enumerate(a.bridge.split(",")):
+                    sw, bl = (int(v) for v in sb.split(":"))
+                    ests[f"bridge_{sw}_{bl}"] = E3aBridge(wp, g[t0], switch=sw, blend=bl)
+                    if i == 0:
+                        n = rng.standard_normal(3)
+                        gn = g[t0] + np.r_[0.05 * n[0], 0.05 * n[1], math.radians(10) * n[2]]
+                        ests[f"bridge_{sw}_{bl}_noisy"] = E3aBridge(wp, gn, switch=sw, blend=bl)
+            else:
+                ests = {"oracle_b1": b1_at(g[t0]), "oracle_h1": h1_at(wp, g[t0]),
+                        "self_origin": E3aB1(start="unanchored", yaw0=y0, pan_max=PAN), "self_grid": grid(y0)}
             for t in range(t0, min(T, t0 + a.horizon)):
                 inp = inputs(e, o, t)
                 if t == t0:
@@ -161,11 +174,11 @@ def main():
     print(json.dumps({"q3": q3}), flush=True)
     # ---- questions 1 / 2: restart quality
     q12 = {}
-    for name, part in [(n, p) for p in ("all", "h1_flipped_at_t0") for n in
-                       ("h1_cont", "oracle_b1", "oracle_h1", "self_origin", "self_grid")]:
+    names = ["h1_cont"] + [n for n in dict.fromkeys(r[0] for r in R) if n != "h1_cont"]
+    for name, part in [(n, p) for p in ("all", "h1_flipped_at_t0") for n in names]:
         rows = [r for r in R if r[0] == name and (part == "all" or r[7])]
         d = {}
-        for lo, hi in ((0, 5), (10, 20), (25, 35), (50, 60)):
+        for lo, hi in ((0, 5), (5, 10), (10, 20), (20, 30), (30, 45), (45, 60)):
             sel = [r for r in rows if lo <= r[3] < hi]
             v = [r for r in sel if r[4]]
             if not sel:
@@ -189,7 +202,7 @@ def main():
         d["n_restarts"] = len(starts)
         q12[f"{name}/{part}"] = d
         print(name, part, json.dumps(d), flush=True)
-    for name in ("h1_cont", "self_origin", "self_grid", "oracle_h1"):     # the vc1 L2 case
+    for name in names:                                                    # the vc1 L2 case
         for t0 in sorted({r[2] for r in R if r[1] == "1798037678"}):
             v = [r for r in R if r[0] == name and r[1] == "1798037678" and r[2] == t0 and r[3] >= 10 and r[4]]
             if v:
@@ -197,7 +210,7 @@ def main():
                       "yaw_med", round(float(np.median([r[6] for r in v])), 0))
     if a.out:
         with open(a.out, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"weights": a.weights, "enc": ENC, "every": a.every, "horizon": a.horizon,
+            fh.write(json.dumps({"weights": a.weights, "enc": ENC, "every": a.every, "horizon": a.horizon, "bridge": a.bridge,
                                  "episodes": per_ep, "q3": q3, "restart": q12}) + "\n")
 
 

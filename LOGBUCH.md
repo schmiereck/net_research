@@ -12866,6 +12866,51 @@ deutlich ungenauer.
 **Belege.** `results/hexa_e3a_reanchor.jsonl`; `scripts/hexa_e3a_reanchor.py`; `scripts/hexa_goal_rng_rl.py`
 (Ausgabe in diesem Eintrag).
 
+## 2026-12-23 — HexaPush E3a-Neustart an einer Pose von außen (policy_server, ohne Vorhersage)
+
+**Frage.** Laut HighLevel hat der Nutzer entschieden, dass Hinweise von außen erlaubt sind, wenn sie wenig Aufwand
+machen, auch die Pose nach FAILED. HighLevel bestellt die Mischung aus dem vorigen Eintrag als `hexa_e3a_reset` mit
+Pose: ohne Training, das Antwortformat von `hexa_e3a_step` unverändert, ohne Pose bitgleich wie bisher. Dazu kommen
+optional Dosen von außen und die übernommene Pose in der Antwort.
+
+**Gemacht.** `netresearch/hexa_e3a.py`: Klasse `E3aBridge`.
+- Die ersten `switch` Schritte gibt ein E3aB1 an der vorgegebenen Pose die Pose aus (Streuung Standard 10 cm / 15°).
+  Gleichzeitig läuft E3aH1 mit frischem GRU, yaw0 = vorgegebene Gier und innerem E3aB1 an der Pose. Es wird über
+  `blend` Schritte linear eingeblendet und gibt danach allein die Pose aus.
+- Die Dosenkarte wird verworfen und mit der ausgegebenen Pose neu aufgebaut; vorgegebene Dosen kommen als frisch
+  gesehen hinein.
+- Der erste Schritt ignoriert prev_action: Die Pose gilt für das nächste Bild.
+- `E3aServer.reset(yaw0, pose, cov, cans)`; `policy_server` nimmt `pose` / `cov` / `cans` und antwortet mit
+  `{"ok": true, "pose": [...]}`.
+- Umschaltpunkt gewählt mit `scripts/hexa_e3a_reanchor.py --bridge` auf denselben 31 Läufen und 303 bzw. 38
+  Neustarts wie im vorigen Eintrag. Wahl und Prüfung auf denselben Daten, daher keine unabhängige Abnahme.
+
+**Ergebnis.** Pose Median / p90 in cm, Anteil Gier > 45°, nach 10–20 / 20–30 / 30–45 / 45–60 Schritten:
+
+| | alle 303 Neustarts | 38 nach einem Kipper |
+|---|---|---|
+| H8all-s1 läuft weiter | 9/29, 13 % · 9/31, 13 % · 9/31, 14 % · 10/34, 14 % | 21/82, 71 % · 22/84, 62 % · 22/99, 60 % · 35/102, 60 % |
+| Brücke 10:10 | 8/17, 2 % · 13/22, 4 % · 10/22, 6 % · 9/25, 8 % | 11/26, 1 % · 16/25, 3 % · 13/30, 10 % · 20/38, 25 % |
+| Brücke 15:20 (gewählt) | 6/17, 4 % · 8/20, 6 % · 10/22, 6 % · 9/25, 8 % | 11/41, 4 % · 13/46, 6 % · 13/32, 11 % · 20/38, 25 % |
+| Brücke 20:10 | 7/18, 4 % · 8/21, 6 % · 10/22, 6 % · 9/25, 8 % | 11/43, 5 % · 14/42, 5 % · 13/30, 10 % · 20/38, 25 % |
+| Brücke 20:10, Pose verrauscht (5 cm / 10°) | – | 12/45, 10 % · 14/44, 14 % · 14/31, 9 % · 20/38, 24 % |
+
+- Über alle Neustarts ist 15:20 knapp am besten, nach Kippern ist 10:10 im p90 besser. Die Unterschiede sind klein.
+- Ohne Pose ist E3aServer bitgleich mit dem vorigen Stand: vc1 L2 mit h1 über 233 Schritte, maximale Abweichung 0,0.
+- Der Server-Rundlauf (`scripts/hexa_e3a_server_check.py --reset-at 105`, vc1 L2) mit Pose und Dosen weicht um
+  höchstens 4,5e-7 ab. Er gibt die Pose zurück, und Dosen ohne Pose lehnt er ab.
+- In vc1 L2 kippt die Gier nach dem Neustart bei t105 etwa 60 Schritte später erneut: Am Ende liegt die Pose 28 cm und
+  122° daneben.
+
+**Schluss.** Die Brücke ist eingebaut und ändert ohne Pose nichts. Nach einem Kipper hält sie die Gier etwa 30
+Schritte lang richtig (4–11 % statt 60–71 % falsch), nach 45–60 Schritten sind es wieder 25 %. Ein Neustart behebt
+die Ursache nicht. Was H8all-s1 kippen lässt, bleibt bestehen; der Ablauf braucht also bei erneutem Zweifel einen
+neuen Hinweis (Gier-Streuung > 0,5 rad oder FAILED). Eine verrauschte Pose (5 cm / 10°) kostet wenig.
+
+**Belege.** `results/hexa_e3a_reanchor.jsonl` (Zeile mit `"bridge"`); `netresearch/hexa_e3a.py` (`E3aBridge`,
+`seed_cans`, `E3aServer.reset`); `scripts/policy_server.py`; `scripts/hexa_e3a_server_check.py`;
+`scripts/hexa_e3a_reanchor.py`.
+
 ## Laufend / offen
 
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:

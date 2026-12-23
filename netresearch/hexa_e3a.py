@@ -305,6 +305,68 @@ class E3aH1:
         return make_state(f.x, f.P, f.m, f.S, f.age, True)
 
 
+class E3aBridge:
+    """Restart of the learned E3a at a pose given from outside (after FAILED; user via HighLevel 2026-12-23: hints from
+    outside are allowed). No training: E3aH1 cannot take a position (its GRU starts at the learned home start), only
+    the yaw via yaw0 (LOGBUCH 2026-12-23, re-anchoring diagnosis). So for the first `switch` steps the output is an
+    E3aB1 started at the given pose; E3aH1 runs alongside from the same moment (yaw0 = given yaw, inner E3aB1 at the
+    given pose) and is blended in linearly over `blend` steps, after which it alone gives the pose.
+    The can map is dropped at the reset and rebuilt from sightings with the output pose (after a flip it lies in the
+    wrong frame); cans given with the pose ([4] of [x, y] table frame or None) enter it as just seen.
+    The given pose is the pose at the NEXT frame: the first step ignores prev_action (the robot stands)."""
+
+    def __init__(self, weights, pose, cov=None, yaw_var_scale=YAW_VAR_SCALE, switch=None, blend=None, can_gate=None,
+                 cans=None):
+        x0 = np.asarray(pose, float)
+        sd = np.asarray(cov if cov is not None else BRIDGE_COV, float)
+        self.h1 = E3aH1(weights, yaw0=float(x0[2]), yaw_var_scale=yaw_var_scale, can_gate=can_gate)
+        self.h1.b1.h[0].x = x0.copy()
+        self.h1.map.x = x0.copy()
+        self.pan_max, self.vis_thr = self.h1.pan_max, self.h1.vis_thr
+        self.b1 = E3aB1(start="home", yaw0=float(x0[2]), pan_max=self.pan_max, vis_thr=self.vis_thr)
+        self.b1.h[0].x, self.b1.h[0].P = x0.copy(), np.diag(sd ** 2)
+        self.map = _EKF(x0, np.diag(sd ** 2), MOTION_B1, NOISE_B1)
+        self.map.gate = can_gate
+        seed_cans(self.map, cans)
+        self.switch = BRIDGE_SWITCH if switch is None else int(switch)
+        self.blend = BRIDGE_BLEND if blend is None else int(blend)
+        self.k = 0
+
+    def step(self, inp):
+        if self.k == 0:
+            inp = dict(inp, prev_action_id=START)
+        sb, sh = self.b1.step(inp), self.h1.step(inp)
+        w = min(max((self.k - self.switch) / max(self.blend, 1), 0.0), 1.0) if self.k >= self.switch else 0.0
+        xb, xh = sb["pose_xy_yaw"].astype(float), sh["pose_xy_yaw"].astype(float)
+        x = np.r_[(1 - w) * xb[:2] + w * xh[:2], wrap(xb[2] + w * wrap(xh[2] - xb[2]))]
+        P = (1 - w) * sb["cov_pose"].astype(float) + w * sh["cov_pose"].astype(float)
+        f = self.map
+        f.x, f.P = x, P
+        f.age[f.age >= 0] += 1
+        r, b = meas(inp["pos"], inp.get("dist_cls"))
+        seen = (np.asarray(inp["vis_prob"], float) > self.vis_thr) & (abs(float(inp.get("head_pan_deg", 0.0))) < self.pan_max)
+        for k in range(4):
+            if seen[k] and 0.08 < r[k] < 1.6:
+                f.can_update(k, r[k], b[k])
+        self.k += 1
+        return make_state(f.x, f.P, f.m, f.S, f.age, True)
+
+
+def seed_cans(f, cans, sd=0.05):
+    """Cans given from outside (table frame, None = unknown) -> map of one _EKF as just seen; others stay unknown."""
+    if cans is None:
+        return
+    for k, c in enumerate(list(cans)[:4]):
+        if c is not None and np.all(np.isfinite(np.asarray(c, float))):
+            f.m[k] = np.asarray(c, float)
+            f.S[k] = np.eye(2) * sd ** 2 + f.P[:2, :2]
+            f.age[k] = 0
+
+
+BRIDGE_COV = (0.10, 0.10, math.radians(15))   # default sd of a pose given from outside (m, m, rad)
+BRIDGE_SWITCH, BRIDGE_BLEND = 15, 20          # chosen on the 31 live runs (LOGBUCH 2026-12-23, hexa_e3a_reanchor --bridge)
+
+
 # ---------------------------------------------------------------- policy_server ops (hexa_e3a_reset / hexa_e3a_step)
 
 def default_weights(encoder):
@@ -332,7 +394,22 @@ class E3aServer:
                 raise FileNotFoundError(f"no E3aH1 weights for encoder {encoder}: {self.weights}")
         self.reset(0.0)
 
-    def reset(self, yaw0=0.0):
+    def reset(self, yaw0=0.0, pose=None, cov=None, cans=None):
+        """pose None: start as always (yaw0). pose [x, y, yaw rad] (+ cov sd [m, m, rad], + cans [4] of [x, y] or
+        None) from outside: E3aBridge for h1, E3aB1 at that pose for b1 / b1_unanchored."""
+        if pose is None and cans is not None:
+            raise ValueError("cans only together with pose")
+        if pose is not None:
+            if self.kind == "h1":
+                self.f = E3aBridge(self.weights, pose, cov, yaw_var_scale=self.yaw_var_scale, cans=cans)
+            elif self.kind in ("b1", "b1_unanchored"):
+                self.f = E3aB1(start="home", yaw0=float(pose[2]))
+                sd = np.asarray(cov if cov is not None else BRIDGE_COV, float)
+                self.f.h[0].x, self.f.h[0].P = np.asarray(pose, float), np.diag(sd ** 2)
+                seed_cans(self.f.h[0], cans)
+            else:
+                raise ValueError(self.kind)
+            return
         if self.kind == "h1":
             self.f = E3aH1(self.weights, yaw0=yaw0, yaw_var_scale=self.yaw_var_scale)
         elif self.kind == "b1":
