@@ -13182,8 +13182,73 @@ Mit Dose im Schieber liegt der Winkel nahe am Zufall: Live→vd 19,0° / 39,1° 
 
 **Belege.** `results/hexa_inview_pitch.json`, `scripts/hexa_inview_pitch.py`.
 
+## 2026-12-23 — HexaPush N2, H9: Tor-Ausfall im E3a-Training
+
+**Frage.** Die Gier-Diagnose (8a1c897) zeigte: Der H8all-GRU dämpft Drehungen ohne Torsichtung, umso stärker, je länger er kein Tor gesehen hat. Hält ein Training mit künstlichen torlosen Fenstern die Gier in blinden Strecken, und verschwinden damit die Kipper bei den Kreuzaufgaben vd1/vd3?
+
+**Gemacht.** Worker-Job `20261223-211534-h9`, 63 min, H8all-Rezept mit `--goal-drop 0.3 --drop-len 20 60 --drop-turn 0.8`, Seeds 0 und 1. Abnahme mit `scripts/hexa_e3a_drop_eval.py`, lokal, ein Prozess. Vorhersage:
+
+> HexaPush N2, H9 (Tor-Ausfall im E3a-Training), Vorhersage vor dem Lauf (2026-12-23, Vorschlag aus der Gier-Diagnose 8a1c897, mit HighLevel abgestimmt; Start nur mit Thomas' Go): H8all-Rezept (`hexa_e3a_learn.py --enc v18c@1 --stack --live2 --headlook --live-all --oversample 6 --pan-max 65 --stall-keep 0.5 --yvs 1.5`), dazu `--goal-drop 0.3 --drop-len 20 60 --drop-turn 0.8`: in 30 % der Trainingskopien 1–2 Fenster von 20–60 Schritten ohne Torsichtung, für den GRU-Eingang und den inneren E3aB1. Ein Fenster liegt mit 80 % Wahrscheinlichkeit über einer Drehung. Maskiert sind 11 % der Frames; 42 % der Fenster-Frames sind Drehschritte, gegen 35 % insgesamt; 13 % aller Drehschritte liegen in Fenstern. Kein `--motion2`: H4b brachte am 19.12. nichts Sicheres, und eine live-spezifische B1-Tabelle würde die Sim-Prüfung verzerren. vd1–vd3 stehen nicht im Manifest, sind also nicht im Training. Seeds 0/1, Wahl nach Val-NLL (nicht auf vd), beide Seeds werden gemeldet. Mit `--goal-drop 0` ist der Aufbau bit-gleich zu vorher (max. Abweichung 0,0). Auswertung `scripts/hexa_e3a_drop_eval.py`. Vorher gesehen: die Gier-Diagnose und die Basislinie H8all-s1 aus `results/hexa_e3a_drop_eval.jsonl`. Diese Basislinie: vd1+vd3 Gier > 45° 44,3 %, Kipper in 9/11 Läufen (≥ 3 Schritte > 45°); vh8+vh9s+vh10 Pose p90 16,8 cm; live_ab p90 11,7 cm; Sim-Val mit künstlichen Fenstern Drehverhältnis 0,79, Erholung ≤ 5 Schritte 73,5 %; natürliche blinde Strecken live 73,7 %. Vorhersage für den gewählten Seed: (1) Sim-Val-Fenster Drehverhältnis ≥ 0,90; (2) vd1+vd3 Anteil Gier > 45° ≤ 22 %; (3) vd1+vd3 Kipper ≤ 5/11; (4) vh8+vh9s+vh10 Pose p90 ≤ 19,3 cm und live_ab p90 ≤ 13,5 cm; (5) Erholung ≤ 5 Schritte höchstens 5 Prozentpunkte unter H8all-s1, in der Sim-Val (≥ 68,5 %) und live (≥ 68,7 %).
+
+**Ergebnis.** Val-NLL s0 −8,370, s1 −8,214 (H8all s0 −8,314, s1 −8,369). Gewählt nach Val-NLL: **s0**.
+
+| | H8all-s1 | H9-s0 (gewählt) | H9-s1 |
+|---|---|---|---|
+| Sim-Val-Fenster, Drehverhältnis | 0,79 | **0,903** | 0,847 |
+| vd1+vd3 Gier > 45° | 44,3 % | 47,8 % | 54,8 % |
+| vd1+vd3 Kipper | 9/11 | 9/11 | 9/11 |
+| vd1+vd3 Pose Median / p90 | 21,0 / 68,5 cm | 20,6 / 71,8 cm | 27,6 / 68,7 cm |
+| vd2 Kipper, Gier > 45° | 1/7, 6,3 % | 1/7, 6,3 % | 1/7, 6,3 % |
+| vh8+vh9s+vh10 Pose p90, Kipper | 16,8 cm, 3/10 | 17,4 cm, 1/10 | 16,7 cm, 1/10 |
+| live_ab Pose p90 (im Training) | 11,7 cm | 9,6 cm | 8,8 cm |
+| Erholung ≤ 5 Schritte, Sim-Val-Fenster | 73,5 % | 76,5 % | 79,4 % |
+| Erholung ≤ 5 Schritte, live natürlich (n 38) | 73,7 % | 71,1 % | 78,9 % |
+| Gier am Fensterende live natürlich, Median | 17,9° | 12,2° | 10,3° |
+
+Zusatzdiagnose (ohne Vorhersage), `scripts/hexa_e3a_flip_onset.py`:
+- 3 der 11 vd-Läufe (vd1, 19–32 Schritte) starten nicht zu Hause, sondern mit Gier 79°, −94°, −142°. Die Wiedergabe nimmt die SPEC-Startgier 0° an. Diese Läufe sind ab Schritt 0 „gekippt“, bei jedem Netz. Das hatte ich vor der Vorhersage nicht angesehen.
+- Nur Heimstarts (8 Läufe): Kipper 6/8 bei allen drei Netzen; Gier > 45° 43,7 % (H8all-s1), 47,3 % (H9-s0), 54,6 % (H9-s1).
+- Kipp-Beginn bei H9-s0: nie mit einer Torsichtung in den 3 Schritten davor, 5–17 Schritte nach der letzten Sichtung, meist schleichend (Fehler 3 Schritte vorher 9–42°). Bei H8all-s1 begannen 2 der 6 Heimstart-Kipper direkt nach einer Torsichtung. H9 kippt also nicht mehr an einer Sichtung, sondern driftet in den blinden Strecken.
+- Das Drehverhältnis ohne Tor auf vd1+vd3 (≥ 15 Schritte nach der Sichtung, nur vor dem Kippen) war schon bei H8all-s1 1,03 (n 40). Bei H9 ist es 0,68 / 0,72 (n 43 / 30, wenige Drehungen).
+
+Zusatzdiagnose Dosen (ohne Vorhersage), `scripts/hexa_e3a_drop_cans.py`. Gefragt war: Wie groß ist der Gierfehler in den torlosen Strecken mit und ohne sichtbare bekannte, unbewegte Dose (vis > 0,8, vorher gesehen, < 3 cm bewegt, nicht im Schieber)?
+
+| Gierfehler Median, Anteil > 45° | H8all-s1 | H9-s0 | H9-s1 |
+|---|---|---|---|
+| Sim-Fenster, Dose im Bild (517 Frames) | 16,7°, 12,6 % | 14,5°, 11,0 % | 12,3°, 8,3 % |
+| Sim-Fenster, keine Dose (1069) | 14,9°, 9,8 % | 16,8°, 9,6 % | 14,8°, 9,6 % |
+| live natürlich, Dose im Bild (164) | 13,4°, 27,4 % | 6,1°, 24,4 % | 7,6°, 18,9 % |
+| live natürlich, keine Dose (1463) | 16,0°, 25,6 % | 15,4°, 24,8 % | 15,4°, 29,5 % |
+
+- Auf Fensterebene: In Sim-Fenstern mit ≥ 30 % Dosen-Frames (n 20) steigt die Erholung ≤ 5 Schritte von 80 auf 90 %, ohne Dosen (n 14) bleibt sie bei 57–64 %. Live sind es nur 6 Fenster mit Dosen.
+
+**Vergleich mit der Vorhersage.** Gewählter Seed s0: **3 von 5 getroffen**.
+- (1) getroffen: 0,903, knapp.
+- (2) verfehlt: 47,8 % statt ≤ 22 %, sogar schlechter als H8all-s1.
+- (3) verfehlt: 9/11 statt ≤ 5/11.
+- (4) getroffen: 17,4 cm und 9,6 cm.
+- (5) getroffen: Sim 76,5 %, live 71,1 %.
+
+Seed s1 träfe 2 von 5; er verfehlt auch (1) mit 0,847.
+
+**Schluss.**
+- Der Tor-Ausfall wirkt dort, wo er trainiert wurde: In künstlichen torlosen Fenstern der Sim dämpft der GRU Drehungen weniger (0,79 → 0,90).
+- H9 nutzt sichtbare bekannte Dosen etwas als Halt. Der Gierfehler sinkt dort, sonst nicht. Die Zahl der Frames ist klein.
+- Die Kreuzaufgaben-Kipper löst H9 nicht. Die Annahme hinter (2) und (3) war, dass die Drehdämpfung die Kipper treibt. Das trägt nicht:
+  - Auf vd1+vd3 drehte schon H8all-s1 vor dem Kippen voll mit (1,03).
+  - 3 der 9 Kipper sind falsche Startgier, an der kein Training etwas ändert.
+  - Die übrigen sind schleichende Drift über 10–40° in blinden Strecken.
+- Was die Drift live treibt, ist offen. Kandidaten aus der Gier-Diagnose: kleinere Live-Drehschritte (erster Drehschritt 9–10° statt 16°) und die Dose im Schieber (44 % der Drehschritte in vd3, 9,6 % im Training).
+- Auf den alten Live-Sätzen ist H9-s0 gleich gut oder besser: weniger Kipper auf vh8–10 (1/10 statt 3/10), live_ab p90 9,6 statt 11,7 cm.
+- Ein Ersatz für H8all-s1 ist H9 nur, wenn HighLevels geschlossener Sim-Test auf den 60 Kreuzszenen einen Gewinn zeigt.
+- Für die Abnahme künftig: Läufe ohne Heimstart brauchen eine Startpose von außen, oder sie fallen aus der Wertung.
+
+**Belege.**
+- `results/hexa_e3a_learn.jsonl` (tag h9), `results/hexa_e3a_drop_eval.jsonl`, `results/hexa_e3a_drop_cans.json`, `results/hexa_e3a_flip_onset.json`.
+- Skripte: `scripts/hexa_e3a_drop_eval.py`, `scripts/hexa_e3a_drop_cans.py`, `scripts/hexa_e3a_flip_onset.py`.
+- Gewichte auf dem Share `data/hexapush/e3a_h9_v18c@1_s0.pt` und `_s1.pt`.
+
 ## Laufend / offen
 
-- HexaPush N2, H9 (Tor-Ausfall im E3a-Training), Vorhersage vor dem Lauf (2026-12-23, Vorschlag aus der Gier-Diagnose 8a1c897, mit HighLevel abgestimmt; Start nur mit Thomas' Go): H8all-Rezept (`hexa_e3a_learn.py --enc v18c@1 --stack --live2 --headlook --live-all --oversample 6 --pan-max 65 --stall-keep 0.5 --yvs 1.5`), dazu `--goal-drop 0.3 --drop-len 20 60 --drop-turn 0.8`: in 30 % der Trainingskopien 1–2 Fenster von 20–60 Schritten ohne Torsichtung, für den GRU-Eingang und den inneren E3aB1. Ein Fenster liegt mit 80 % Wahrscheinlichkeit über einer Drehung. Maskiert sind 11 % der Frames; 42 % der Fenster-Frames sind Drehschritte, gegen 35 % insgesamt; 13 % aller Drehschritte liegen in Fenstern. Kein `--motion2`: H4b brachte am 19.12. nichts Sicheres, und eine live-spezifische B1-Tabelle würde die Sim-Prüfung verzerren. vd1–vd3 stehen nicht im Manifest, sind also nicht im Training. Seeds 0/1, Wahl nach Val-NLL (nicht auf vd), beide Seeds werden gemeldet. Mit `--goal-drop 0` ist der Aufbau bit-gleich zu vorher (max. Abweichung 0,0). Auswertung `scripts/hexa_e3a_drop_eval.py`. Vorher gesehen: die Gier-Diagnose und die Basislinie H8all-s1 aus `results/hexa_e3a_drop_eval.jsonl`. Diese Basislinie: vd1+vd3 Gier > 45° 44,3 %, Kipper in 9/11 Läufen (≥ 3 Schritte > 45°); vh8+vh9s+vh10 Pose p90 16,8 cm; live_ab p90 11,7 cm; Sim-Val mit künstlichen Fenstern Drehverhältnis 0,79, Erholung ≤ 5 Schritte 73,5 %; natürliche blinde Strecken live 73,7 %. Vorhersage für den gewählten Seed: (1) Sim-Val-Fenster Drehverhältnis ≥ 0,90; (2) vd1+vd3 Anteil Gier > 45° ≤ 22 %; (3) vd1+vd3 Kipper ≤ 5/11; (4) vh8+vh9s+vh10 Pose p90 ≤ 19,3 cm und live_ab p90 ≤ 13,5 cm; (5) Erholung ≤ 5 Schritte höchstens 5 Prozentpunkte unter H8all-s1, in der Sim-Val (≥ 68,5 %) und live (≥ 68,7 %).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
