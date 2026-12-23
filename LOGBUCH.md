@@ -12613,8 +12613,47 @@ was ein Weißabgleich-Fehler aus Ocker (48°) macht.
 `results/hexa_light_robust.jsonl`, `results/hexa_ycolor_twin.jsonl` (je neue Zeilen); Worker-Jobs
 20261223-085512-hexa_percept_v17sfl, 20261223-085512-hexa_percept_v17sfl_s1, 20261223-085513-hexa_percept_v17sl.
 
+## 2026-12-23 — HexaPush Gelb-Kalibrierung v17sflc: lichtfester als v17sfyc, fängt aber zu früh
+
+**Frage.** Taugt v17sfl mit derselben festen Gelb-Kalibrierung wie v17sfyc als lichtfesterer Kandidat für den
+Live-Test?
+
+**Gemacht.** `hexa_cip_calib.py --base v17sfl --seed 0 --shift -2.944 --tag v17sflc` (Gelb-Bias −0,259 → −3,203,
+Rot / Grün / Blau bitgleich), danach `hexa_cip_ft_eval.py`, `hexa_light_robust.py`, `hexa_ycolor_twin.py --rgb
+0.82,0.90,0.55` (v17sfyc dort mitgerechnet). Vorhersage vor dem Lauf:
+
+> HexaPush Gelb-Kalibrierung v17sflc (Nutzer 2026-12-23: „bau v17sflc und prüfe es“), Vorhersage vor dem Lauf (2026-12-23): v17sflc = v17sfl Seed 0 mit derselben festen Verschiebung des Gelb-Bias −2,944 = logit(0,95) wie v17sfyc (`hexa_cip_calib.py`, keine neue Wahl am Testsatz; Rot / Grün / Blau bitgleich). Tests: `hexa_cip_ft_eval.py` (zeitlicher Holdout A/B, Replay mit der Live-Regel auf 6 Gelb-Test-Episoden), `hexa_light_robust.py` (9 Lichtbedingungen), `hexa_ycolor_twin.py --rgb 0.82,0.90,0.55`. Vorher gesehen: Eintrag Beleuchtungs-Studie (v17sfl roh: A Gelb-ROC Schwelle 0,953 → Recall 0,46 bei Stopp-FA 0,03, Schwelle 0,774 → 0,62 bei 0,067, Schwelle 0,511 → 0,70 bei 0,10; Replay 2 richtig, 4 zu früh) und v17sfyc (Replay 5 richtig, 1 kein Fang, 0 zu früh; A Gelb p ≥ 0,1 0,63 bei Stopp-FA 0,07; blass 0,30, Spannweite 0,42; blasse Zwillinge 0,27). Vorhersage: (1) Replay höchstens 1 zu früher Fang; (2) Replay mindestens 4 von 6 richtige Fänge; (3) A Gelb p ≥ 0,1 ≥ 0,60 bei Stopp-FA p ≥ 0,1 ≤ 0,10; (4) Licht-Stresstest Gelb p ≥ 0,1 unter „blass“ ≥ 0,45; (5) Spannweite Gelb p ≥ 0,1 über 9 Lichtbedingungen ≤ 0,30; (6) blass gelbgrüne Zwillinge Gelb p ≥ 0,1 ≥ 0,45.
+
+**Ergebnis.**
+
+| | v17sfyc | v17sflc |
+|---|---|---|
+| A Gelb p ≥ 0,1 / Stopp-FA p ≥ 0,1 | 0,63 / 0,07 | 0,65 / 0,075 |
+| A / B Gelb-AUC | 0,87 / 0,67 | 0,87 / 0,65 |
+| Licht-Stresstest Gelb p ≥ 0,1 neutral → blass | 0,61 → 0,30 | 0,63 → 0,51 |
+| Spannweite Gelb p ≥ 0,1 / R/G/B über 9 Lichtbedingungen | 0,42 / 0,16 | 0,20 / 0,05 |
+| blass gelbgrüne Zwillinge Gelb p ≥ 0,1 / AUC | 0,27 / 0,83 | 0,46 / 0,85 |
+| Replay mit Live-Regel (6 Gelb-Test-Episoden) | 5 richtig, 1 kein Fang, 0 zu früh | **3 richtig, 3 zu früh** |
+
+Die drei zu frühen Fänge von v17sflc: 1797972835 Schritt 217 statt 221, 1797976207 Schritt 52 statt 57 (je 4–5
+Schritte vor der Dose im Schieber) und 1797851474 Schritt 56 (Episode ohne Gelb-Fang; v17sfyc fängt dort nicht).
+
+**Vergleich mit der Vorhersage.** (1) höchstens 1 zu früher Fang: 3 — daneben. (2) mindestens 4 richtige: 3 —
+daneben. (3) A 0,65 ≥ 0,60 bei Stopp-FA 0,075 ≤ 0,10 — Treffer. (4) blass 0,51 ≥ 0,45 — Treffer. (5) Spannweite
+0,20 ≤ 0,30 — Treffer. (6) blasse Zwillinge 0,457 ≥ 0,45 — knapp Treffer. **4 von 6.**
+
+**Schluss.** Bildweise ist v17sflc das bessere Netz: gleicher Holdout, Gelb unter blassen Farben 0,51 statt 0,30,
+halbe Spannweite über die Lichtbedingungen, Rot / Grün / Blau lichtfest. Unter der Live-Fangregel aber fängt es in
+der Hälfte der Gelb-Test-Episoden zu früh, also genau der Fehler, gegen den die Kalibrierung gedacht war. v17sfl ist
+nahe vor dem Schieber zuversichtlicher als v17sfy, dieselbe Verschiebung reicht deshalb nicht. Eine stärkere
+Verschiebung an diesen 6 Episoden auszusuchen hieße am Testsatz anpassen (schon −2,944 für v17sfyc war so gewählt).
+Für den Live-Test bleibt v17sfyc gegen v17s der Kandidat; v17sflc ist es erst mit einer Fangregel oder Kalibrierung,
+die auf Daten außerhalb dieser Episoden festgelegt wird.
+
+**Belege.** `results/hexa_cip_ft.jsonl`, `results/hexa_light_robust.jsonl`, `results/hexa_ycolor_twin.jsonl` (je
+neue Zeilen); Checkpoint `hexa_percept_v17sflc_s0.pt` auf der Freigabe.
+
 ## Laufend / offen
 
-- HexaPush Gelb-Kalibrierung v17sflc (Nutzer 2026-12-23: „bau v17sflc und prüfe es“), Vorhersage vor dem Lauf (2026-12-23): v17sflc = v17sfl Seed 0 mit derselben festen Verschiebung des Gelb-Bias −2,944 = logit(0,95) wie v17sfyc (`hexa_cip_calib.py`, keine neue Wahl am Testsatz; Rot / Grün / Blau bitgleich). Tests: `hexa_cip_ft_eval.py` (zeitlicher Holdout A/B, Replay mit der Live-Regel auf 6 Gelb-Test-Episoden), `hexa_light_robust.py` (9 Lichtbedingungen), `hexa_ycolor_twin.py --rgb 0.82,0.90,0.55`. Vorher gesehen: Eintrag Beleuchtungs-Studie (v17sfl roh: A Gelb-ROC Schwelle 0,953 → Recall 0,46 bei Stopp-FA 0,03, Schwelle 0,774 → 0,62 bei 0,067, Schwelle 0,511 → 0,70 bei 0,10; Replay 2 richtig, 4 zu früh) und v17sfyc (Replay 5 richtig, 1 kein Fang, 0 zu früh; A Gelb p ≥ 0,1 0,63 bei Stopp-FA 0,07; blass 0,30, Spannweite 0,42; blasse Zwillinge 0,27). Vorhersage: (1) Replay höchstens 1 zu früher Fang; (2) Replay mindestens 4 von 6 richtige Fänge; (3) A Gelb p ≥ 0,1 ≥ 0,60 bei Stopp-FA p ≥ 0,1 ≤ 0,10; (4) Licht-Stresstest Gelb p ≥ 0,1 unter „blass“ ≥ 0,45; (5) Spannweite Gelb p ≥ 0,1 über 9 Lichtbedingungen ≤ 0,30; (6) blass gelbgrüne Zwillinge Gelb p ≥ 0,1 ≥ 0,45.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
