@@ -1,0 +1,2 @@
+{"tag": "b1", "seed": 0, "encoder": "v18c@1", "data": "bearing_v1.npz", "updates": 10000, "minutes": 5.9, "val": {"live": {"n": 588, "mae": 3.17, "nll": 2.08}, "sim": {"n": 996, "mae": 5.7, "nll": 2.996}}, "weights": "hexa_bearing_b1_s0.pt"}
+{"tag": "b1", "seed": 1, "encoder": "v18c@1", "data": "bearing_v1.npz", "updates": 10000, "minutes": 6.0, "val": {"live": {"n": 588, "mae": 3.16, "nll": 2.129}, "sim": {"n": 996, "mae": 5.67, "nll": 2.906}}, "weights": "hexa_bearing_b1_s1.pt"}

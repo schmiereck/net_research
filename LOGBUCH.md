@@ -13310,9 +13310,56 @@ Die Spannen gelten für zwei Regularisierungen. Die Sonde aus dem Latent, nur an
 
 **Belege.** `results/hexa_bearing_slope.jsonl`, `results/hexa_bearing_probe.json`, die beiden Skripte; Anfrage HighLevel `message_sr4QBOGCpeTbQTCP8NdqmA`.
 
+## 2026-12-24 — HexaPush: Richtungskopf b1, Fehler gedrittelt, aber Pflichttests knapp verfehlt
+
+**Frage.** Liest ein eigener kleiner Kopf auf den CNN-Merkmalen von v18c@1 die Torrichtung auch mit Dose im Schieber gut genug, ohne den Raum auswendig zu lernen?
+
+**Gemacht.** Training auf Thomas' Go vom 2026-12-24, Seeds 0 und 1, je 10 000 Updates (6 min) auf dem Worker, Stand 43c07f0. Abnahme und Vorhersage vor dem Lauf:
+
+> HexaPush, Richtungskopf b1 auf v18c@1 (HighLevel 4b), VORBEREITET, NICHT GESTARTET (Start nur mit Thomas' eigenem Go), Abnahme und Vorhersage vor dem Lauf (2026-12-24): `netresearch/hexa_bearing.py`, eigener kleiner Kopf auf den CNN-Merkmalen vor dem Latent, Encoder und alle anderen Köpfe eingefroren; Ausgabe Richtung und Streuung für 4 Dosen und 2 Tore, im Server nur auf Wunsch (`hexa_load` mit `bearing`). Daten `bearing_v1.npz` (`scripts/hexa_bearing_export.py`): Training 106 Live-Läufe (9 295 Bilder) + 540 Sim-Episoden (20 017 Bilder), Validierung 14 Live-Läufe + 60 Sim-Episoden, Test 10 Live-Läufe, nie im Training: vg3 (4) und alle ab vd6 (6, Stempel ≥ 1798106266). Rezept: 10 000 Updates, halb live, halb Sim, Tor-Richtungen gleichmäßig gezogen, Raum in 50 % der Bilder durch den eines anderen Bilds ersetzt, in 10 % grau; Seeds 0/1, Wahl nach Live-Val-NLL, beide werden gemeldet. Auswertung `scripts/hexa_bearing_head_eval.py`: vis > 0,8, 0,3–1,1 m, Kopf geradeaus, grobe Fehler zählen mit. Vorher gesehen: die Diagnose vom selben Tag samt Sonde und die Werte des heutigen Positionskopfs, Steigung / mittlerer Fehler: Test mit Dose 0,43 / 13,9° (nur 59 Sichtungen aus 6 Läufen, 90 %-Bereich 0,20–0,65 / 11,7–15,8°), Test leer 0,76 / 6,7° (262), Test + Val mit Dose 0,30 / 10,7° (144 aus 12 Läufen), leer 0,69 / 6,6° (570). Abnahme (gewählter Seed): (A1) mit Dose, Test und Test + Val: Steigung ≥ 0,8 und mittlerer Fehler ≤ 6° (HighLevels Ziel); (A2) leer, Test: mittlerer Fehler ≤ 6,7°; (A3) Raum durch anderes Bild oder Grau ersetzt: mittlerer Fehler höchstens +1°, Rauschen höchstens +2°, je mit Dose und leer; (A4) nur der Raum sichtbar: R² ≤ 0,1 und |Steigung| ≤ 0,2; (A5) Fehler innerhalb der gemeldeten Streuung in 55–80 %. A3 und A4 sind Pflicht. Vorhersage: (1) Test mit Dose mittlerer Fehler ≤ 7°; (2) Test + Val mit Dose Steigung 0,65–0,85, das Ziel 0,8 also eher knapp verfehlt; (3) Test leer mittlerer Fehler ≤ 5,5°; (4) A3 erfüllt; (5) A4 erfüllt; (6) A5 erfüllt.
+
+Zwei Fehlstarts vorher, ohne Ergebnis: Das Skript kannte das Wort `run` des Auftragsdiensts nicht (behoben in b1cf882); danach war der Verlust `nan`, weil nicht gelabelte Live-Positionen im Export `nan` sind (behoben in 43c07f0). Beide Fehler betrafen nur den Code, Rezept, Daten und Abnahme blieben gleich. Gewählt nach Live-Val-NLL, vor dem Blick auf den Test: Seed 0 (2,080 gegen 2,129).
+
+**Ergebnis.** Torrichtung, Steigung / mittlerer Fehler:
+
+| Satz | Sichtungen | Positionskopf heute | b1@0 (gewählt) | b1@1 |
+|---|---|---|---|---|
+| Test mit Dose | 59 aus 6 Läufen | 0,43 / 13,9° | 0,84 / 4,4° | 0,88 / 4,1° |
+| Test + Val mit Dose | 144 aus 12 | 0,30 / 10,7° | 0,87 / 3,2° | 0,88 / 3,2° |
+| Test leer | 262 aus 10 | 0,76 / 6,7° | 0,95 / 2,8° | 0,96 / 2,8° |
+| Test + Val leer | 570 aus 24 | 0,69 / 6,6° | 0,95 / 2,6° | 0,97 / 2,6° |
+
+90 %-Bereich im Test mit Dose für b1@0: Steigung 0,65–1,01, Fehler 2,9–6,6°.
+
+Hintergrund (Test + Val), mittlerer Fehler leer / mit Dose:
+
+| Raum | Positionskopf | b1@0 | b1@1 |
+|---|---|---|---|
+| unverändert | 6,6 / 10,7° | 2,6 / 3,2° | 2,6 / 3,2° |
+| aus anderem Bild | 27,2 / 27,4° | 2,7 / 3,5° | 2,8 / 3,4° |
+| grau | 9,5 / 12,7° | 2,0 / 2,6° | 2,0 / 2,7° |
+| Pixelrauschen | 28,1 / 19,5° | 5,9 / 7,4° | 6,1 / 7,4° |
+| nur der Raum sichtbar, R² | 0,00 / 0,01 | 0,045 / 0,102 | 0,027 / 0,066 |
+| nur der Raum sichtbar, Steigung | 0,19 / −0,27 | −0,09 / −0,15 | −0,07 / −0,11 |
+
+Fehler innerhalb der gemeldeten Streuung (b1@0): Test leer 47 %, Test mit Dose 31 %; Test + Val 52 % und 43 %.
+
+Abnahme, b1@0: A1 erfüllt, A2 erfüllt. A3 (Pflicht) VERFEHLT: anderes Bild und Grau erfüllt, Rauschen +3,3° / +4,2° statt höchstens +2°. A4 (Pflicht) leer erfüllt, mit Dose um Haaresbreite VERFEHLT (R² 0,1023 statt 0,1). A5 VERFEHLT, die Streuung wird zu klein gemeldet. **b1 ist damit nicht abgenommen.** Seed 1 erfüllt A4, verfehlt aber A3 und A5 ebenso.
+
+Diagnose danach (ohne Vorhersage, `scripts/hexa_bearing_b1_diag.py`, b1@0, leer / mit Dose):
+- Räume aus Sim-Bildern an Stelle des echten: 3,0 / 3,8°. Bunte Blöcke: 5,0 / 5,1°. Rauschen zu 25 % beigemischt: 2,7 / 3,3°, zu 50 %: 3,4 / 4,2°, voll: 5,6 / 7,1° (neue Ziehung). Der Fehler wächst also mit der Stärke einer Störung, die im Training nicht vorkam; dabei staucht der Kopf zur Mitte.
+- Ein einziger Faktor auf die Streuung, auf den Validierungsläufen bestimmt (1,39), bringt im Test leer 66 %, mit Dose aber nur 41 %.
+- Torplatte in Tischfarbe übermalt: Fehler 8,8 / 10,8°, gemeldete Streuung nur 3,7°. Der Kopf merkt also schlecht, dass die Platte fehlt; benutzen nur zusammen mit der Sichtbarkeit.
+
+**Vergleich mit der Vorhersage.** 2 von 6. (1) ✓ 4,4°. (2) ✗ 0,87, besser als die vorhergesagten 0,65–0,85. (3) ✓ 2,8°. (4) ✗ Rauschen. (5) ✗ knapp, 0,1023, streng gezählt. (6) ✗ Streuung zu klein. Die Genauigkeit habe ich unterschätzt, die Robustheit und die Eichung der Streuung überschätzt.
+
+**Schluss.** Die Torrichtung steckt in den CNN-Merkmalen und ist mit einem kleinen Kopf ohne Änderung am Encoder zu holen; das Verlernen der Dose im Schieber geschah im Latent. Dass b1 den Raum auswendig gelernt hätte, zeigen die Tests nicht: Mit fremdem oder ohne Raum bleibt er genau, und allein aus dem Raum kommt keine brauchbare Richtung (die Steigung ist sogar negativ). Er ist aber gegen starkes, nie gesehenes Rauschen empfindlich und meldet sich zu sicher. Einschränkungen: Der Test mit Dose ist klein (6 Läufe), und alle Live-Läufe stammen aus demselben Raum. Der Test ist jetzt gesehen; ein Nachfolger braucht neue Live-Läufe und eine neue, nicht trainierte Störung als Prüfung. Ob der Seitenfehler am Tor im geschlossenen Kreis sinkt, ist nicht gemessen.
+
+**Belege.** `results/hexa_bearing.jsonl`, `results/hexa_bearing_head_eval.jsonl`, `results/hexa_bearing_b1_diag.jsonl`; `netresearch/hexa_bearing.py`, `scripts/hexa_bearing_head_eval.py`, `scripts/hexa_bearing_b1_diag.py`; Gewichte `hexa_bearing_b1_s0.pt` / `_s1.pt` auf dem Share.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.
-- HexaPush, Richtungskopf b1 auf v18c@1 (HighLevel 4b), VORBEREITET, NICHT GESTARTET (Start nur mit Thomas' eigenem Go), Abnahme und Vorhersage vor dem Lauf (2026-12-24): `netresearch/hexa_bearing.py`, eigener kleiner Kopf auf den CNN-Merkmalen vor dem Latent, Encoder und alle anderen Köpfe eingefroren; Ausgabe Richtung und Streuung für 4 Dosen und 2 Tore, im Server nur auf Wunsch (`hexa_load` mit `bearing`). Daten `bearing_v1.npz` (`scripts/hexa_bearing_export.py`): Training 106 Live-Läufe (9 295 Bilder) + 540 Sim-Episoden (20 017 Bilder), Validierung 14 Live-Läufe + 60 Sim-Episoden, Test 10 Live-Läufe, nie im Training: vg3 (4) und alle ab vd6 (6, Stempel ≥ 1798106266). Rezept: 10 000 Updates, halb live, halb Sim, Tor-Richtungen gleichmäßig gezogen, Raum in 50 % der Bilder durch den eines anderen Bilds ersetzt, in 10 % grau; Seeds 0/1, Wahl nach Live-Val-NLL, beide werden gemeldet. Auswertung `scripts/hexa_bearing_head_eval.py`: vis > 0,8, 0,3–1,1 m, Kopf geradeaus, grobe Fehler zählen mit. Vorher gesehen: die Diagnose vom selben Tag samt Sonde und die Werte des heutigen Positionskopfs, Steigung / mittlerer Fehler: Test mit Dose 0,43 / 13,9° (nur 59 Sichtungen aus 6 Läufen, 90 %-Bereich 0,20–0,65 / 11,7–15,8°), Test leer 0,76 / 6,7° (262), Test + Val mit Dose 0,30 / 10,7° (144 aus 12 Läufen), leer 0,69 / 6,6° (570). Abnahme (gewählter Seed): (A1) mit Dose, Test und Test + Val: Steigung ≥ 0,8 und mittlerer Fehler ≤ 6° (HighLevels Ziel); (A2) leer, Test: mittlerer Fehler ≤ 6,7°; (A3) Raum durch anderes Bild oder Grau ersetzt: mittlerer Fehler höchstens +1°, Rauschen höchstens +2°, je mit Dose und leer; (A4) nur der Raum sichtbar: R² ≤ 0,1 und |Steigung| ≤ 0,2; (A5) Fehler innerhalb der gemeldeten Streuung in 55–80 %. A3 und A4 sind Pflicht. Vorhersage: (1) Test mit Dose mittlerer Fehler ≤ 7°; (2) Test + Val mit Dose Steigung 0,65–0,85, das Ziel 0,8 also eher knapp verfehlt; (3) Test leer mittlerer Fehler ≤ 5,5°; (4) A3 erfüllt; (5) A4 erfüllt; (6) A5 erfüllt.
+- HexaPush, Richtungskopf: b1 nicht abgenommen (Rauschen, Streuung; Eintrag 2026-12-24). Vorschlag b2: Rauschen und Blöcke in die Raum-Störung des Trainings, Streuung auf eigenen Läufen geeicht; Prüfung an neuen Live-Läufen mit Dose im Schieber und einer nicht trainierten Störung. Nicht gestartet, wartet auf HighLevels Entscheidung.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
