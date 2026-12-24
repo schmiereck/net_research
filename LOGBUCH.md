@@ -13271,6 +13271,6 @@ Seed s1 träfe 2 von 5; er verfehlt auch (1) mit 0,847.
 
 ## Laufend / offen
 
-- Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bandenkopf und weitere E3a-Trainings zurückgestellt, bis HighLevels Selbstalarm im Ablauf geprüft ist.
+- Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben war die Pose nur in 25 von 44 Alarmen > 20 cm oder 25° falsch, weil ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
