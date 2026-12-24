@@ -43,6 +43,9 @@ Requests:
         from distance bins), ["dist_geo", "float32", [n, 6]] (from the foot elevation and the camera geometry),
         ["any_p", "float32", [n, 12]] (a game can of any colour in bearing bin b) and ["any_d", "float32", [n, 12]]
         (its distance); head "any_bins_deg" = bin centres relative to the camera axis (add pan for the body frame)
+        hexa_load with "bearing": "<tag>@<seed>" | <path> (default null = off) adds ["bear_deg", "float32", [n, 6]] and
+        ["bear_sd_deg", "float32", [n, 6]]: bearing from the robot centre (deg, left positive) and its standard
+        deviation from the separate bearing head (netresearch/hexa_bearing.py); pos, vis and E3a do not change
     {"op": "hexa_cip", arrays as hexa_code}          -> {"ok": true, "thr": <recommended threshold>}, arrays [["p", "float32", [n, 4]]]
         the pusher head (encoders from v13 on): probability that can k (red, green, blue, yellow) is in the pusher;
         {"ok": false} if the loaded encoder has no such head
@@ -225,6 +228,8 @@ def main():
                         from netresearch.hexa_e3a import E3aServer
                         hexa["e3a"] = E3aServer(hexa["reader"], head["encoder"], head["e3a"], head.get("e3a_weights"),
                                                 head.get("e3a_yaw_var_scale"), head.get("e3a_goal_gate"))
+                    if head.get("bearing"):
+                        hexa["reader"].load_bearing(head["bearing"], head["encoder"])
                     if head.get("mem"):
                         from netresearch.hexa_memory import MemPlanner
                         hexa["planner"] = MemPlanner(head["mem"])
@@ -253,6 +258,9 @@ def main():
                         _, _, R = rd.rng(arr["fov"], arr["per"], arr["head"])
                         out.update({k: R[k].astype(np.float32) for k in ("dist_cls", "dist_geo", "any_p", "any_d")})
                         info["any_bins_deg"] = [float(x) for x in AB_C]
+                    if rd.Bh is not None:           # bearing head (opt-in at hexa_load)
+                        bd, bs = rd.bearing(arr["fov"], arr["per"], arr["head"])
+                        out.update({"bear_deg": bd.astype(np.float32), "bear_sd_deg": bs.astype(np.float32)})
                     send(conn, info, out)
                 elif op == "hexa_cip":
                     rd = hexa["cip_reader"]

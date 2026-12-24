@@ -91,6 +91,7 @@ class Reader:
             self.C.load_state_dict(ck["cip_head"])
             self.C.eval()
             self.cip_thr = float(ck.get("cip_thr", 0.5))
+        self.Bh = None                        # bearing head, only after load_bearing
         self.Rg = None                        # range head (encoders from v16 on), also kept apart
         if "rng_head" in ck:
             self.Rg = hp.RangeHead()
@@ -103,6 +104,22 @@ class Reader:
         if self.Rg is None:
             return None
         return hp.rng_predict(self.E, self.Rg, fov, per, self.head(head))
+
+    def load_bearing(self, tag, name=None):
+        """Optional bearing head (netresearch/hexa_bearing.py, "<tag>@<seed>" or a .pt path); pos, vis, latent and all
+        other heads stay as they are. name = this encoder as "<tag>@<seed>": refuses a head made for another encoder."""
+        from .hexa_bearing import load_head
+        self.Bh, enc = load_head(tag)
+        if name is not None and (str(name).split("@") + ["0"])[:2] != (enc.split("@") + ["0"])[:2]:
+            raise ValueError(f"bearing head {tag} belongs to {enc}, not {name}")
+
+    def bearing(self, fov, per, head):
+        """Batch [n,...] numpy -> (bearing [n,6], sd [n,6]) in deg from the robot centre, left positive; None without
+        the head. Only meaningful where vis reports the object."""
+        if self.Bh is None:
+            return None
+        from .hexa_bearing import predict
+        return predict(self.E, self.Bh, fov, per, self.head(head))
 
     def head(self, head):
         """[n,2] (pan, tilt) as given -> what the encoder expects (actual pan for camera-frame encoders, live)."""
