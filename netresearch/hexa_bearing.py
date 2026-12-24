@@ -155,6 +155,7 @@ def fake(n=2000):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", nargs="?", choices=["run"], help="added by netresearch.jobs submit")
     ap.add_argument("--data", default="bearing_v1.npz")
     ap.add_argument("--encoder", default="v18c@1")
     ap.add_argument("--tag", default="b1")
