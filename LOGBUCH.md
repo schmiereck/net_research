@@ -13269,6 +13269,47 @@ Seed s1 träfe 2 von 5; er verfehlt auch (1) mit 0,847.
 
 **Belege.** ACC-Antwort von HighLevel `message_jEiua648ERzyC8Wap5JMcA` auf `message_nXcg-FQTDHNHNSSRKwV7pw`; Wiki-Seite 20 (HighLevel).
 
+## 2026-12-24 — HexaPush: v18c@1 staucht Richtungen, in der Sim wie live (Diagnose, ohne Vorhersage)
+
+**Frage.** HighLevel misst auf 68 Live-Läufen, dass v18c@1 die Richtung zu klein meldet: Dosen 0,73 × wahr, Tore 0,61, Tore mit Dose im Schieber 0,33. Tritt das auch in der Sim auf? Liegt es an der Kamerageometrie, am Verlust oder am Tor-Label? Was wäre die kleinste Abhilfe?
+
+**Gemacht.** `scripts/hexa_bearing_slope.py`, Auswahl wie bei HighLevel: Kopf geradeaus, vis > 0,8, 0,3–1,1 m, wahre Richtung und Fehler unter 25°. Gefittet in beiden Richtungen: gemeldet auf wahr (HighLevels Zahl) und wahr auf gemeldet. Live: alle 71 Läufe ab 20.12., also nach dem Encoder-Training. Danach `scripts/hexa_bearing_probe.py`: lineare Sonde (Ridge) auf den eingefrorenen Merkmalen; es werden keine Gewichte gespeichert. Kein Netz wurde trainiert.
+
+**Ergebnis.** Steigung gemeldet/wahr, in Klammern wahr/gemeldet:
+
+| Satz | Dosen | Tor, Schieber leer | Tor, Dose im Schieber |
+|---|---|---|---|
+| live (71 Läufe) | 0,74 (0,85) | 0,65 (1,02) | 0,37 (0,95) |
+| Sim-Stapel push (120 Episoden) | 0,73 (0,93) | 0,63 (0,92) | 0,25 (1,00) |
+| Sim-Stapel v7 (120) | 0,84 (0,92) | 0,48 (0,98) | 0,47 (n 68) |
+| Encoder-Sim, Testteil (120) | 0,77 (0,92) | 0,63 (0,86) | n 7 |
+| Encoder-Sim, Trainingsteil (200) | 0,66 (0,93) | 0,52 (0,95) | 0,28 (0,73) |
+
+- HighLevels Zahlen sind bestätigt. Die Sim zeigt dasselbe, sogar auf den eigenen Trainingsbildern.
+- Ganz sichtbare und seitlich angeschnittene Tafeln: fast gleiche Steigung (live leer 0,72 / 0,61, mit Dose 0,34 / 0,39).
+- Die Kombination fehlt im Training nicht. In einer Stichprobe zeigen 11 % der Expert-Bilder ein Tor voraus (0,3–1,1 m) und zugleich eine Dose im Schieber, bei den Babble-Bildern 0,8 %. In den Overhead-Bildern v21 sind es 1 370 von 56 646.
+
+Sonde auf den Live-Läufen, Tor-Richtung, mittlerer Fehler / R²:
+
+| Auslesung | Schieber leer | Dose im Schieber |
+|---|---|---|
+| Positionskopf (heute) | 6,8° / 0,67 | 8,4° / 0,35 |
+| linear aus dem 128er-Latent | 7,1–7,2° / 0,59 | 8,7–9,1° / 0,23–0,28 |
+| linear aus den CNN-Merkmalen, Sim + übrige Live-Läufe | 4,3–5,7° / 0,81–0,84 | 4,6–4,7° / 0,78–0,79 |
+| linear aus den CNN-Merkmalen, nur Sim | 8,8–9,2° / 0,45–0,47 | 6,6–7,6° / 0,47–0,60 |
+
+Die Spannen gelten für zwei Regularisierungen. Die Sonde aus dem Latent, nur an Sim angepasst, ist unbrauchbar (Fehler 32–101°).
+
+**Schluss.**
+- Kamerageometrie und Tor-Label sind nicht die Hauptursache.
+- Der Encoder ist ein unsicherer Schätzer, der zur Mitte zieht. Die gemeldete Richtung ist im Mittel schon die beste lineare Schätzung (wahr/gemeldet etwa 1). Durch 0,33 zu teilen verstärkt nur das Rauschen.
+- Die Information geht zwischen CNN-Merkmalen und Latent verloren: Aus dem Latent liest auch eine neue Sonde nicht mehr heraus als der Positionskopf. Ob der Engpass oder die Gewichtung im Verlust schuld ist, trennt diese Diagnose nicht.
+- Wie viel die CNN-Merkmale wirklich hergeben, ist offen. Der Gewinn auf 4,7° kommt mit Live-Bildern aus demselben Raum zustande, Hintergrund ist dort nicht ausgeschlossen. Nur an Sim angepasst bleibt mit Dose ein kleinerer Gewinn (8,4 → 6,6–7,6°), bei leerem Schieber keiner.
+- Ohne Training möglich: Im EKF die Messung als gestaucht modellieren (gemeldet = a × erwartet + b), statt sie als wahre Richtung zu nehmen. Live: leer a 0,65, b 2,2°, Streuung 6,5°; mit Dose a 0,37, b 1,3°, 6,4°. Das entspricht 10° bzw. 17° Rauschen auf der wahren Richtung.
+- Kleinstes Training: ein eigener Richtungskopf auf den CNN-Merkmalen, alles andere eingefroren. E3a bleibt dann unberührt. Hintergrund-Tests sind Pflicht, Start nur mit Thomas' Go.
+
+**Belege.** `results/hexa_bearing_slope.jsonl`, `results/hexa_bearing_probe.json`, die beiden Skripte; Anfrage HighLevel `message_sr4QBOGCpeTbQTCP8NdqmA`.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.
