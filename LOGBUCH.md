@@ -13357,9 +13357,31 @@ Diagnose danach (ohne Vorhersage, `scripts/hexa_bearing_b1_diag.py`, b1@0, leer 
 
 **Belege.** `results/hexa_bearing.jsonl`, `results/hexa_bearing_head_eval.jsonl`, `results/hexa_bearing_b1_diag.jsonl`; `netresearch/hexa_bearing.py`, `scripts/hexa_bearing_head_eval.py`, `scripts/hexa_bearing_b1_diag.py`; Gewichte `hexa_bearing_b1_s0.pt` / `_s1.pt` auf dem Share.
 
+## 2026-12-24 — HexaPush: b1 in HighLevels Pose, dazu Nahbereich und Rand (ohne Vorhersage)
+
+**Frage.** Verbessert b1@0 die Pose und das Ergebnis am Tor, und spricht etwas gegen eine reine Live-Messung?
+
+**Gemacht.** HighLevel hat b1@0 in die Gyro-Pose eingebaut (HexaPush 5fa229e, Schalter `--bearing-head`, Standard aus, feste Streuung 9°) und gemessen; die Zahlen sind von dort übernommen, nicht nachgerechnet, nur der p-Wert ist geprüft. Von mir: Einbau gelesen (Richtungen der Tore, Sichtbarkeit und Kopf-Schwenk werden richtig verwendet) und die Bereiche nachgemessen, die das Filter nutzt, die Abnahme aber nicht prüfte (`scripts/hexa_bearing_b1_range.py`).
+
+**Ergebnis, HighLevel.** Fünf gespeicherte Testläufe, Median / p90: Seitenfehler am Tor 7,2 / 20,9 → 4,4 / 9,4 cm, Ort 8,3 / 16,3 → 6,8 / 15,2 cm, Ausrichtung 3,8 / 9,0 → 3,2 / 12,5° (p90 also schlechter). Sim, 120 Szenen: am Tor 79 → 92 (27 besser, 14 schlechter, p = 0,06), mit wahrer Pose 89; mit Abbruch bei fremder Dose im Tor 65 → 70. Mit Hilfe auf Nachfrage (60 Szenen) 48 → 42, p = 0,29.
+
+**Ergebnis, Nachmessung.** Mittlerer Fehler der Torrichtung auf den Testläufen, vis > 0,5, Positionskopf → b1@0:
+
+| Bereich | leer | Dose im Schieber |
+|---|---|---|
+| unter 0,3 m | 52,9 → 5,9° (n 36, 3 Läufe) | 21,3 → 6,2° (n 30, 4) |
+| 0,3–1,1 m, ab 25° seitlich | 11,6 → 6,3° (n 16, 8) | 24,3 → 8,6° (n 11, 6) |
+| über 1,1 m | 8,8 → 2,2° (n 59, 6) | 10,5 → 7,5° (n 7, 1) |
+
+Mit Dose bleibt im Test ein einseitiger Fehler nach links: +3° im geprüften Bereich, +5° unter 0,3 m. Auf Test + Val ist er kleiner (+1° und +1°).
+
+**Schluss.** Der Sim-Gewinn am Tor ist ein Hinweis, kein Beweis. Mit b1 ist die Pose im Sim nicht mehr der Engpass, b2 ist deshalb zurückgestellt (HighLevel). Gegen eine Live-Messung im selben Raum spricht aus meiner Sicht nichts; über andere Räume sagt sie nichts. Der einseitige Fehler mit Dose könnte die schlechtere Ausrichtung im p90 erklären, weil das Filter aufeinanderfolgende Sichtungen als unabhängig behandelt; das ist eine Vermutung. Live nur mit Thomas' Go.
+
+**Belege.** `results/hexa_bearing_b1_range.jsonl`; ProveNet `wiki/20_Roboter_Sprache_und_Auftragsebene.md`, Abschnitt „Richtungskopf b1 in der Gyro-Pose gemessen“.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.
-- HexaPush, Richtungskopf: b1 nicht abgenommen (Rauschen, Streuung; Eintrag 2026-12-24). Vorschlag b2: Rauschen und Blöcke in die Raum-Störung des Trainings, Streuung auf eigenen Läufen geeicht; Prüfung an neuen Live-Läufen mit Dose im Schieber und einer nicht trainierten Störung. Zurückgestellt (HighLevel, 2026-12-24): HighLevel misst b1@0 zuerst selbst, an gespeicherten Live-Läufen gegen die Deckenkamera und im geschlossenen Sim-Kreis (60 Szenen), Streuung mindestens 6°, nur bei sichtbarer Torplatte; reine Messung, keine Übernahme.
+- HexaPush, Richtungskopf: b1 nicht abgenommen, aber als reine Messung nutzbar (Einträge 2026-12-24). b2 zurückgestellt, weil die Pose mit b1 im Sim nicht mehr der Engpass ist (HighLevel). Offen: kurze Live-Serie mit `--bearing-head b1@0`, nur mit Thomas' Go; ihre Läufe bleiben frischer Test und kommen nicht ins Training.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
