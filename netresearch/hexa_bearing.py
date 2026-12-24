@@ -95,7 +95,8 @@ def swap_room(x, M, xo, Mo, mode):
 def train(E, D, updates, seed, lr=1e-3, n=128, beta=0.5, bg=(0.5, 0.1), log=True):
     torch.manual_seed(seed)
     g = np.random.default_rng(seed)
-    Y, H = targets(D), BearingHead()
+    Y, H = np.where(D["m"], targets(D), 0.0).astype(np.float32), BearingHead()   # unlabelled = nan, and nan * 0 = nan
+    assert np.isfinite(Y).all()
     pools = [strata(D, np.flatnonzero((D["split"] == 0) & (D["live"] == v)), Y) for v in (True, False)]
     pools = [p for p in pools if p]
     allt = np.flatnonzero(D["split"] == 0)
@@ -122,6 +123,8 @@ def train(E, D, updates, seed, lr=1e-3, n=128, beta=0.5, bg=(0.5, 0.1), log=True
         e2 = (b - torch.from_numpy(Y[i])) ** 2
         nll = 0.5 * (lv + e2 * torch.exp(-lv)) * torch.exp(lv).detach() ** beta        # beta-NLL: hard frames keep a gradient
         loss = (nll * m).sum() / m.sum().clamp(min=1)
+        if not torch.isfinite(loss):
+            raise RuntimeError(f"loss {loss.item()} at update {u + 1}")
         opt.zero_grad(); loss.backward()
         nn.utils.clip_grad_norm_(H.net.parameters(), 1.0)
         opt.step(); sched.step()
@@ -146,11 +149,13 @@ def val_score(E, H, D):
 
 def fake(n=2000):
     g = np.random.default_rng(0)
-    return {"fov": g.integers(0, 256, (n, 3, 48, 48), np.uint8), "per": g.integers(0, 256, (n, 3, 16, 16), np.uint8),
+    D = {"fov": g.integers(0, 256, (n, 3, 48, 48), np.uint8), "per": g.integers(0, 256, (n, 3, 16, 16), np.uint8),
             "head": np.zeros((n, 2), np.float32), "pos": g.uniform(0.2, 0.8, (n, 6, 2)).astype(np.float32),
             "m": g.random((n, 6)) < 0.5, "hold": g.random(n) < 0.5, "MF": g.integers(0, 3, (n, 48, 48), np.uint8),
             "MP": g.integers(0, 3, (n, 16, 16), np.uint8), "run": g.integers(0, 9, n), "live": g.random(n) < 0.5,
             "split": (g.random(n) < 0.2).astype(np.uint8)}
+    D["pos"][~D["m"]] = np.nan                                                      # as in the export
+    return D
 
 
 def main():
