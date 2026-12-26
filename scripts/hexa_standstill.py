@@ -14,6 +14,7 @@ Measures (small = stands):
   flow      raw pictures only: SIFT matches, turn = densest window (hexa_vo), then the median movement left over (deg)
 
     python scripts/hexa_standstill.py --out results/hexa_standstill.json
+    python scripts/hexa_standstill.py --accept --out results/hexa_standstill_accept.json      (fixed threshold, new runs only)
 """
 import argparse, glob, json, math, sys
 from multiprocessing import Pool
@@ -28,6 +29,7 @@ from hexa_vo import TurnVO, densest  # noqa: E402
 from hexa_vo_check import HX, pan_actual  # noqa: E402
 
 CELL = math.degrees(math.atan(3 / (120 / math.tan(math.radians(20.5)))))
+TH = {"best": 7.4, "rows": 14.0}                              # fixed before the acceptance runs (HighLevel's 14 for rows)
 ONE = 1798186132                                              # the run with 191 of the 274 standstills
 MEAS = ("rows", "core", "gyro", "best", "flow")
 
@@ -117,17 +119,40 @@ def table(D, sel):
     return {"stands": int(S.sum()), "stand_runs": len(np.unique(D["run"][S])), "walks": int(W.sum()), "runs_with_both": len(both), "m": out}
 
 
+def accept(D, path):
+    """new runs only, near the rail, fixed thresholds; counts first, scores only with enough cases"""
+    near = D["gap"] < 0.26
+    S, W = near & (D["way"] < 0.5), near & (D["way"] > 1.8)
+    n = {int(r): int((S & (D["run"] == r)).sum()) for r in np.unique(D["run"][S])}
+    out = {"runs": len(np.unique(D["run"])), "stands_by_run": n, "stands": int(S.sum()), "walks": int(W.sum())}
+    out["enough"] = bool(S.sum() >= 20 and len(n) >= 4 and max(n.values()) <= 0.5 * S.sum() and W.sum() >= 100)
+    if out["enough"]:
+        for k, th in TH.items():
+            x = D[k]
+            out[k] = {"threshold": th, "auc": round(auc(x[S], x[W]), 3), "found%": round(100 * float((x[S] < th).mean()), 1),
+                      "false%": round(100 * float((x[W] < th).mean()), 1)}
+    print(json.dumps(out, indent=1))
+    if path:
+        Path(path).write_text(json.dumps(out, indent=1), encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--last-run", type=int, default=1798269768)
+    ap.add_argument("--accept", action="store_true")
+    ap.add_argument("--cutoff", type=int, default=1798269768, help="last run seen during development")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     F = [f for f in sorted(glob.glob(str(HX / "episodes" / "live_fsm" / "live_fsm_*.npz")))
-         if Path(f).stem[-10:].isdigit() and 1798000000 <= int(Path(f).stem[-10:]) <= a.last_run]
+         if Path(f).stem[-10:].isdigit() and (int(Path(f).stem[-10:]) > a.cutoff if a.accept else 1798000000 <= int(Path(f).stem[-10:]) <= a.last_run)]
     with Pool(a.procs) as p:
         R = [r for q in p.imap(one, F, chunksize=1) for r in q]
+    if not R:
+        raise SystemExit("no windows")
     D = {k: np.array([r[k] for r in R]) for k in R[0]}
+    if a.accept:
+        return accept(D, a.out)
     al, fl = np.isfinite(D["gyro"]), np.isfinite(D["flow"])
     near, rest = D["gap"] < 0.26, D["run"] != ONE
     out = {"windows": len(R), "runs": len(np.unique(D["run"])), "stands": int((D["way"] < .5).sum()), "walks": int((D["way"] > 1.8).sum()),

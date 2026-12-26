@@ -9,6 +9,7 @@ windows for every arm, windows inside one run, truth and gyro present at every s
 
     python scripts/hexa_vo_dev.py --out results/hexa_vo_dev.json
     python scripts/hexa_vo_dev.py --settings "160,200,8,3" --half held --out results/hexa_vo_held.json
+    python scripts/hexa_vo_dev.py --settings "120,150,8,3" --half new --out results/hexa_vo_accept.json   (acceptance)
 """
 import argparse, glob, json, sys, time
 from multiprocessing import Pool
@@ -79,7 +80,8 @@ def one(job):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--settings", nargs="+", default=DEV)
-    ap.add_argument("--half", choices=["dev", "held"], default="dev")
+    ap.add_argument("--half", choices=["dev", "held", "new"], default="dev", help="new: only runs after --cutoff, table from the runs up to it")
+    ap.add_argument("--cutoff", type=int, default=1798269768, help="last run seen during development")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--out", default="")
     a = ap.parse_args()
@@ -88,11 +90,14 @@ def main():
     table = {}
     for e in E:                                                  # median turn of the action over the OTHER runs
         for k in np.unique(e["a"]):
-            x = np.concatenate([q["true"][(q["a"] == k) & (q["cyc"] == 1)] for q in E if q["run"] != e["run"]])
+            x = np.concatenate([q["true"][(q["a"] == k) & (q["cyc"] == 1)] for q in E if q["run"] != e["run"] and q["run"] <= a.cutoff])
             x = x[np.isfinite(x)]
             if len(x) >= 5:
                 table[e["run"], int(k)] = float(np.median(x))
-    F = F[0 if a.half == "dev" else 1::2]
+    new = [f for f in F if int(Path(f).stem[-10:]) > a.cutoff]
+    F = new if a.half == "new" else [f for f in F if f not in new][0 if a.half == "dev" else 1::2]
+    if not F:
+        raise SystemExit("no runs")
     with Pool(a.procs) as p:
         R = p.map(one, [(f, table, a.settings) for f in F], chunksize=1)
     D = {k: np.concatenate([r[k] for r in R]) for k in R[0]}
@@ -112,6 +117,7 @@ def main():
     for n in (10, 30):
         W = [i for i in range(0, len(T) - n + 1, n // 2) if D["run"][i] == D["run"][i + n - 1] and step[i:i + n].all()]
         out["windows"][n] = len(W)
+        out["windows_runs_" + str(n)] = len({D["run"][i] for i in W})
         for k in names:
             e = [abs((D[k][i:i + n] - T[i:i + n]).sum()) for i in W]
             if len(e) >= 5:
