@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=[2, 3, 4, 5])
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--after", type=int, default=0, help="only runs after this one (acceptance on new runs: 1798269768)")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     synthetic()
@@ -41,7 +42,9 @@ def main():
         return
     torch.set_num_threads(6)
     with Pool(a.procs) as p:
-        Q = [q for q in p.imap(LV.one, [(str(f), ["u48"]) for f in sorted(LV.RAW.glob("*.npz"))]) if q is not None]
+        Q = [q for q in p.imap(LV.one, [(str(f), ["u48"]) for f in sorted(LV.RAW.glob("*.npz")) if int(f.stem.split("_")[-1]) > a.after]) if q is not None]
+    if not Q:
+        return print("no runs")
     D = {k: np.concatenate([q[k] for q in Q]) for k in Q[0]}
     D["b"], D["r"], D["v"] = R.labels(D["pos"], D["head"])
     M = D["know"] & ~(D["hold"][:, None] & (D["r"] < 0.13))
