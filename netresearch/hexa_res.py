@@ -107,6 +107,24 @@ def retina(img, arm):
     return (fovea(img, n, even) if even or n != 48 else f), p
 
 
+def _to_even(dim, mode):
+    """[48,48]: evenly spread cells as weighted sums of retina_v1's cells along one axis of dim px. The picture in
+    between is taken as linear between the cell centres ("linear") or as constant inside a cell ("const")"""
+    e = edges(dim, 48).clip(0, dim)
+    m, x = (e[1:] + e[:-1]) / 2, (np.arange(dim * 8) + 0.5) / 8            # 8 samples per pixel
+    I = np.eye(48)
+    P = np.stack([np.interp(x, m, I[k]) for k in range(48)], 1) if mode == "linear" else I[np.clip(np.searchsorted(e, x) - 1, 0, 47)]
+    c = np.minimum((x * 48 / dim).astype(int), 47)
+    return np.stack([P[c == k].mean(0) for k in range(48)])
+
+
+def to_even(fov, mode="linear", h=240, w=320):
+    """stored retina_v1 foveas [n,3,48,48] uint8 -> what u48 would have seen, as far as the warp kept it: exact enough in
+    the core (0.54 deg cells), blurred at the picture edge (up to 3.5 deg)"""
+    y = np.einsum("ij,ncjk,lk->ncil", _to_even(h, mode), fov.astype(np.float64), _to_even(w, mode), optimize=True)
+    return np.clip(np.rint(y), 0, 255).astype(np.uint8)
+
+
 def add_path(hx):
     if str(hx) not in sys.path:
         sys.path.insert(0, str(hx))
