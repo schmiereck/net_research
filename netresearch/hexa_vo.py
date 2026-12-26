@@ -2,8 +2,9 @@
 the roadmap agreed with antigravity 2026-12-26). Needs numpy and OpenCV; without OpenCV every step is `valid=False`.
 
     vo = TurnVO()
-    r = vo.step(rgb, pan_deg, tilt_deg, prior_deg)     # once per control step, with the picture taken BEFORE the action
-    r.delta_yaw_deg, r.n_matches, r.valid              # turn since the previous call, left positive
+    r = vo.step(rgb, pan_deg, tilt_deg, prior_deg, applied_deg)   # once per control step; RGB, not BGR
+    r.delta_yaw_deg, r.n_matches, r.valid                         # turn since the previous call, left positive
+    vo.reset()                                                    # at the start of a run and after a gap in the pictures
 
 pan_deg / tilt_deg: ACTUAL head angles (hexa_percept.pan_actual for commanded pan). prior_deg: what is believed about the
 turn since the last call without the picture (gyro, or the table per action); used only where the picture says nothing,
@@ -12,8 +13,10 @@ never to choose between matches, so the picture stays an independent check of th
 How: SIFT points of a small, evenly shrunk picture; every match with an older picture gives a change of azimuth in the
 body frame; the densest 2 deg window of these changes is the turn. Things that ride along vote for 0, far things for the
 turn. If the previous picture gives fewer than `min_matches` votes, the pictures before it are tried (`back`): their
-answer also corrects the prior that had to be used in between. A moved head (pan changed) gives valid=False and
-head_moved=True; the estimate is still returned.
+answer also corrects the prior that had to be used in between. For that the block must know what the caller really used:
+applied_deg = the turn the caller booked for the PREVIOUS call (e.g. the gyro's, where the gyro leads); leave it out if
+that was delta_yaw_deg. A moved head (pan changed) gives valid=False, head_moved=True and the prior; what the picture
+said stands in raw_yaw_deg only.
 """
 import math
 from dataclasses import dataclass
@@ -35,6 +38,7 @@ class Turn:
     valid: bool                                              # enough votes and the head at rest
     head_moved: bool = False
     back: int = 1                                            # how many pictures ago the matched picture is
+    raw_yaw_deg: float = math.nan                            # the picture's own turn, also when it is not trusted
 
 
 def densest(d, half=1.0):
@@ -79,7 +83,7 @@ class TurnVO:
         i = np.flatnonzero((best < self.ratio ** 2 * second) & (np.abs(el1[j] - el0) < self.climb))
         return densest(az0[i] - az1[j[i]])
 
-    def step(self, rgb, pan_deg=0.0, tilt_deg=0.0, prior_deg=0.0):
+    def step(self, rgb, pan_deg=0.0, tilt_deg=0.0, prior_deg=0.0, applied_deg=None):
         prior = float(prior_deg) if np.isfinite(prior_deg) else 0.0
         if self.sift is None:
             return Turn(prior, 0, False)
@@ -87,15 +91,17 @@ class TurnVO:
         if not self.old:
             self.old = [(*new, float(pan_deg), 0.0)]
             return Turn(0.0, 0, False)
+        if applied_deg is not None and len(self.old) > 1 and np.isfinite(applied_deg):
+            self.old[0] = (*self.old[0][:4], self.old[1][4] + float(applied_deg))
         last, best = self.old[0], None
         for b, o in enumerate(self.old[:self.back], 1):
             d, n = self._match(new, o)
             moved = abs(o[3] - pan_deg) > 0.5
             if n >= self.min and not moved:
-                best = Turn(o[4] + d - last[4], n, True, abs(last[3] - pan_deg) > 0.5, b)
+                best = Turn(o[4] + d - last[4], n, True, abs(last[3] - pan_deg) > 0.5, b, o[4] + d - last[4])
                 break
             if b == 1:
-                first = Turn(d if n >= self.min else prior, n, False, moved)
+                first = Turn(prior, n, False, moved, 1, d if n else math.nan)
         r = best or first
         self.old = [(*new, float(pan_deg), last[4] + r.delta_yaw_deg)] + self.old[:self.back - 1]
         return r

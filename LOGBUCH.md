@@ -13467,6 +13467,20 @@ Mit Dose bleibt im Test ein einseitiger Fehler nach links: +3° im geprüften Be
 
 **Belege.** `results/hexa_vo_dev.json`, `results/hexa_vo_held.json`.
 
+## 2026-12-26 — HexaPush: Nachtrag zum Baustein für die Eigendrehung, zwei Scheinsprünge behoben (ohne Vorhersage)
+
+**Frage.** Antigravity fand beim Prüfen einen Fehler in `netresearch/hexa_vo.py`: Bei bewegtem Kopf kam trotz `valid=False` der Bildwert zurück statt des mitgegebenen Schätzwerts. Rechnete der Aufrufer mit dem Schätzwert weiter, erzeugte ein späterer Rückgriff auf ältere Bilder einen Scheinsprung.
+
+**Gemacht.** Der Fehler ist bestätigt und behoben; der Bildwert steht jetzt nur noch in `raw_yaw_deg`. Dazu ein verwandter Fall, den ich beim Nachlesen fand: Führt der Gyro, bucht der Aufrufer etwas anderes, als der Baustein annimmt. Dafür gibt es jetzt `applied_deg` (die beim vorigen Schritt wirklich benutzte Drehung). Zwei neue Tests, alle sechs bestehen. Beide Hälften der Läufe neu gerechnet.
+
+**Ergebnis.** Andere 17 Läufe, über 10 Schritte, Median / p90 (in Klammern vorher): Bild ohne Gyro 2,6 / 7,6° (2,9 / 7,9°); Bild, sonst Gyro 1,4 / 4,8° (1,6 / 5,4°); Gyro allein unverändert 1,3 / 3,4°; Tabelle 7,2 / 18,8°. Rechenzeit 4,4 ms, p99 8,9 bis 9,7 ms. Auf der Entwicklungshälfte hat die gewählte Einstellung ohne Gyro weiter das kleinste p90 (9,3°).
+
+**Vergleich mit der Vorhersage.** Es gab keine.
+
+**Schluss.** Unverändert: Der Gyro führt, das Bild springt ein und kontrolliert.
+
+**Belege.** `results/hexa_vo_dev.json`, `results/hexa_vo_held.json` (neu gerechnet; die Zahlen des vorigen Eintrags stehen im Commit e06ade6).
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.
