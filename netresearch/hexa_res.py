@@ -11,6 +11,9 @@ picture, with the same warp (retina_v1), only cut into more cells:
     r48up  the 48x48 fovea blown up to 128x128 through the net of r128: control for net size, no new information
     u48    48x48 cells spread evenly over the picture, the net of r48: far cans and goals stand at the upper picture edge,
            which the warp squeezes - is it the number of cells or where they are?
+    u64    64x64 spread evenly, the net of r64          (follow-up 2026-12-26: u48 beat r48, so more cells once more, without
+    u96    96x96 spread evenly, one more stride-2 stage in front, then the net of r48                                the warp)
+    u48up  the pictures of u48 blown up to 96x96 through the net of u96: control for net size
 
 Periphery 16x16, tilt, labels, scenes, order of the batches and updates are the same in every arm. The head sits directly
 on the CNN features (no 128-d latent, which loses bearings, LOGBUCH 2026-12-24): per can and goal the bearing from the
@@ -42,7 +45,8 @@ LENS_X, LENS_Z, PITCH = 0.045, 0.14, -7.5            # HexaPush GEOMETRY_V6
 FOVY, HFOV = 41.0, hp.HFOV
 CAN_R = 0.0375
 CORE_DEG = 8.5                                       # half width of the fovea's sharp core
-ARMS = {"r48": (48, None), "r64": (64, None), "r128": (128, None), "r48up": (48, 128), "u48": (48, None)}
+ARMS = {"r48": (48, None), "r64": (64, None), "r128": (128, None), "r48up": (48, 128), "u48": (48, None),
+        "u64": (64, None), "u96": (96, None), "u48up": (48, 96)}
 SPLITS = {"train": (0, 120 / 140), "val": (120 / 140, 130 / 140), "test": (130 / 140, 1.0)}
 
 
@@ -99,7 +103,7 @@ def fovea(img, n, even=False):
 def retina(img, arm):
     from sim.retina import extract_retina_v1
     f, p = extract_retina_v1(img)
-    n, even = ARMS[arm][0], arm == "u48"
+    n, even = ARMS[arm][0], arm[0] == "u"
     return (fovea(img, n, even) if even or n != 48 else f), p
 
 
@@ -188,11 +192,12 @@ class Net(nn.Module):
     def __init__(self, arm):
         super().__init__()
         n, self.up = ARMS[arm]
-        big = (self.up or n) == 128
+        m = self.up or n
+        big = m >= 96
         c = lambda i, o: nn.Sequential(nn.Conv2d(i, o, 3, 2, 1), nn.GELU())
         self.fov = nn.Sequential(*([c(3, 16), c(16, 32)] if big else [c(3, 32)]), c(32, 64), c(64, 96), c(96, 128), nn.Flatten())
         self.per = nn.Sequential(nn.Conv2d(3, 32, 3, 1, 1), nn.GELU(), c(32, 64), c(64, 96), nn.Flatten())
-        k = 1152 if n == 48 and not big else 2048
+        k = 128 * (m // (32 if big else 16)) ** 2
         self.body = nn.Sequential(nn.Linear(k + 1536 + 1, 512), nn.GELU(), nn.Linear(512, 30))
 
     def forward(self, fov, per, tilt):
@@ -282,7 +287,7 @@ def main():
     ap.add_argument("--frames", type=int, default=112000)
     ap.add_argument("--part", type=int, default=800, help="pictures per file (= unit of the split)")
     ap.add_argument("--every", type=int, default=4, help="mean number of steps between two kept pictures")
-    ap.add_argument("--arms", nargs="+", default=list(ARMS))
+    ap.add_argument("--arms", nargs="+", default=["r48", "r64", "r128", "r48up", "u48"])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1])
     ap.add_argument("--updates", type=int, default=20000)
     ap.add_argument("--workers", type=int, default=14)
