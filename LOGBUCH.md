@@ -13442,11 +13442,36 @@ Mit Dose bleibt im Test ein einseitiger Fehler nach links: +3° im geprüften Be
 
 **Belege.** `results/hexa_res.jsonl`, `results/hexa_res_live.jsonl`; Gewichte `hexa_res_<arm>_s<seed>.pt` auf dem Share.
 
+## 2026-12-26 — HexaPush: Baustein für die Eigendrehung gebaut; das Bild soll den Gyro nicht ersetzen (ohne Vorhersage)
+
+**Frage.** Schritt 2a: Wie gut ist die Drehung aus Bildern als fertiger Baustein, allein und zusammen mit dem Gyro?
+
+**Gemacht.** Entwicklung ohne Vorhersage. `netresearch/hexa_vo.py` (Klasse `TurnVO`): SIFT auf verkleinertem Bild, passt das vorige Bild nicht, dann das vorletzte oder drittletzte. Ausgabe `delta_yaw_deg`, `n_matches`, `valid`; bei bewegtem Kopf `valid=False`; ohne OpenCV nur der mitgegebene Schätzwert. Vier Tests in einem künstlichen Raum mit bekannter Drehung bestehen (`tests/test_hexa_vo.py`, in ProveNets Umgebung mit OpenCV 4.13). Sieben Einstellungen auf 18 der 35 Live-Läufe verglichen (`scripts/hexa_vo_dev.py`), gewählt: Bildbreite 120, 150 Punkte, mindestens 8 Treffer, bis 3 Bilder zurück. Dann auf den anderen 17 Läufen gewertet. Auch diese Läufe kannte ich schon aus der Diagnose am selben Tag, eine Abnahme ist das also nicht.
+
+**Ergebnis.** 17 Läufe, 2.746 Schritte mit Gyro und Wahrheit, 125 Fenster zu 10 Schritten; Median / p90:
+
+| | Fehler je Schritt | Fehler über 10 Schritte |
+|---|---|---|
+| Gyro allein | 0,8 / 3,0° | 1,3 / 3,4° |
+| Bild, wo gültig, sonst Gyro | 1,0 / 3,3° | 1,6 / 5,4° |
+| Bild, sonst Tabelle je Aktion (ohne Gyro) | 1,1 / 4,2° | 2,9 / 7,9° |
+| Tabelle je Aktion | 1,8 / 6,8° | 7,2 / 18,8° |
+
+- Gültig in 73 % der Schritte (dort 0,9 / 3,2°), davon 6 Punkte nur dank älterer Bilder. Ob die älteren Bilder die Drift senken, ist nicht klar: Bei gleicher Bildbreite 160 war auf der Entwicklungshälfte p90 9,9° statt 11,4°, der Median aber 3,1° statt 3,0°.
+- Rechenzeit hier am Rechner: 4 ms je Schritt im Median, 8,5 ms bei p99.
+- Je Schritt sieht das Bild fast so gut aus wie der Gyro, über 10 Schritte ist er klar besser. Seine Fehler heben sich über mehrere Schritte offenbar auf, die des Bildes nicht. Der Vergleich je Schritt von heute Mittag war dafür das falsche Maß.
+
+**Vergleich mit der Vorhersage.** Es gab keine.
+
+**Schluss.** Mit Gyro führt der Gyro, das Bild darf ihn nicht ersetzen. Das Bild ist gut für den Fall ohne Gyro (Fehler über 10 Schritte mehr als halbiert gegen die Tabelle) und als unabhängige Kontrolle. Ob es einen Gyro-Ausfall rechtzeitig meldet, ist nicht geprüft.
+
+**Belege.** `results/hexa_vo_dev.json`, `results/hexa_vo_held.json`.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.
 - HexaPush, Richtungskopf: b1 nicht abgenommen, aber als reine Messung nutzbar (Einträge 2026-12-24). b2 zurückgestellt, weil die Pose mit b1 im Sim nicht mehr der Engpass ist (HighLevel). Offen: kurze Live-Serie mit `--bearing-head b1@0`, nur mit Thomas' Go; ihre Läufe bleiben frischer Test und kommen nicht ins Training.
-- HexaPush, visuelle Eigenbewegung (Schritt 2 im Fahrplan, mit Antigravity am 2026-12-26 abgestimmt), beginnt nach `res_v1`: **2a** Drehung als Geometrie-Baustein ohne Netz; Ausgabe `delta_yaw_deg`, `n_matches`, `valid`; Lücken über ältere Bilder (t-2, t-3) schließen; Kopfbewegung als geringere Güte melden; unter 10 ms je Schritt auf verkleinertem gleichmäßigem Bild; ohne OpenCV sauber abschaltbar. Abnahme mit und ohne Gyro auf neuen Läufen, Vorhersage vorher. HighLevel baut ihn ein, Antigravity prüft vorher die Schnittstelle. **2b** Stillstand über mehrere Schritte, zusammen mit HighLevels Maß aus der Bildmitte.
+- HexaPush, visuelle Eigenbewegung (Schritt 2 im Fahrplan, mit Antigravity am 2026-12-26 abgestimmt), **2a gebaut** (`netresearch/hexa_vo.py`, Eintrag vom 2026-12-26), wartet auf die Prüfung der Schnittstelle durch Antigravity, den Einbau durch HighLevel und neue Live-Läufe für die Abnahme; Vorgaben: Drehung als Geometrie-Baustein ohne Netz; Ausgabe `delta_yaw_deg`, `n_matches`, `valid`; Lücken über ältere Bilder (t-2, t-3) schließen; Kopfbewegung als geringere Güte melden; unter 10 ms je Schritt auf verkleinertem gleichmäßigem Bild; ohne OpenCV sauber abschaltbar. Abnahme mit und ohne Gyro auf neuen Läufen, Vorhersage vorher. HighLevel baut ihn ein, Antigravity prüft vorher die Schnittstelle. **2b** Stillstand über mehrere Schritte, zusammen mit HighLevels Maß aus der Bildmitte.
 - HexaPush, 48×48 gleichmäßig verteilt gegen heutige Fovea, vier weitere Seeds (Folge aus dem Auflösungsvergleich, 2026-12-26), Vorhersage vor dem Lauf: `netresearch/hexa_res.py --arms r48 u48 --seeds 2 3 4 5`, sonst alles wie `res_v1`, dieselben Bilder. Vorher gesehen: Seeds 0/1 (u48 gegen r48 gesamt −26 % und −0,8 %, fern −34 % und −1,2 %). Gewertet werden nur die neuen Seeds. Regel: u48 gilt als besser, wenn der Richtungsfehler gesamt oder fern im Mittel der vier Seeds mindestens 10 % kleiner ist UND in mindestens drei von vier Seeds kleiner; dann folgt ein Vorschlag für eine andere Fovea. Vorhersage: (1) u48 ist fern im Mittel 5–15 % besser; (2) gesamt 2–10 % besser; (3) mindestens einer der vier u48-Läufe liegt gesamt unter 2,5°; (4) alle vier r48-Läufe liegen zwischen 2,9° und 3,3°.
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
