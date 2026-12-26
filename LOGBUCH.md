@@ -13379,6 +13379,34 @@ Mit Dose bleibt im Test ein einseitiger Fehler nach links: +3° im geprüften Be
 
 **Belege.** `results/hexa_bearing_b1_range.jsonl`; ProveNet `wiki/20_Roboter_Sprache_und_Auftragsebene.md`, Abschnitt „Richtungskopf b1 in der Gyro-Pose gemessen“.
 
+## 2026-12-26 — HexaPush: Eigendrehung aus zwei Bildern, fast so gut wie der Gyro (ohne Vorhersage)
+
+**Frage.** Antigravity (wieder Architektin, Fahrplan in ProveNet wiki/20 Abschnitt 10) plant als Schritt 2 eine visuelle Eigenbewegung: Drehung und Stillstand aus zwei aufeinanderfolgenden Bildern, ohne den Raum auswendig zu lernen. Wie viel davon steckt überhaupt in den Live-Bildern?
+
+**Gemacht.** Diagnose ohne Vorhersage, `scripts/hexa_vo_check.py`, nur lokal, gespeichert sind nur Fehlerwerte. 35 Live-Läufe mit Rohbildern (320×240), 6.583 Schrittpaare mit Wahrheit der Deckenkamera. Kein Training: SIFT-Punkte in beiden Bildern zuordnen, je Paar die Änderung der Richtung ausrechnen (Kopfwinkel herausgerechnet), die dichteste Häufung (±1°) ist die Drehung. Zum Vergleich der Gyro (nur in 73 % der Schritte vorhanden) und eine Tabelle: mittlere Drehung derselben Aktion in den anderen Läufen. Die Grenze von 8 übereinstimmenden Punkten habe ich nach einer Probe mit 5 der 35 Läufe gesetzt, sie ist also nicht unabhängig geprüft.
+
+**Ergebnis.**
+
+| Fehler der Drehung je Schritt | Median | p90 | über 5° | Bild liefert Wert |
+|---|---|---|---|---|
+| Tabelle je Aktion | 1,9° | 6,6° | 18,5 % | – |
+| Gyro (4.780 Schritte) | 0,8° | 2,8° | 2,4 % | – |
+| Bildpaar 320×240 | 1,0° | 3,5° | 4,7 % | 97 % |
+| Bildpaar, nur über dem Horizont | 0,9° | 3,2° | 3,2 % | 89 % |
+| Bildpaar, auf 48×36 verkleinert | 1,0° | 3,3° | 3,2 % | 93 % |
+
+- Mit mindestens 8 übereinstimmenden Punkten und ruhigem Kopf (3.552 Schritte mit Gyro): Bild 0,83° / 2,8°, Gyro 0,78° / 2,6° (Median / p90). Die Fehler beider hängen mit 0,78 zusammen; ein guter Teil des Rests kommt also von der Wahrheit oder dem Zeitversatz.
+- Durchrutschen beim Drehen: Von 369 befohlenen Drehschritten, die in Wahrheit unter 8° blieben, erkennt das Bild 72 %; kein Schritt über 12° wird fälschlich so gemeldet.
+- Aufsummiert über 10 Schritte (236 Fenster, für alle dieselben): Gyro 1,3° / 2,8°, Bild 2,6° / 10,5°, Tabelle 7,0° / 20,7°. In 19 % der Schritte hat das Bild zu wenige Punkte und fällt auf die Tabelle zurück. Für 30 Schritte gibt es nur 9 Fenster, das reicht für keine Aussage.
+- Bewegt sich der Kopf, ist das Bild deutlich schlechter: 2,7° / 7,8° (653 Schritte; Gyro 0,5° / 2,2°).
+- Stillstand bei Vorwärts- und anderen Schritten ohne Drehung: die mittlere Verschiebung im Bild trennt ihn nicht von echter Fahrt (AUC 0,55, 0,5 wäre Raten; 239 Stillstände). Der Gyro kann es ebenso wenig (0,45). Auch im Stand verschiebt sich das Bild um 8 Pixel, vermutlich weil der Körper beim Laufen wackelt; geprüft ist das nicht.
+
+**Vergleich mit der Vorhersage.** Es gab keine.
+
+**Schluss.** Die Drehung steht in den Bildern und braucht weder Training noch mehr Auflösung noch Raumwissen. Ein Netz lohnt sich dafür erst, wenn es die Lücken schließt (zu wenige Punkte, Kopfbewegung). Die 48×36 sind gleichmäßig über das Bild verteilt; für die verzerrte 48×48-Fovea ist damit nichts gezeigt. Der Stillstand bei Vorwärtsschritten ist offen und braucht ein anderes Maß, etwa das Größerwerden naher Dinge über mehrere Schritte.
+
+**Belege.** `results/hexa_vo_check.json`.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.
