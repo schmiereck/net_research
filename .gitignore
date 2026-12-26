@@ -24,3 +24,6 @@ data/robot/reachseq*.npz
 data/robot/reachrand*.npz
 results/hexa_view/
 results/hexa_policy/
+
+# rendered pictures of the resolution study (hexa_res.py), about 1 GB
+data/hexa_res_*/
