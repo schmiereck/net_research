@@ -1,0 +1,119 @@
+{
+ "dev": [
+  83,
+  685
+ ],
+ "new": [
+  27,
+  292
+ ],
+ "updown_cells_stand_provoked": [
+  -1,
+  -1,
+  -1,
+  -1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  2
+ ],
+ "updown_cells_stand_natural": [
+  -4,
+  -4,
+  -2,
+  -1,
+  -1,
+  -1,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1
+ ],
+ "best": {
+  "threshold": 7.4,
+  "dev_auc": 0.894,
+  "dev_found%": 59.0,
+  "new_auc": 0.913,
+  "new_found": 12,
+  "new_false": 8,
+  "new_found_provoked": 2,
+  "new_found_natural": 10,
+  "provoked_values": [
+   15.6,
+   17.0,
+   14.6,
+   10.0,
+   10.4,
+   10.2,
+   8.7,
+   9.6,
+   8.8,
+   7.5,
+   9.8,
+   6.2,
+   4.8,
+   22.0
+  ]
+ },
+ "updown": {
+  "threshold": 6.2,
+  "dev_auc": 0.86,
+  "dev_found%": 50.6,
+  "new_auc": 0.896,
+  "new_found": 8,
+  "new_false": 10,
+  "new_found_provoked": 1,
+  "new_found_natural": 7,
+  "provoked_values": [
+   13.3,
+   14.2,
+   14.6,
+   10.0,
+   6.7,
+   9.8,
+   8.7,
+   9.3,
+   8.7,
+   7.5,
+   9.8,
+   6.2,
+   4.4,
+   12.4
+  ]
+ },
+ "light": {
+  "threshold": 4.2,
+  "dev_auc": 0.84,
+  "dev_found%": 38.6,
+  "new_auc": 0.86,
+  "new_found": 7,
+  "new_false": 6,
+  "new_found_provoked": 2,
+  "new_found_natural": 5,
+  "provoked_values": [
+   13.3,
+   14.5,
+   14.6,
+   9.8,
+   7.2,
+   9.9,
+   8.7,
+   6.6,
+   6.2,
+   3.3,
+   7.6,
+   5.4,
+   4.0,
+   11.9
+  ]
+ }
+}
