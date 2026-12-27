@@ -89,6 +89,8 @@ def in_view(rel, pan, tilt, z0, z1):
 def load_one(f):
     """One episode file -> dict fov, per, head, pos [T,6,2], vis [T,6], act [T], cip [T,4], task [T]."""
     d = np.load(f, allow_pickle=False)
+    if "hexapush_even" in str(f) and "fovea_u48" not in d.files:      # not merged yet: fovea_rgb would hold the even fovea
+        raise SystemExit(f"{f}: only one fovea layout, run hexa_even_merge first")
     T = len(d["action_id"])
     goals = d["gt_goals_xy"]
     pos = np.zeros((T, N_OBJ, 2), np.float32)
