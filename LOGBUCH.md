@@ -13861,8 +13861,8 @@ alten Läufen aber 69 % bei 8,5 %. Diese Schwelle ist nachträglich gewählt und
 
 **Schluss.** Das Maß trennt auf neuen Läufen so gut wie auf den alten (0,91 gegen 0,89), findet mit dieser Schwelle aber zu
 wenig. Es wird kein Zeichen für den Melder, sondern läuft weiter nur als Aufzeichnung mit. Grenzen: Die Fenster überlappen
-und stammen aus wenigen Festläufen, die 44 % sind also unsicher. Die herbeigeführten Stillstände liegen laut HighLevel alle
-an der langen Bande bei x = 0 (+y und −y); andere Stellen sind kaum geprüft.
+und stammen aus wenigen Festläufen, die 44 % sind also unsicher. Von den 14 herbeigeführten Stillständen liegen 13
+an der langen Bande bei x = 0 (7 bei +y, 6 bei −y) und einer bei x = −0,33 (+y); andere Stellen sind kaum geprüft.
 
 **Belege.** `results/hexa_standstill_accept.json`, `results/hexa_standstill_split.json`, `results/hexa_standstill_why.json`;
 `scripts/hexa_standstill.py --accept`, `scripts/hexa_standstill_split.py`, `scripts/hexa_standstill_why.py`; ACC
