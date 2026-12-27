@@ -2,7 +2,7 @@
 pictures only, local, no training. Runs after the last A/B (stamp > --after), all driven with v17s.
 
 Per step with a colour ordered (GRAB / TRANSPORT) and overhead truth: the vote of the live rule (HexaPush
-robot/live_fsm.capture_vote with profile robot_v1) for the ordered colour, with the recorded pixel bit and the net's p.
+robot/capture.capture_vote with profile robot_v1) for the ordered colour, with the recorded pixel bit and the net's p.
 Grab: 3 of 8 votes / strong pixel bit / 2 head votes (robot/capture.CaptureVote), run open loop for both nets from the
 start of a search / capture stretch until it fires, whatever the live phase did meanwhile; false grab = can not in the
 pusher within +-1 step and more than 15 cm from the pusher centre (0.13 m ahead of the robot centre).
@@ -23,8 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts"), str(ROOT.parent / "HexaPush")]
 from hexa_cip_tune import latents  # noqa: E402
 from netresearch import hexa_percept as hp  # noqa: E402
-from robot.capture import CaptureParams, CaptureVote  # noqa: E402
-from robot.live_fsm import capture_vote  # noqa: E402
+from robot.capture import CaptureParams, CaptureVote, capture_vote  # noqa: E402
 
 EP = ROOT.parent / "HexaPush" / "data" / "episodes" / "live_fsm"
 COL = ["red", "green", "blue", "yellow"]
@@ -113,6 +112,7 @@ def grabs(p, z, tc, ok, in_p, dist):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--after", type=int, default=1798025531)
+    ap.add_argument("--until", type=int, default=1798369733, help="last run of the 65 reported on 2026-12-27")
     ap.add_argument("--tags", nargs=2, default=["v17s", "v17sfyc"])
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
@@ -124,7 +124,7 @@ def main():
     chk, runs = [], 0
     for f in sorted(EP.glob("live_fsm_live_*.npz")):
         s = int(f.stem.split("_")[-1])
-        if s <= a.after:
+        if s <= a.after or s > a.until:
             continue
         z = np.load(f, allow_pickle=True)
         if "learned_cip_p" not in z.files or "gt_can_in_pusher" not in z.files:
