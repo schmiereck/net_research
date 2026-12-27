@@ -32,10 +32,10 @@ from netresearch import hexa_bearing as BH, hexa_percept as hp, hexa_res as R  #
 
 TEST = (1798368952, 1798369077, 1798369445, 1798369733, 1798376640, 1798377284, 1798377444, 1798395066, 1798399834,
         1798400048, 1798401272, 1798401424)
-# extra set, fixed 2026-12-28 before the training started: vd16 without 1798413317 (a can lay on its side from the start);
-# reported next to the 12 runs, decides nothing
-VD16 = (1798410783, 1798410987, 1798411142, 1798411492, 1798411789, 1798412501, 1798413064)
-LYING = (1798413317,)       # red lay on its side and rolled (user 2026-12-28: use it, but not for the goal rate); own report
+# extra sets, fixed 2026-12-28 before the training started; reported next to the 12 runs, decide nothing:
+# all of vd16, and the steps in which red lay on its side (run: first step; 1798377444 is also one of the 12)
+VD16 = (1798410783, 1798410987, 1798411142, 1798411492, 1798411789, 1798412501, 1798413064, 1798413317)
+LYING = {1798377444: 50, 1798413317: 35}
 COL = ["red", "green", "blue", "yellow"]
 R.ZONES["close"] = lambda b, r: (r >= 0.14) & (r < 0.27)
 
@@ -50,6 +50,7 @@ def one(f):
     with np.load(f) as w:
         t = np.array([s for s in w["step"] if s < len(ok) and ok[s]])
     q["cip"], q["cans_ok"] = z["gt_can_in_pusher"][t].astype(bool), z["gt_cans_valid"][t].astype(bool)
+    q["step"] = t
     q["pan_cmd"], q["tilt_cmd"] = z["head_pan_deg"][t], z["head_tilt_deg"][t]
     assert np.array_equal(q["fov_ep"], z["fovea_rgb"][t])
     return q
@@ -127,7 +128,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--nets", nargs="*", default=[])
     ap.add_argument("--vd16", action="store_true", help="score on the extra set vd16 instead")
-    ap.add_argument("--lying", action="store_true", help="score on the run with the lying can instead")
+    ap.add_argument("--lying", action="store_true", help="score on the steps with a lying can instead")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--out", default="")
     a = ap.parse_args()
@@ -138,6 +139,9 @@ def main():
     with Pool(a.procs) as p:
         Q = p.map(one, F, chunksize=1)
     D = {k: np.concatenate([q[k] for q in Q]) for k in Q[0]}
+    if a.lying:
+        k = D["step"] >= np.array([LYING[int(x)] for x in D["run"]])
+        D = {n: x[k] for n, x in D.items()}
     D["b"], D["r"], D["v"] = R.labels(D["pos"], D["head"])
     M = D["know"] & ~(D["hold"][:, None] & (D["r"] < 0.13))
     turned = np.abs(D["head"][:, 0]) > 7.5
