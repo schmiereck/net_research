@@ -101,7 +101,7 @@ def load_one(f):
         for k in range(N_OBJ):
             z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
             vis[t, k] = in_view(pos[t, k], pan, tilt, z0, z1)
-    return {"fov": d["fovea_rgb"], "per": d["periph_rgb"],
+    return {"fov": d[FOV_KEY], "per": d["periph_rgb"],
             "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32), "pos": pos, "vis": vis,
             "act": d["action_id"].astype(np.int64), "cip": d["gt_can_in_pusher"].astype(bool),
             "task": d["task_id"].astype(np.int64)}
@@ -113,7 +113,7 @@ def load(folder, limit=None):
     folders = [folder] if isinstance(folder, Path) else [Path(f) for f in str(folder).split(",")]
     files = []
     for fo in folders:                                   # several folders: episodes of each, in order (last = test)
-        files += sorted(glob.glob(str(fo / "*.npz")))[:limit]
+        files += sorted(f for f in glob.glob(str(fo / "*.npz")) if not f.endswith(".tmp.npz"))[:limit]
     out = {k: [] for k in ("fov", "per", "head", "pos", "vis", "ep", "act", "cip", "task")}
     for e, f in enumerate(files):
         d = load_one(f)
@@ -270,6 +270,7 @@ def batch(D, idx):
     return (torch.from_numpy(D["fov"][idx]), torch.from_numpy(D["per"][idx]), torch.from_numpy(D["head"][idx]))
 
 
+FOV_KEY = "fovea_rgb"   # --fov-key fovea_u48 (2026-12-27): the evenly spread fovea of netresearch/hexa_gen_even.py
 AUG_STRONG = False      # --aug-strong (2026-12-23): illumination-independent colours, see augment
 
 
@@ -593,6 +594,28 @@ def range_table(P, R, L, V, M):
     return out
 
 
+@torch.no_grad()
+def check_bear(E, D, te):
+    """Sim held-out frames, bearing and distance from the lens by zone (hexa_res.score, own threshold), head straight and
+    turned (over 7.5 deg)."""
+    from . import hexa_res as R
+    te = te[::2]
+    pos, vis = [], []
+    for j in range(0, len(te), 2048):
+        _, p, v = E(*batch(D, te[j:j + 2048]))
+        pos.append(p.numpy())
+        vis.append(v.numpy())
+    pos, vis, head = np.concatenate(pos), np.concatenate(vis), D["head"][te]
+    b, r, v = R.labels(D["pos"][te], head)
+    pb, pr, _ = R.labels(pos, head)
+    pb = pb.clip(-HFOV / 2, HFOV / 2)                     # reported outside the picture = at its edge
+    out = {}
+    for name, k in (("straight", np.abs(head[:, 0]) <= 7.5), ("turned", np.abs(head[:, 0]) > 7.5)):
+        if k.sum() > 100:
+            out[name] = R.score({"b": b[k], "r": r[k], "v": v[k]}, {"b": pb[k], "r": pr[k], "p": vis[k]}, None, r[k] > 0.13)
+    return out
+
+
 def check_rng(E, Rg, D, te):
     """Sim held-out frames (every 4th): range_table."""
     te = te[::4]
@@ -606,11 +629,13 @@ def enc_path(tag, seed):
 
 
 def run(a):
-    global AUG_STRONG
-    AUG_STRONG = a.aug_strong
+    global AUG_STRONG, FOV_KEY
+    AUG_STRONG, FOV_KEY = a.aug_strong, a.fov_key
     torch.set_num_threads(a.threads)
-    D = load(",".join(str(share_dir() / x) for x in a.data.split(",")), a.limit)
+    D = load(",".join(str(ROOT / x[5:] if x.startswith("repo/") else share_dir() / x) for x in a.data.split(",")), a.limit)
     eps = D["ep"]
+    if a.need_episodes and int(eps.max()) + 1 != a.need_episodes:
+        raise SystemExit(f"{int(eps.max()) + 1} episodes found, {a.need_episodes} wanted")
     cut = int(np.ceil(eps.max() * 0.9))
     tr, te = np.flatnonzero(eps < cut), np.flatnonzero(eps >= cut)
     print("frames", len(eps), "train", len(tr), "test", len(te), flush=True)
@@ -644,11 +669,13 @@ def run(a):
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
            "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "lr": a.lr, "aug_strong": a.aug_strong, "finetune": a.finetune, "cip_live": a.cip_live,
            "cip_live_before": a.cip_live_before, "cip_live_n": a.cip_live_n, "cip_live_w": a.cip_live_w,
-           "cip_live_yw": a.cip_live_yw, "cip_live_cols": a.cip_live_cols, "cip_live_focus": a.cip_live_focus, "n_episodes": int(eps.max() + 1), "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
+           "cip_live_yw": a.cip_live_yw, "cip_live_cols": a.cip_live_cols, "cip_live_focus": a.cip_live_focus, "n_episodes": int(eps.max() + 1), "fov_key": a.fov_key, "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
     if C is not None:
         row["check_cip"] = check_cip(E, C, D, te)
-    ck = {"state_dict": E.state_dict(), "check": row["check"], "data": a.data}
+    ck = {"state_dict": E.state_dict(), "check": row["check"], "data": a.data, "fov_key": a.fov_key}
+    if a.cam_frame:
+        row["check_bear"] = check_bear(E, D, te)
     if a.cam_frame:
         ck["frame"], ck["pan_map"] = "camera", {"cmd": PAN_CMD.tolist(), "act": PAN_ACT.tolist(), "gain_out": PAN_GAIN_OUT}
     if C is not None:                        # kept apart: readers without the head load state_dict unchanged
@@ -697,6 +724,9 @@ def main():
     ap.add_argument("--tag", default="b300")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--no-aug", action="store_true")
+    ap.add_argument("--fov-key", default="fovea_rgb", choices=["fovea_rgb", "fovea_u48"], help="fovea of the episodes; "
+                    "live exports always carry theirs under fov. --data repo/...: folder in this checkout, not on the share")
+    ap.add_argument("--need-episodes", type=int, default=0, help="stop unless exactly this many episodes were found")
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--calib", default=r"C:\Users\thomas\Projekte\HexaPush\data\calib\calib_raw_640x480_1796281604.npz")
     ap.add_argument("--workers", type=int, default=1)
