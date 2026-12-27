@@ -13696,14 +13696,103 @@ weitergefahren wäre.
 **Belege.** `results/hexa_cip_unseen.json`, `scripts/hexa_cip_unseen.py`; Frage HighLevel ACC
 message_dKuHyBIGmCwCSRqnePLYSg.
 
+## 2026-12-27 — HexaPush Eigendrehung nur aus Bildern: Abnahme 2a auf 12 neuen Live-Läufen bestanden
+
+**Frage.** Ersetzt die Drehung aus Bildpaaren (TurnVO) ohne Gyro die feste Tabelle je Aktion?
+
+**Gemacht.** Die festgelegte Auswertung auf allen Läufen nach 1798269768: vd14 (4) und vd15 (8, ProveNet, Profil
+robot_v1). Skript und Baustein seit der Festlegung unverändert (98fed69, 9b69fee). 87 Fenster aus 12 Läufen, verlangt
+waren 40 aus 4. Vorhersage vor den Läufen (wörtlich aus „Laufend / offen“):
+
+> HexaPush, Abnahme der Eigendrehung aus Bildern (2a) auf neuen Live-Läufen, Vorhersage vor den Läufen (2026-12-26): Läufe nach 1798269768 mit `--raw-dir`, Gyro und Deckenkamera; der Baustein wird aus den gespeicherten Bildern nachgerechnet, nichts davon steuert. Fest: `netresearch/hexa_vo.py` im Stand 9b69fee, Bildbreite 120, 150 Punkte, mindestens 8 Treffer, 3 Bilder zurück; Tabelle je Aktion nur aus den alten Läufen; `scripts/hexa_vo_dev.py --half new --settings 120,150,8,3`. Hauptmaß: Fehler der aufsummierten Drehung über 10 Schritte. Gewertet wird ab 40 Fenstern aus mindestens 4 Läufen, sonst wird über weitere Serien gesammelt. Angenommen als Ersatz ohne Gyro, wenn Median UND p90 höchstens 60 % der Tabelle betragen. Vorher gesehen: alle 35 alten Läufe; je nach Auswahl lag das Bild ohne Gyro bei 2,6 / 7,6° bis 4,3 / 12,6° (Median / p90), die Tabelle bei 7,2 bis 8,0 / 18,8 bis 23,9°. Vorhersage: (1) Bild ohne Gyro Median 2,0–4,5°, p90 7–14°; (2) die Regel ist erfüllt; (3) Gyro allein Median 0,8–1,6°; (4) Bild, wo gültig, sonst Gyro ist beim p90 schlechter als Gyro allein; (5) gültig in 65–80 % der Schritte, dort Median 0,7–1,1°. Zwischenstand nach vd14 (2026-12-27): 28 von 40 Fenstern, 4 Läufe, noch nicht gewertet. Dabei gesehen (Median / p90 über 10 Schritte): Bild ohne Gyro 2,8 / 5,9°, Tabelle 8,6 / 19,3°, Gyro 0,8 / 3,1°.
+
+**Ergebnis.** Fehler der aufsummierten Drehung über 10 Schritte, Median / p90:
+
+| | alle 12 Läufe (87 Fenster) | nur vd15 (61, vorher nichts gesehen) |
+|---|---|---|
+| **Bild ohne Gyro** | **3,0 / 8,5°** | 3,0 / 8,7° |
+| Tabelle je Aktion | 8,4 / 25,1° | 9,8 / 28,2° |
+| Gyro allein | 1,1 / 3,5° | 1,2 / 3,7° |
+| Bild, wo gültig, sonst Gyro | 1,9 / 4,8° | – |
+
+Das Bild kommt auf 36 % (Median) und 34 % (p90) der Tabelle, erlaubt waren 60 %. Gültig in 82 % der Schritte, dort
+Median 0,93° je Schritt; Rechenzeit 6,2 ms (p99 15,4 ms bei drei Auswertungen gleichzeitig).
+
+**Vergleich mit der Vorhersage.** (1) ja. (2) ja. (3) ja: 1,1°. (4) ja: 4,8 gegen 3,5°. (5) nein: gültig in 82 statt
+65–80 %, der Median stimmt. **4 von 5.**
+
+**Schluss.** 2a ist als Ersatz ohne Gyro angenommen. Mit Gyro bleibt der Gyro allein besser; das Bild darf ihn nicht
+überschreiben. Fenster über 30 Schritte gibt es nur 3, die lange Drift ist damit nicht geprüft; dort müssen Torsichtungen
+die Lage halten. 28 der 87 Fenster (vd14) waren als Zwischenstand schon gesehen; vd15 allein gibt dasselbe Bild.
+
+**Belege.** `results/hexa_vo_accept.json`, `scripts/hexa_vo_dev.py --half new --settings 120,150,8,3`; vd15-Bericht ProveNet
+ACC message__eMN5rcq_TgOgRqepJclUg.
+
+## 2026-12-27 — HexaPush alte Live-Bilder umrechnen: konstante Variante auf 12 neuen Läufen bestanden
+
+**Frage.** Dürfen die 592 alten Live-Läufe, nur mit verzerrter Fovea gespeichert, umgerechnet ins Training von u48, und
+zwar mit dem ganzen Bild statt nur dem Kern?
+
+**Gemacht.** Die festgelegte Auswertung auf vd14 und vd15: 12 Läufe, 2395 Bilder, 415 ferne Dinge (verlangt: 4 Läufe,
+300). Vorhersage vor den Läufen (wörtlich aus „Laufend / offen“):
+
+> HexaPush, Umrechnung alter Live-Bilder, konstante Variante auf neuen Live-Läufen (nach Lauf 1798269768), festgelegt 2026-12-27 vor den Läufen: `python scripts/hexa_fov_convert.py --after 1798269768 --out results/hexa_fov_convert_new.json`, Spalte „u48 const“. Dieselbe Regel: Richtungsfehler gesamt höchstens +3 % und fern höchstens +5 %, Trefferquote fern höchstens 3 Punkte weniger, Mittel der Seeds 2–5; gewertet ab 4 Läufen und 300 sichtbaren fernen Dingen (`both_far` n). Bei Erfolg lernt der Arm „u48 plus alte Läufe“ aus dem ganzen Bild, sonst nur im Kern. Vorher gesehen: die 35 alten Läufe (gesamt +0,4 %, fern +4,6 %, Trefferquote fern +0,9 Punkte). Vorhersage: (1) gesamt innerhalb ±2 %; (2) fern 2–8 % schlechter; (3) die Regel wird erfüllt, eher knapp. Zwischenstand nach vd14 (2026-12-27): 4 Läufe, aber nur 98 von 300 fernen Dingen, noch nicht gewertet. Dabei gesehen: gesamt +0,6 %, fern −2,8 %, Trefferquote fern +2,8 Punkte.
+
+**Ergebnis.** Umgerechnet gegen echt gleichmäßig ausgeschnitten, Mittel der Seeds 2–5 (Netze nur aus der Simulation):
+
+| | konstant (Prüfung) | linear (nur Vergleich) | Grenze |
+|---|---|---|---|
+| Richtungsfehler gesamt | **+0,9 %** | +2,6 % | +3 % |
+| Richtungsfehler fern | **+1,4 %** | +4,7 % | +5 % |
+| Trefferquote fern | **+0,1 Punkte** | −0,2 Punkte | −3 Punkte |
+
+Nur bei fernen Toren kostet die Umrechnung sichtbar etwas (+5,0 %, alle 4 Seeds); ferne Dosen −2,5 %.
+
+**Vergleich mit der Vorhersage.** (1) ja. (2) nein: +1,4 statt 2–8 %, also besser. (3) ja, deutlicher als gedacht.
+**2 von 3.**
+
+**Schluss.** Die Regel ist erfüllt: Der Arm „u48 plus alte Läufe“ lernt aus dem ganzen umgerechneten Bild. Nebenbei
+bestätigt sich u48 gegen r48 auf den neuen Läufen ohne Live-Training: Richtung fern 5,9 gegen 7,0°, Trefferquote fern 43
+gegen 31 %; das ist kein Ersatz für den Vergleich nach dem Training.
+
+**Belege.** `results/hexa_fov_convert_new.json`.
+
+## 2026-12-27 — HexaPush falsches „fertig“ neben dem Tor (vd14, vd15): Lage quer zum Tor zu mittig geschätzt (Diagnose, ohne Vorhersage)
+
+**Frage.** ProveNet meldet mehrfach „in_front_of erledigt“, obwohl die Dose seitlich neben dem Toreingang steht. Regel oder
+Wahrnehmung?
+
+**Gemacht.** `scripts/hexa_goal_finish.py`: alle 14 Tor-Transporte aus vd14 / vd15, die der Roboter selbst beendet hat;
+Dosenlage von der Deckenkamera, Dosenlage nach eigener Schätzung (Schiebermitte, 13 cm voraus), gelesener Torabstand.
+
+**Ergebnis.** 5 von 14 waren falsch, alle mit der Dose 10,7 bis 14,2 cm neben der Tormitte (erlaubt sind 10,5 cm):
+
+| Lauf, Schritt | Dose quer, wahr | geschätzt | Karte sagt „davor“ |
+|---|---|---|---|
+| 1798369077, 130 | 14,2 cm | 8,2 cm | nein (zu weit hinten) |
+| 1798399834, 50 | 14,0 cm | 8,6 cm | ja |
+| 1798395066, 67 | 11,0 cm | 6,3 cm | ja |
+| 1798395066, 141 | 11,3 cm | 6,7 cm | ja |
+| 1798395066, 206 | 10,7 cm | 4,8 cm | ja |
+
+Die Schätzung liegt in allen fünf 4,6 bis 6,0 cm zu nah an der Mitte. Bei den 9 richtigen liegt sie zwischen 1,3 und
+7,7 cm, also im selben Bereich. Der Sicht-Weg der Ankunftsregel (`GoalRange.arrived`: Abstand höchstens 27 cm, Richtung
+höchstens 45°) prüft die Querlage gar nicht und hebt ein „nein“ der Karte auf, so bei 1798369077.
+
+**Schluss.** Die Torregel selbst (`_goal_gap`) ist dieselbe wie beim Roboter; falsch ist die geschätzte Querlage. Eine
+engere Grenze auf dieselbe Schätzung trennt richtig und falsch nicht. Folgebefehle wiederholen den Fehler, weil der Roboter
+mit derselben Schätzung wieder „davor“ ist. Hilfreich wären ein Ziel in der Tormitte statt „irgendwo davor“ und eine bessere
+Querlage kurz vor dem Tor. Grenze: 14 Fälle; ausgewählt sind Schritte, in denen der Roboter sich für fertig hielt, daher
+überschätzt die Tabelle den Fehler im Mittel.
+
+**Belege.** `scripts/hexa_goal_finish.py`.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.
 - HexaPush, Richtungskopf: b1 nicht abgenommen, aber als reine Messung nutzbar (Einträge 2026-12-24). b2 zurückgestellt, weil die Pose mit b1 im Sim nicht mehr der Engpass ist (HighLevel). Offen: kurze Live-Serie mit `--bearing-head b1@0`, nur mit Thomas' Go; ihre Läufe bleiben frischer Test und kommen nicht ins Training.
-- HexaPush, visuelle Eigenbewegung (Schritt 2 im Fahrplan, mit Antigravity am 2026-12-26 abgestimmt), **2a gebaut** (`netresearch/hexa_vo.py`, Eintrag vom 2026-12-26), wartet auf die Prüfung der Schnittstelle durch Antigravity, den Einbau durch HighLevel und neue Live-Läufe für die Abnahme; Vorgaben: Drehung als Geometrie-Baustein ohne Netz; Ausgabe `delta_yaw_deg`, `n_matches`, `valid`; Lücken über ältere Bilder (t-2, t-3) schließen; Kopfbewegung als geringere Güte melden; unter 10 ms je Schritt auf verkleinertem gleichmäßigem Bild; ohne OpenCV sauber abschaltbar. Abnahme mit und ohne Gyro auf neuen Läufen, Vorhersage vorher. HighLevel baut ihn ein, Antigravity prüft vorher die Schnittstelle. **2b** Stillstand: ausgerichtetes Maß gefunden (Eintrag vom 2026-12-26, Trennung 0,89 statt 0,82); offen sind die feste Schwelle und die Abnahme auf neuen Läufen.
-- HexaPush, Abnahme der Eigendrehung aus Bildern (2a) auf neuen Live-Läufen, Vorhersage vor den Läufen (2026-12-26): Läufe nach 1798269768 mit `--raw-dir`, Gyro und Deckenkamera; der Baustein wird aus den gespeicherten Bildern nachgerechnet, nichts davon steuert. Fest: `netresearch/hexa_vo.py` im Stand 9b69fee, Bildbreite 120, 150 Punkte, mindestens 8 Treffer, 3 Bilder zurück; Tabelle je Aktion nur aus den alten Läufen; `scripts/hexa_vo_dev.py --half new --settings 120,150,8,3`. Hauptmaß: Fehler der aufsummierten Drehung über 10 Schritte. Gewertet wird ab 40 Fenstern aus mindestens 4 Läufen, sonst wird über weitere Serien gesammelt. Angenommen als Ersatz ohne Gyro, wenn Median UND p90 höchstens 60 % der Tabelle betragen. Vorher gesehen: alle 35 alten Läufe; je nach Auswahl lag das Bild ohne Gyro bei 2,6 / 7,6° bis 4,3 / 12,6° (Median / p90), die Tabelle bei 7,2 bis 8,0 / 18,8 bis 23,9°. Vorhersage: (1) Bild ohne Gyro Median 2,0–4,5°, p90 7–14°; (2) die Regel ist erfüllt; (3) Gyro allein Median 0,8–1,6°; (4) Bild, wo gültig, sonst Gyro ist beim p90 schlechter als Gyro allein; (5) gültig in 65–80 % der Schritte, dort Median 0,7–1,1°. Zwischenstand nach vd14 (2026-12-27): 28 von 40 Fenstern, 4 Läufe, noch nicht gewertet. Dabei gesehen (Median / p90 über 10 Schritte): Bild ohne Gyro 2,8 / 5,9°, Tabelle 8,6 / 19,3°, Gyro 0,8 / 3,1°.
-- HexaPush, Abnahme des Stillstandsmaßes (2b) auf neuen Live-Läufen, Vorhersage vor den Läufen (2026-12-26): Läufe nach 1798269768, HighLevels Fenster und Definition, nur näher als 26 cm an der Bande; `scripts/hexa_standstill.py --accept`. Feste Schwellen: ausgerichtetes Maß 7,4 Graustufen, HighLevels Maß 14. Gewertet wird erst ab 20 Stillständen aus mindestens 4 Läufen, davon höchstens die Hälfte aus einem Lauf, und 100 Fenstern mit Fahrt; vorher zeigt das Skript nur die Anzahl, und es wird über weitere Serien gesammelt. Angenommen als EIN Zeichen für den internen Melder, wenn mindestens 45 % der Stillstände gefunden werden bei höchstens 8 % Fehlalarm UND die Trennung besser ist als bei HighLevels Maß. Vorher gesehen: 83 Stillstände der alten Läufe, dort 59 % bei 5 %, Trennung 0,89 gegen 0,82; das ist das beste von fünf Maßen und daher eher zu gut. Vorhersage: (1) gefunden 40–65 %; (2) Fehlalarm 3–9 %; (3) Trennung 0,80–0,92; (4) Trennung um mindestens 0,03 besser als bei HighLevels Maß. Stillstände sind selten (in vd12/vd13 nur 2 von 8 Läufen), eine Serie reicht vermutlich nicht. Zwischenstand nach vd14 (2026-12-27): 12 Stillstände, alle aus einem Lauf, 82 Fahrten; noch nicht gewertet, Trefferzahlen nicht angesehen.
-- HexaPush, Umrechnung alter Live-Bilder, konstante Variante auf neuen Live-Läufen (nach Lauf 1798269768), festgelegt 2026-12-27 vor den Läufen: `python scripts/hexa_fov_convert.py --after 1798269768 --out results/hexa_fov_convert_new.json`, Spalte „u48 const“. Dieselbe Regel: Richtungsfehler gesamt höchstens +3 % und fern höchstens +5 %, Trefferquote fern höchstens 3 Punkte weniger, Mittel der Seeds 2–5; gewertet ab 4 Läufen und 300 sichtbaren fernen Dingen (`both_far` n). Bei Erfolg lernt der Arm „u48 plus alte Läufe“ aus dem ganzen Bild, sonst nur im Kern. Vorher gesehen: die 35 alten Läufe (gesamt +0,4 %, fern +4,6 %, Trefferquote fern +0,9 Punkte). Vorhersage: (1) gesamt innerhalb ±2 %; (2) fern 2–8 % schlechter; (3) die Regel wird erfüllt, eher knapp. Zwischenstand nach vd14 (2026-12-27): 4 Läufe, aber nur 98 von 300 fernen Dingen, noch nicht gewertet. Dabei gesehen: gesamt +0,6 %, fern −2,8 %, Trefferquote fern +2,8 Punkte.
-- HexaPush, Encoder-Vergleich heutige Fovea gegen gleichmäßige (Schritt 1 b, abgestimmt mit antigravity 2026-12-27), Plan, festgelegt vor der nächsten Live-Serie; Training erst danach, Vorhersage folgt vor dem Lauf. Drei Arme nach dem Rezept von v18c: (A) r48, (B) u48, beide live nur mit Läufen, von denen Rohbilder da sind; (C) u48 plus die 592 alten Läufe umgerechnet, ganz oder nur Kern, je nach Prüfung der konstanten Umrechnung. Je 2 Seeds, ein dritter nur, wenn die beiden sich widersprechen. Lernen: die 35 Läufe mit Rohbildern bis 1798269768. Prüfen: alle späteren Läufe (vd14 und die nächste Serie, zusammen etwa 12); sie gehen in kein Training. Gemessen gegen v18c@1, v17s und b1@0: Richtung und Abstand (nah, mittel, fern; Tore und Dosen), Dose im Schieber je Farbe bei gleichem Fehlalarm (Gelb eigens, auch gegen „Abstand unter 16 cm“), angegebene Unsicherheit, Raumrauschen-Abnahme, Tore bei gedrehtem Kopf (live nur wenige Bilder, daher vor allem in der Simulation). Schwellen: B schlägt A, wenn der Richtungsfehler live gesamt oder fern in beiden Seeds kleiner ist und im Mittel um mindestens 10 %, UND nah (14–27 cm) weder Richtung noch Abstand im Mittel um mehr als 5 % schlechter werden, UND die Dose im Schieber bei keiner Farbe mehr als 5 Punkte seltener erkannt wird. Vorher gesehen: alle Ergebnisse der Netze ohne Live-Training auf den 35 Läufen und auf vd14 (vd14 bei der Umrechnung: u48 gesamt 7,8°, r48 8,0°). Stand der Vorarbeit: Die 16 000 Simulations-Episoden von v18c liegen nur verzerrt vor und müssen für u48 neu gerendert werden. **Ergänzt 2026-12-27, vor jedem Training (Vorschlag, antigravity noch nicht bestätigt):** Für den Einsatz als Schieber-Kopf auf dem Roboter reicht der Sieg im Vergleich nicht. Auf denselben Prüfläufen muss Gelb im Schieber (Kopf geradeaus, p ≥ 0,5) mindestens doppelt so oft erkannt werden wie von v17s, bei höchstens gleich vielen falschen Meldungen je Schritt; keine andere Farbe darf mehr als 5 Punkte verlieren. Bezug aus 65 früheren Läufen: v17s 18 %, v17sfyc 25 %.
+- HexaPush, visuelle Eigenbewegung (Schritt 2 im Fahrplan, mit Antigravity am 2026-12-26 abgestimmt), **2a gebaut** (`netresearch/hexa_vo.py`, Eintrag vom 2026-12-26), wartet auf die Prüfung der Schnittstelle durch Antigravity, den Einbau durch HighLevel und neue Live-Läufe für die Abnahme; Vorgaben: Drehung als Geometrie-Baustein ohne Netz; Ausgabe `delta_yaw_deg`, `n_matches`, `valid`; Lücken über ältere Bilder (t-2, t-3) schließen; Kopfbewegung als geringere Güte melden; unter 10 ms je Schritt auf verkleinertem gleichmäßigem Bild; ohne OpenCV sauber abschaltbar. Abnahme mit und ohne Gyro auf neuen Läufen, Vorhersage vorher. HighLevel baut ihn ein, Antigravity prüft vorher die Schnittstelle. **2b** Stillstand: ausgerichtetes Maß gefunden (Eintrag vom 2026-12-26, Trennung 0,89 statt 0,82); offen sind die feste Schwelle und die Abnahme auf neuen Läufen. **2a angenommen am 2026-12-27** (Ersatz ohne Gyro), 2b offen.
+- HexaPush, Abnahme des Stillstandsmaßes (2b) auf neuen Live-Läufen, Vorhersage vor den Läufen (2026-12-26): Läufe nach 1798269768, HighLevels Fenster und Definition, nur näher als 26 cm an der Bande; `scripts/hexa_standstill.py --accept`. Feste Schwellen: ausgerichtetes Maß 7,4 Graustufen, HighLevels Maß 14. Gewertet wird erst ab 20 Stillständen aus mindestens 4 Läufen, davon höchstens die Hälfte aus einem Lauf, und 100 Fenstern mit Fahrt; vorher zeigt das Skript nur die Anzahl, und es wird über weitere Serien gesammelt. Angenommen als EIN Zeichen für den internen Melder, wenn mindestens 45 % der Stillstände gefunden werden bei höchstens 8 % Fehlalarm UND die Trennung besser ist als bei HighLevels Maß. Vorher gesehen: 83 Stillstände der alten Läufe, dort 59 % bei 5 %, Trennung 0,89 gegen 0,82; das ist das beste von fünf Maßen und daher eher zu gut. Vorhersage: (1) gefunden 40–65 %; (2) Fehlalarm 3–9 %; (3) Trennung 0,80–0,92; (4) Trennung um mindestens 0,03 besser als bei HighLevels Maß. Stillstände sind selten (in vd12/vd13 nur 2 von 8 Läufen), eine Serie reicht vermutlich nicht. Zwischenstand nach vd14 (2026-12-27): 12 Stillstände, alle aus einem Lauf, 82 Fahrten; noch nicht gewertet, Trefferzahlen nicht angesehen. Zwischenstand nach vd15 (2026-12-27, 12 Läufe): 13 Stillstände aus 2 Läufen (12 davon aus 1798369077), 283 Fahrten; noch nicht gewertet, Trefferzahlen nicht angesehen.
+- HexaPush, Encoder-Vergleich heutige Fovea gegen gleichmäßige (Schritt 1 b, abgestimmt mit antigravity 2026-12-27), Plan, festgelegt vor der nächsten Live-Serie; Training erst danach, Vorhersage folgt vor dem Lauf. Drei Arme nach dem Rezept von v18c: (A) r48, (B) u48, beide live nur mit Läufen, von denen Rohbilder da sind; (C) u48 plus die 592 alten Läufe umgerechnet, ganz oder nur Kern, je nach Prüfung der konstanten Umrechnung. Je 2 Seeds, ein dritter nur, wenn die beiden sich widersprechen. Lernen: die 35 Läufe mit Rohbildern bis 1798269768. Prüfen: alle späteren Läufe (vd14 und die nächste Serie, zusammen etwa 12); sie gehen in kein Training. Gemessen gegen v18c@1, v17s und b1@0: Richtung und Abstand (nah, mittel, fern; Tore und Dosen), Dose im Schieber je Farbe bei gleichem Fehlalarm (Gelb eigens, auch gegen „Abstand unter 16 cm“), angegebene Unsicherheit, Raumrauschen-Abnahme, Tore bei gedrehtem Kopf (live nur wenige Bilder, daher vor allem in der Simulation). Schwellen: B schlägt A, wenn der Richtungsfehler live gesamt oder fern in beiden Seeds kleiner ist und im Mittel um mindestens 10 %, UND nah (14–27 cm) weder Richtung noch Abstand im Mittel um mehr als 5 % schlechter werden, UND die Dose im Schieber bei keiner Farbe mehr als 5 Punkte seltener erkannt wird. Vorher gesehen: alle Ergebnisse der Netze ohne Live-Training auf den 35 Läufen und auf vd14 (vd14 bei der Umrechnung: u48 gesamt 7,8°, r48 8,0°). Stand der Vorarbeit: Die 16 000 Simulations-Episoden von v18c liegen nur verzerrt vor und müssen für u48 neu gerendert werden. **Ergänzt 2026-12-27, vor jedem Training (Vorschlag, antigravity noch nicht bestätigt):** Für den Einsatz als Schieber-Kopf auf dem Roboter reicht der Sieg im Vergleich nicht. Auf denselben Prüfläufen muss Gelb im Schieber (Kopf geradeaus, p ≥ 0,5) mindestens doppelt so oft erkannt werden wie von v17s, bei höchstens gleich vielen falschen Meldungen je Schritt; keine andere Farbe darf mehr als 5 Punkte verlieren. Bezug aus 65 früheren Läufen: v17s 18 %, v17sfyc 25 %. **Stand nach vd15 (2026-12-27):** Die Prüfläufe stehen fest: die 12 Läufe von 1798368952 bis 1798401424 (vd14, vd15). Die konstante Umrechnung ist bestanden, Arm C lernt also aus dem ganzen Bild der 592 alten Läufe. Neu vorher gesehen: die Sim-Netze auf allen 12 Prüfläufen (u48 / r48 Richtung gesamt 7,1 / 7,4°, fern 5,9 / 7,0°).
 - Noch in Bits: `*_parts` (die Anpassungs-Studien servo / robot sind seit 2026-11-23 umgestellt); nicht neu gerechnet:
   Größen-Studie, langsame Gitter, `in12`, Lehrpläne mit `*_parts`.
