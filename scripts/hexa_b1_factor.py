@@ -33,6 +33,7 @@ def fb(t, p, r=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="")
+    ap.add_argument("--test-from", type=int, default=VD14, help="first test run; the fit always takes the runs before vd14")
     a = ap.parse_args()
     torch.set_num_threads(6)
     with np.load(hp.share_dir() / "bearing_v1.npz") as z:
@@ -72,6 +73,7 @@ def main():
                 if vis[t, j] > 0.5 and abs(tr - (rep[t, j] - head[ok][t, 0])) < 30:
                     X.append((st, tr, rep[t, j] - head[ok][t, 0], np.hypot(*p), cip[t]))
     X = np.array(X, float)
+    X = X[(X[:, 0] < VD14) | (X[:, 0] >= a.test_from)]
     old = X[:, 0] < VD14
     chk = np.concatenate(chk)
     res = {"b1_recomputed_vs_recorded_deg_med_p99": [float(np.median(chk)), float(np.quantile(chk, .99))],

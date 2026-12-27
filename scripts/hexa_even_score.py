@@ -32,6 +32,9 @@ from netresearch import hexa_bearing as BH, hexa_percept as hp, hexa_res as R  #
 
 TEST = (1798368952, 1798369077, 1798369445, 1798369733, 1798376640, 1798377284, 1798377444, 1798395066, 1798399834,
         1798400048, 1798401272, 1798401424)
+# extra set, fixed 2026-12-28 before the training started: vd16 without 1798413317 (a can lay on its side from the start);
+# reported next to the 12 runs, decides nothing
+VD16 = (1798410783, 1798410987, 1798411142, 1798411492, 1798411789, 1798412501, 1798413064)
 COL = ["red", "green", "blue", "yellow"]
 R.ZONES["close"] = lambda b, r: (r >= 0.14) & (r < 0.27)
 
@@ -120,12 +123,14 @@ def goals(D, vis, bear, dist):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--nets", nargs="*", default=[])
+    ap.add_argument("--vd16", action="store_true", help="score on the extra set vd16 instead")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     torch.set_num_threads(4)
-    F = [f for f in sorted(glob.glob(str(LV.RAW / "*.npz"))) if int(f[-14:-4]) in TEST]
-    assert len(F) == len(TEST)
+    test = VD16 if a.vd16 else TEST
+    F = [f for f in sorted(glob.glob(str(LV.RAW / "*.npz"))) if int(f[-14:-4]) in test]
+    assert len(F) == len(test)
     with Pool(a.procs) as p:
         Q = p.map(one, F, chunksize=1)
     D = {k: np.concatenate([q[k] for q in Q]) for k in Q[0]}
