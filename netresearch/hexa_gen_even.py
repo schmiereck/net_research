@@ -3,16 +3,18 @@ for the encoder comparison r48 against u48 (LOGBUCH "Laufend", 2026-12-27).
 
 HexaPush's own generator runs unchanged (commit, seeds and split over 14 processes as in 2026-12-11: gen_v7_expert /
 gen_v7_babble); only the rendered picture is caught on its way into the retina. It is averaged to 320x240 like the live
-picture and cut by hexa_res.fovea(even). Per episode one npz as before, fovea_rgb = u48, everything else the generator's.
-Check: the retina_v1 fovea made in the same step must be the one stored on the share in 2026-12-11.
+picture and cut by hexa_res.fovea(even). Per episode one npz as before plus fovea_u48; both arms learn from THESE files, so
+both see the same pictures even where the drive differs from the original (another CPU: some drives part after a while).
+Reported: how many episodes repeat the original on the share (same drive; largest grey difference of the r48 fovea).
 
     python -m netresearch.jobs submit --module hexa_gen_even --workers 14 gen_even -- --hexapush 6b743bb
     python -m netresearch.hexa_gen_even run --set expert --episodes 14 --limit-seeds 2 --workers 2 --root <dir>   (test)
 
-The episodes stay on the computing machine in <repo>/data/hexapush_even/<set>/ (about the size of the originals)."""
+The episodes stay on the computing machine in <repo>/data/hexapush_even/<set>/ (about 8 GB)."""
 import argparse
 import json
 import os
+import shutil
 import sys
 import time
 from multiprocessing import Pool
@@ -63,7 +65,7 @@ def part(job):
                     stat["maxdiff"] = max(stat["maxdiff"], d)
         else:
             stat["no_old"] += 1
-        ep["fovea_rgb"] = np.stack(seen)
+        ep["fovea_u48"] = np.stack(seen)
         seen.clear()
         stat["episodes"] += 1
         stat["frames"] += T
@@ -92,6 +94,10 @@ def main():
         ensure_packages()
     head = RL.pin_hexapush(a.hexapush) if a.hexapush else "as is: " + str(RL.HEXAPUSH)
     base = Path(a.root) if a.root else root()
+    base.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(base).free / 1e9
+    if free < 25 and not a.episodes:
+        raise SystemExit(f"only {free:.0f} GB free on {base}, 25 wanted")
     for name in a.set:
         t0, n = time.time(), SETS[name]["episodes"]
         out = base / name
