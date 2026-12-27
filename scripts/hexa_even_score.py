@@ -35,6 +35,7 @@ TEST = (1798368952, 1798369077, 1798369445, 1798369733, 1798376640, 1798377284, 
 # extra set, fixed 2026-12-28 before the training started: vd16 without 1798413317 (a can lay on its side from the start);
 # reported next to the 12 runs, decides nothing
 VD16 = (1798410783, 1798410987, 1798411142, 1798411492, 1798411789, 1798412501, 1798413064)
+LYING = (1798413317,)       # red lay on its side and rolled (user 2026-12-28: use it, but not for the goal rate); own report
 COL = ["red", "green", "blue", "yellow"]
 R.ZONES["close"] = lambda b, r: (r >= 0.14) & (r < 0.27)
 
@@ -94,6 +95,8 @@ def cip(D, p):
     out, st = {}, np.abs(D["pan_cmd"]) < 2
     for k, c in enumerate(COL):
         i, j = D["cip"][:, k] & D["cans_ok"][:, k], ~D["cip"][:, k] & D["cans_ok"][:, k]
+        if not i.any() or not j.any():                        # small extra sets only; never in the 12 runs
+            continue
         th = float(np.quantile(p[j, k], 0.99))
         out[c] = {"n": int(i.sum()), "found_1%fa": round(100 * float((p[i, k] > th).mean()), 1), "thr_1%fa": round(th, 4),
                   "found_.5_straight": round(100 * float((p[i & st, k] >= .5).mean()), 1), "false_.5_steps": int((p[j, k] >= .5).sum()),
@@ -124,11 +127,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--nets", nargs="*", default=[])
     ap.add_argument("--vd16", action="store_true", help="score on the extra set vd16 instead")
+    ap.add_argument("--lying", action="store_true", help="score on the run with the lying can instead")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     torch.set_num_threads(4)
-    test = VD16 if a.vd16 else TEST
+    test = LYING if a.lying else VD16 if a.vd16 else TEST
     F = [f for f in sorted(glob.glob(str(LV.RAW / "*.npz"))) if int(f[-14:-4]) in test]
     assert len(F) == len(test)
     with Pool(a.procs) as p:
@@ -142,7 +146,7 @@ def main():
         P = net(n, D)
         s = R.score(D, P, None, M)
         row = {"zones": {k: v for k, v in s.items() if isinstance(v, dict)},
-               "turned": {k: v for k, v in R.score(D, P, None, M & turned[:, None]).items() if k == "both_all"}, "cip": cip(D, P["cip"])}
+               "turned": {k: v for k, v in R.score(D, P, None, M & turned[:, None]).items() if k == "both_all"} if turned.any() else {}, "cip": cip(D, P["cip"])}
         g = P["pos"][:, 4:6]
         row["goal"] = goals(D, 1 / (1 + np.exp(-P["p"][:, 4:6])), np.degrees(np.arctan2(g[..., 1], g[..., 0])) - D["head"][:, :1], np.hypot(g[..., 0], g[..., 1]))
         if P["ld"] is not None:
