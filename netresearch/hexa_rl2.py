@@ -157,7 +157,10 @@ def export(a):
 
 def evaluate(a):
     t0 = time.time()
-    rows = [r for r, _ in episodes(a.policy, a.episodes, a.noise, a.workers, EVAL_SEED + a.seed * 1_000_003)]
+    rows = [r for r, _ in episodes(a.policy, a.episodes, a.noise, a.workers, EVAL_SEED + a.seed * 1_000_003, bool(a.rows))]
+    if a.rows:                                                # one line per task, before anything is summarized
+        with open(rl_dir() / f"{a.rows}_rows.jsonl", "w", encoding="utf-8") as f:
+            f.writelines(json.dumps(r, default=lambda v: v.item()) + "\n" for r in rows)
     out = []
     for p in a.policy:
         q = [r for r in rows if r["policy"] == p]
@@ -359,6 +362,7 @@ def main():
     ap.add_argument("--reward", default="", help="overrides of RewardParamsV2, e.g. avoid_move_scale=-15+avoid_wrong_capture=-1.5")
     ap.add_argument("--episodes", type=int, default=400)
     ap.add_argument("--policy", nargs="+", default=["today"])
+    ap.add_argument("--rows", default="", help="eval: also store one line per task as <name>_rows.jsonl next to the RL weights (net_steps = drive steps where the net is asked)")
     ap.add_argument("--data", default="bc2")
     ap.add_argument("--only-good", action="store_true")
     ap.add_argument("--init", default="", help="obs_v2 checkpoint; empty = the teacher net widened")
