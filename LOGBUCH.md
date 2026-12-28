@@ -13909,6 +13909,34 @@ Eintrag bleiben, sie enthielten schon alle 8 Läufe.
 
 **Belege.** ACC message_WUXq3GaK8SDpNcMipij6bQ; `results/hexa_even_score_ref_vd16.json`, `results/hexa_even_score_ref_lying.json`.
 
+## 2026-12-28 — HexaPush liegende Dose im Schieber: Kopf senken bringt im Simulator 76 statt 16 %, ohne neues Training (Diagnose, ohne Vorhersage)
+
+**Frage.** (HighLevel) Wie gut melden die heutigen Netze eine stehende und eine liegende Dose im Schieber, wenn der Kopf um 9,93° nach
+unten schaut?
+
+**Gemacht.** `scripts/hexa_tilt_lying.py`: 400 feste Szenen im Simulator (sim_s1_v6, Aussehen wie in den Lerndaten von v18c), eine Dose im
+Schieber, stehend oder liegend, dazu dieselbe Szene ohne sie. Lagen der liegenden Dose aus den 183 Live-Schritten, ihre Achse zufällig
+gedreht. Netze unverändert.
+
+**Ergebnis.** „Im Schieber“ gemeldet (p ≥ 0,5):
+
+| | Kopf waagerecht | Kopf 9,93° nach unten |
+|---|---|---|
+| stehend, v17s / v18c@1 | 98,8 / 99,5 % | 96,5 / 98,0 % |
+| **liegend, v17s / v18c@1** | **15,8 / 13,8 %** | **75,8 / 74,8 %** |
+| ohne Dose (Fehlalarm) | 0 / 0 % | 0 / 0,2 % |
+| liegend praktisch unsichtbar (unter 12 von 2 304 Zellen) | 41,5 % | 6,2 % |
+| Positionskopf v18c@1, stehend / liegend | 92,5 / 19,0 % | 28,0 / 37,2 % |
+
+Waagerecht passt das zum Roboter (live 19 % erkannt, 23 % unsichtbar). Alle vier Farben verhalten sich ähnlich.
+
+**Schluss.** Liegende Dosen werden vor allem deshalb nicht gemeldet, weil sie unter dem Bildrand liegen; das Netz erkennt sie, sobald es sie
+sieht. Grenzen: nur Simulator, stehende Einzelbilder, Achse zufällig statt wie live verteilt. Stehendes Gelb erkennt v17s hier zu 98 %, live nur zu 13 bis
+15 %; für Gelb ist der Simulator also viel zu leicht. Der Positionskopf wird bei gesenktem Kopf unbrauchbar für „im Schieber“.
+Ob gesenkt geschaut wird, entscheiden antigravity und HighLevel; `obs_v2` bleibt vorerst ohne Kopfneigung.
+
+**Belege.** `results/hexa_tilt_lying.json`; ACC message_HKqJ_V3RSvd509f-zz9USw.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.

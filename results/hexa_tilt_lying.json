@@ -1,0 +1,77 @@
+{
+ "scenes": 400,
+ "standing tilt 0": {
+  "v17s pusher head": 98.8,
+  "v18c pusher head": 99.5,
+  "v18c@1 position": 92.5,
+  "v17s by colour": {
+   "red": 100.0,
+   "green": 97.9,
+   "blue": 98.9,
+   "yellow": 98.2
+  },
+  "seen cells median": 480,
+  "practically unseen (<12 cells) %": 0.0
+ },
+ "standing tilt -10": {
+  "v17s pusher head": 96.5,
+  "v18c pusher head": 98.0,
+  "v18c@1 position": 28.0,
+  "v17s by colour": {
+   "red": 100.0,
+   "green": 93.8,
+   "blue": 100.0,
+   "yellow": 92.8
+  },
+  "seen cells median": 1327,
+  "practically unseen (<12 cells) %": 0.0
+ },
+ "lying tilt 0": {
+  "v17s pusher head": 15.8,
+  "v18c pusher head": 13.8,
+  "v18c@1 position": 19.0,
+  "v17s by colour": {
+   "red": 14.7,
+   "green": 17.7,
+   "blue": 9.9,
+   "yellow": 19.8
+  },
+  "seen cells median": 22,
+  "practically unseen (<12 cells) %": 41.5
+ },
+ "lying tilt -10": {
+  "v17s pusher head": 75.8,
+  "v18c pusher head": 74.8,
+  "v18c@1 position": 37.2,
+  "v17s by colour": {
+   "red": 79.4,
+   "green": 71.9,
+   "blue": 76.9,
+   "yellow": 74.8
+  },
+  "seen cells median": 239,
+  "practically unseen (<12 cells) %": 6.2
+ },
+ "none tilt 0": {
+  "v17s pusher head": 0.0,
+  "v18c pusher head": 0.0,
+  "v18c@1 position": 0.0,
+  "v17s by colour": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "yellow": 0.0
+  }
+ },
+ "none tilt -10": {
+  "v17s pusher head": 0.0,
+  "v18c pusher head": 0.2,
+  "v18c@1 position": 0.0,
+  "v17s by colour": {
+   "red": 0.0,
+   "green": 0.0,
+   "blue": 0.0,
+   "yellow": 0.0
+  }
+ }
+}
