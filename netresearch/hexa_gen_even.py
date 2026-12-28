@@ -27,6 +27,9 @@ from . import hexa_percept as hp
 SPLIT = 14                                           # processes of the original run: fixes seeds and episodes per seed
 SETS = {"expert": dict(policy="gt_expert", episodes=6000, max_steps=80, seed=15, old="s1_v7_expert"),
         "babble": dict(policy="babble_head", episodes=10000, max_steps=40, seed=16, old="s1_v7_babble")}
+# lying and toppling cans (HexaPush 692293e or later); no originals to compare with. "lie": (can_lying_p, can_topple_p)
+LIE = {"expert_lie": dict(policy="gt_expert", episodes=6000, max_steps=80, seed=35, old="none", lie=(0.3, 0.05)),
+       "babble_lie": dict(policy="babble_head", episodes=4000, max_steps=40, seed=36, old="none", lie=(0.3, 0.05))}
 
 
 def root():
@@ -35,11 +38,14 @@ def root():
 
 def part(job):
     hx, name, i, n, out = job
-    c = SETS[name]
+    c = {**SETS, **LIE}[name]
     sys.path.insert(0, str(hx))
     from . import hexa_res as R
     import sim.generate as G
     import sim.hexapush_sim as H
+    if "lie" in c:                                         # scenes otherwise as in v18c's data: no yellow corner (113b69e)
+        rand = G.Randomization
+        G.Randomization = lambda **k: rand(**{**k, "yellow_corner_p": 0.0})
     old, out = hp.share_dir() / c["old"], Path(out)
     ret, seen = H.extract_retina_v1, []
 
@@ -73,7 +79,7 @@ def part(job):
         save(tmp, **ep)
         os.replace(tmp, f)
     G.np = type("NP", (), {"__getattr__": lambda s, k: store if k == "savez_compressed" else getattr(np, k)})()
-    G._worker((c["seed"] * 1000 + i, n, c["policy"], str(out), c["max_steps"], True, "sim_s1_v6", "real", False, True))
+    G._worker((c["seed"] * 1000 + i, n, c["policy"], str(out), c["max_steps"], True, "sim_s1_v6", "real", False, True, *c.get("lie", ())))
     return stat
 
 
@@ -81,7 +87,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", nargs="?", choices=["run"])
     ap.add_argument("--hexapush", default="", help="HexaPush commit (worker only); empty: HEXAPUSH_DIR as it is")
-    ap.add_argument("--set", nargs="+", default=list(SETS), choices=list(SETS))
+    ap.add_argument("--set", nargs="+", default=list(SETS), choices=[*SETS, *LIE])
     ap.add_argument("--episodes", type=int, default=0, help="test: only the first n episodes per process")
     ap.add_argument("--limit-seeds", type=int, default=SPLIT, help="test: only the first n of the 14 processes")
     ap.add_argument("--workers", type=int, default=14)
@@ -99,7 +105,7 @@ def main():
     if free < 25 and not a.episodes:
         raise SystemExit(f"only {free:.0f} GB free on {base}, 25 wanted")
     for name in a.set:
-        t0, n = time.time(), SETS[name]["episodes"]
+        t0, n = time.time(), {**SETS, **LIE}[name]["episodes"]
         out = base / name
         out.mkdir(parents=True, exist_ok=True)
         per = [n // SPLIT + (i < n % SPLIT) for i in range(SPLIT)]

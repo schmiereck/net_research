@@ -95,13 +95,14 @@ def load_one(f):
     goals = d["gt_goals_xy"]
     pos = np.zeros((T, N_OBJ, 2), np.float32)
     vis = np.zeros((T, N_OBJ), bool)
+    lying = d["gt_can_lying"] if "gt_can_lying" in d.files else np.zeros((T, 4), bool)      # 7.5 cm high instead of 11
     for t in range(T):
         pose = d["gt_robot_xy_yaw"][t]
         pan, tilt = d["gt_head_pan_tilt_deg"][t]
         pos[t, :4] = to_robot(d["gt_cans_xy"][t], pose)
         pos[t, 4:] = to_robot(goals, pose)
         for k in range(N_OBJ):
-            z0, z1 = (0.0, 0.11) if k < 4 else (0.0, 0.15)
+            z0, z1 = (0.0, 0.075 if lying[t, k] else 0.11) if k < 4 else (0.0, 0.15)
             vis[t, k] = in_view(pos[t, k], pan, tilt, z0, z1)
     return {"fov": d[FOV_KEY], "per": d["periph_rgb"],
             "head": np.stack([d["head_pan_deg"], d["head_tilt_deg"]], -1).astype(np.float32), "pos": pos, "vis": vis,
