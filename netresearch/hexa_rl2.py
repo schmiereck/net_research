@@ -13,7 +13,7 @@
 
 --noise "obsv2_noise_v1b:0.8,obsv2_noise_v0:0.2": error files in results/ with their shares, one is drawn for every episode; each
 brings the capture rule it was measured with (HexaPush RLPushEnvV2)."""
-import argparse, json, multiprocessing as mp, time
+import argparse, json, multiprocessing as mp, re, time
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +33,15 @@ def make_env(noise, reward="", net=None, cache={}):
         cache[noise] = [(PerceptNoise(ROOT / "results" / f"{f}.json"), float(p)) for f, p in (x.split(":") for x in noise.split(","))]
     rp = replace(RewardParamsV2(), **{k: json.loads(v) for k, v in (o.split("=", 1) for o in filter(None, reward.split("+")))})
     return RLPushEnvV2(cache[noise], net=net, reward=rp)
+
+
+def avoided_moved_cm(env, commands):
+    """how far the can(s) named after "avoid" really moved; None = no can to avoid. The avoid slot is the last one of GRAB."""
+    m = re.search(r"<can (\w+)[ _]*>>$", commands[0])
+    if commands[0].endswith(" _>") or m is None:
+        return None
+    k = ("red", "green", "blue", "yellow").index(m.group(1))
+    return round(100 * float(np.hypot(*(env.cans[k] - env.cans0[k]))), 1)
 
 
 def policy_net(name):
@@ -86,7 +95,7 @@ def _episode(job):
     try:
         info = env.rollout(seed=seed)
         end = info["reward"] - sum(x[3] for x in X) if X else 0.0
-        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "net_steps": len(X)}
+        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "net_steps": len(X), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
         if not X:
             return row, None
         X[-1][3] += end                                       # reward of the end (and rounding)
@@ -116,6 +125,9 @@ def summary(rows):
                     "failed%": round(100 * float(np.mean([r["reason"].startswith("FAILED") for r in q])), 1), "wrong_capture%": m("wrong_capture"),
                     "foreign_cm_mean": round(float(np.mean([r["foreign_moved_cm"] for r in q])), 1), "steps_med": float(np.median([r["steps"] for r in q])),
                     "reward": round(float(np.mean([r["reward"] for r in q])), 2)}
+            v = [r["avoided_moved_cm"] for r in q if r["avoided_moved_cm"] is not None]
+            if v:
+                o[k]["avoided_moved_5cm%"], o[k]["n_avoid"] = round(100 * float(np.mean(np.array(v) > 5)), 1), len(v)
     return o
 
 
