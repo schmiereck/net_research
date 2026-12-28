@@ -117,13 +117,19 @@ def load(folder, limit=None):
     files = []
     for fo in folders:                                   # several folders: episodes of each, in order (last = test)
         files += sorted(f for f in glob.glob(str(fo / "*.npz")) if not f.endswith(".tmp.npz"))[:limit]
-    out = {k: [] for k in ("fov", "per", "head", "pos", "vis", "ep", "act", "cip", "task")}
+    n = []
+    for f in files:                                       # lengths first: the arrays are filled in place, so the pictures
+        with np.load(f, allow_pickle=False) as z:         # never lie in memory twice (26000 episodes: 11 GB)
+            n.append(len(z["action_id"]))
+    at, out = np.concatenate([[0], np.cumsum(n)]).astype(int), {}
     for e, f in enumerate(files):
         d = load_one(f)
+        d["ep"] = np.full(n[e], e)
         for k, v in d.items():
-            out[k].append(v)
-        out["ep"].append(np.full(len(d["act"]), e))
-    return {k: np.concatenate(v) for k, v in out.items()}
+            if k not in out:
+                out[k] = np.empty((at[-1], *v.shape[1:]), v.dtype)
+            out[k][at[e]:at[e + 1]] = v
+    return out
 
 
 class Encoder(nn.Module):

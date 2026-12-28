@@ -29,7 +29,8 @@ SETS = {"expert": dict(policy="gt_expert", episodes=6000, max_steps=80, seed=15,
         "babble": dict(policy="babble_head", episodes=10000, max_steps=40, seed=16, old="s1_v7_babble")}
 # lying and toppling cans (HexaPush 692293e or later); no originals to compare with. "lie": (can_lying_p, can_topple_p)
 LIE = {"expert_lie": dict(policy="gt_expert", episodes=6000, max_steps=80, seed=35, old="none", lie=(0.3, 0.05)),
-       "babble_lie": dict(policy="babble_head", episodes=4000, max_steps=40, seed=36, old="none", lie=(0.3, 0.05))}
+       "babble_lie": dict(policy="babble_head", episodes=4000, max_steps=40, seed=36, old="none", lie=(0.3, 0.05)),
+       "expert_lie_test": dict(policy="gt_expert", episodes=168, max_steps=80, seed=95, old="none", lie=(0.3, 0.05))}     # own seeds, never trained on
 
 
 def root():
