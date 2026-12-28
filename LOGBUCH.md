@@ -14096,6 +14096,27 @@ Für den Einbau liefert `scripts/policy_server.py` evC@0 als `cip_encoder` aus: 
 
 **Belege.** `results/obsv2_noise_v1b.json`; `scripts/hexa_obsv2_noise.py`.
 
+## 2026-12-28 — HexaPush obs_v2: Ausgangswert vor dem Training (Messung, ohne Vorhersage)
+
+**Gemacht.** `netresearch/hexa_rl2.py --stage eval`, HexaPush e721558, 400 Episoden der Trainingsart (feste Seeds, dieselben für beide), Fehlerdateien v1b (80 %) und v0 (20 %) gemischt. „Heute“ ist `ppo_e6_s0` für Greifen und Tore, das Skript `push_point` für alle anderen Ziele. „Erweitert“ ist dasselbe Netz mit Null-Gewichten auf den zehn neuen Werten und wird für jedes Ziel gefragt. „Allein“ heißt: selbst fertig gemeldet, und es stimmt.
+
+**Ergebnis.** Allein geschafft in %, in Klammern fälschlich „fertig“ gemeldet:
+
+| Aufgabe (n) | heute | erweitert |
+|---|---|---|
+| alle (400) | 51,2 (14,8) | 54,5 (21,0) |
+| Tor (96) | 65,6 (17,7) | 69,8 (12,5) |
+| Dose an der Bande (99) | 68,7 (7,1) | 66,7 (10,1) |
+| anderer Zielpunkt (96) | 10,4 (26,0) | 17,7 (49,0) |
+| nur Greifen (63) | 77,8 (7,9) | 79,4 (6,3) |
+| Dose meiden (46) | 32,6 (10,9) | 39,1 (23,9) |
+
+Nach Farbe heute: Rot 57, Grün 50, Blau 42, Gelb 54 %. Gepaart gewinnt „erweitert“ 50 und verliert 37 Episoden, das ist kein gesicherter Unterschied.
+
+**Einordnung.** Bei den Tor-Aufgaben haben beide dieselben Gewichte und unterscheiden sich trotzdem: obs_v2 nennt als Ziel den Punkt vor dem Tor, obs_v1 die Tormitte (etwa 6 cm). Die Auswertung selbst ist wiederholbar (6 von 6 Episoden gleich). Bei anderen Zielpunkten ist das Skript ein schwacher Lehrer; Nachahmen lohnt sich dort nicht. Hier ist am meisten zu gewinnen.
+
+**Belege.** `results/hexa_rl2.jsonl`.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.

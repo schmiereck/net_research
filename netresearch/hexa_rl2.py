@@ -36,10 +36,11 @@ def make_env(noise, reward="", net=None, cache={}):
 
 
 def policy_net(name):
-    """'today' = the teacher as it drives now (obs_v1, script for other targets), else an obs_v2 checkpoint on the share"""
+    """'today' = the teacher as it drives now (obs_v1, script for other targets), 'widened' = the teacher net asked for every
+    target, else an obs_v2 checkpoint on the share"""
     hexapush()
     from robot.planner.rl_push import NumpyRLPushNet, load_rl_checkpoint
-    net, _ = load_rl_checkpoint(rl_dir() / f"{TEACHER if name == 'today' else name}.pt")
+    net = widened() if name == "widened" else load_rl_checkpoint(rl_dir() / f"{TEACHER if name == 'today' else name}.pt")[0]
     sd = {k: v.detach().numpy() for k, v in net.state_dict().items()}
     return NumpyRLPushNet(sd, obs_dim=net.obs_dim, act_dim=net.act_dim, hidden=net.hidden)
 
@@ -57,7 +58,7 @@ def widened():
 
 
 # ---------------------------------------------------------------- whole episodes: evaluation and teacher export
-KEEP = ("kind", "reason", "true", "alone", "steps", "blocked", "captured", "wrong_capture", "foreign_moved_cm", "regrabs", "slip", "gyro", "noise")
+KEEP = ("kind", "task", "reason", "true", "alone", "steps", "blocked", "captured", "wrong_capture", "foreign_moved_cm", "regrabs", "slip", "gyro", "noise")
 
 
 def _episode(job):
@@ -107,8 +108,8 @@ def episodes(names, n, noise, workers, seed0, record=False):
 
 def summary(rows):
     o = {}
-    for k in ("all", "goal", "rail", "point", "grab", "avoid"):
-        q = [r for r in rows if k in ("all", r["kind"])]
+    for k in ("all", "goal", "rail", "point", "grab", "avoid", "red", "green", "blue", "yellow"):
+        q = [r for r in rows if k in ("all", r["kind"], ("red", "green", "blue", "yellow")[r["task"] // 2])]
         if q:
             m = lambda key: round(100 * float(np.mean([r[key] for r in q])), 1)
             o[k] = {"n": len(q), "alone%": m("alone"), "true%": m("true"), "false_done%": round(100 * float(np.mean([r["reason"] == "DONE" and not r["true"] for r in q])), 1),
