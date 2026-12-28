@@ -100,7 +100,7 @@ def _episode(job):
     try:
         info = env.rollout(seed=seed)
         end = info["reward"] - sum(x[3] for x in X) if X else 0.0
-        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "net_steps": len(X), "beside_cm": beside_cm(env), "held_end": bool(env.held[env.tc]), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
+        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "ref_search_steps": info.get("ref_search_steps"), "net_steps": len(X), "beside_cm": beside_cm(env), "held_end": bool(env.held[env.tc]), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
         if not X:
             return row, None
         X[-1][3] += end                                       # reward of the end (and rounding)
@@ -135,6 +135,9 @@ def summary(rows):
             if z:
                 o[k]["at_done"] = {"n": len(z), "true%": round(100 * float(np.mean([r["true"] for r in z])), 1), "beside_cm_med": round(float(np.median([r["beside_cm"] for r in z])), 1),
                                    "pose_err_cm_med": round(float(np.median([r["pose_err_cm"] for r in z])), 1), "gripper_empty%": round(100 * float(np.mean([not r["held_end"] for r in z])), 1)}
+            y = [r["ref_search_steps"] for r in q if r["ref_search_steps"] is not None]      # looking for the can named in the target, before the GRAB
+            if y:
+                o[k]["ref_search%"], o[k]["ref_search_steps_med"] = round(100 * float(np.mean(np.array(y) > 0)), 1), float(np.median([x for x in y if x] or [0]))
             if v:
                 o[k]["avoided_moved_5cm%"], o[k]["n_avoid"] = round(100 * float(np.mean(np.array(v) > 5)), 1), len(v)
     return o
