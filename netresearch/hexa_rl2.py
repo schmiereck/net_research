@@ -44,6 +44,11 @@ def avoided_moved_cm(env, commands):
     return round(100 * float(np.hypot(*(env.cans[k] - env.cans0[k]))), 1)
 
 
+def beside_cm(env):
+    """how far the can really is outside the tolerance of its target at the end (below 0 = inside); None without a TRANSPORT"""
+    return None if env.only_grab or env._goal is None else round(-100 * float(env._margin(env._goal)), 1)
+
+
 def policy_net(name):
     """'today' = the teacher as it drives now (obs_v1, script for other targets), 'widened' = the teacher net asked for every
     target, else an obs_v2 checkpoint on the share"""
@@ -67,7 +72,7 @@ def widened():
 
 
 # ---------------------------------------------------------------- whole episodes: evaluation and teacher export
-KEEP = ("kind", "task", "reason", "true", "alone", "steps", "blocked", "captured", "wrong_capture", "foreign_moved_cm", "regrabs", "slip", "gyro", "noise")
+KEEP = ("kind", "task", "reason", "true", "alone", "steps", "blocked", "captured", "wrong_capture", "foreign_moved_cm", "regrabs", "slip", "gyro", "noise", "pose_err_cm")
 
 
 def _episode(job):
@@ -95,7 +100,7 @@ def _episode(job):
     try:
         info = env.rollout(seed=seed)
         end = info["reward"] - sum(x[3] for x in X) if X else 0.0
-        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "net_steps": len(X), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
+        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "net_steps": len(X), "beside_cm": beside_cm(env), "held_end": bool(env.held[env.tc]), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
         if not X:
             return row, None
         X[-1][3] += end                                       # reward of the end (and rounding)
@@ -126,6 +131,10 @@ def summary(rows):
                     "foreign_cm_mean": round(float(np.mean([r["foreign_moved_cm"] for r in q])), 1), "steps_med": float(np.median([r["steps"] for r in q])),
                     "reward": round(float(np.mean([r["reward"] for r in q])), 2)}
             v = [r["avoided_moved_cm"] for r in q if r["avoided_moved_cm"] is not None]
+            z = [r for r in q if r["reason"] == "DONE" and r["beside_cm"] is not None]      # the robot itself says: brought there
+            if z:
+                o[k]["at_done"] = {"n": len(z), "true%": round(100 * float(np.mean([r["true"] for r in z])), 1), "beside_cm_med": round(float(np.median([r["beside_cm"] for r in z])), 1),
+                                   "pose_err_cm_med": round(float(np.median([r["pose_err_cm"] for r in z])), 1), "gripper_empty%": round(100 * float(np.mean([not r["held_end"] for r in z])), 1)}
             if v:
                 o[k]["avoided_moved_5cm%"], o[k]["n_avoid"] = round(100 * float(np.mean(np.array(v) > 5)), 1), len(v)
     return o
