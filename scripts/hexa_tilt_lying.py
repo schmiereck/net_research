@@ -6,7 +6,10 @@ axis of the lying can at random, the same scene once without that can (false ala
 Read-outs: pusher head of v17s and v18c@1 (p >= 0.5), position head of v18c@1 (visible and inside the pusher pocket).
 seen = share of the 2304 fovea cells that change by more than 20 grey levels when the can is taken away.
 
-    python scripts/hexa_tilt_lying.py --out results/hexa_tilt_lying.json"""
+--u48: the same scenes, evenly cut fovea, for nets like evC (at 0.5 and at their live thresholds from hexa_lie_score).
+
+    python scripts/hexa_tilt_lying.py --out results/hexa_tilt_lying.json
+    python scripts/hexa_tilt_lying.py --u48 evC@0 evC@1 evD@0 evD@1 --out results/hexa_tilt_lying_u48.json"""
 import argparse, glob, json, math, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -36,6 +39,7 @@ def part(job):
     from dataclasses import replace
     import sim.hexapush_sim as H
     from sim.retina import extract_retina_v1
+    from netresearch.hexa_res import fovea
     R = H.Randomization(can_bands_p=0.0, can_light_lid_p=0.0, can_rim_p=0.9, can_real_rgb_p=0.7, can_rubber_p=1.0,   # as sim.generate
                         clutter_p=0.8, goal_look_p=0.8, real_look_p=0.9, camera_look=True)
     sim = H.HexaPushSim(H.SimConfig(spec="sim_s1_v6", rand=R), seed=seed)
@@ -66,8 +70,10 @@ def part(job):
                 sim.cfg = clean                                # "seen" needs the same picture with and without the can
                 F0 = extract_retina_v1(sim.render_rgb())[0]
                 sim.cfg = camera
-                F, p = extract_retina_v1(sim.render_rgb())
-                out.append((k, ("standing", "lying", "none").index(kind), TILT.index(tilt), F, p, F0))
+                img = sim.render_rgb()
+                F, p = extract_retina_v1(img)
+                U = fovea(np.rint(img.reshape(240, 2, 320, 2, 3).mean((1, 3))).astype(np.uint8), 48, True)      # as hexa_gen_even
+                out.append((k, ("standing", "lying", "none").index(kind), TILT.index(tilt), F, p, F0, U))
     return out
 
 
@@ -75,6 +81,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=100, help="scenes per process")
     ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--u48", nargs="*", default=[])
     ap.add_argument("--sheet", default="")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
@@ -99,6 +106,18 @@ def main():
             pos, v = pos.numpy()[i, k], v.numpy()[i, k] > 0
         if n == "v18c":
             hit["v18c@1 position"] = v & (pos[:, 0] > .096) & (pos[:, 0] < .22) & (np.abs(pos[:, 1]) < .075)
+    if a.u48:
+        U, thr = torch.from_numpy(np.stack([q[6] for q in Q])), json.loads((ROOT / "results/hexa_lie_score.json").read_text())["nets"]
+        for n in a.u48:
+            ck = torch.load(hp.enc_path(*n.split("@")), map_location="cpu")
+            E, C = hp.Encoder(), torch.nn.Linear(hp.LAT, 4)
+            E.load_state_dict(ck["state_dict"]), C.load_state_dict(ck["cip_head"])
+            E.eval()
+            with torch.no_grad():
+                z = torch.sigmoid(C(E.feats(U, torch.from_numpy(per), torch.from_numpy(head))[0])).numpy()
+            q, t = z[np.arange(len(k)), k], np.array([thr[n]["standing"][c]["thr"] for c in COL])
+            hit[n + " 0.5"], hit[n + " live thr"] = q >= .5, q >= t[k]
+            hit[n + " other colours, live thr"] = ((z >= t) & (np.arange(4) != k[:, None])).any(1)
     G = np.stack([q[5] for q in Q]).astype(int).reshape(-1, 6, 3, 48, 48)                 # scene: standing 0/-10, lying 0/-10, none 0/-10
     seen = np.stack([(np.abs(G[:, 2 * j + t] - G[:, 4 + t]).max(1) > 20).mean((1, 2)) for j in range(2) for t in range(2)], 1)
     out = {"scenes": len(G)}
@@ -106,6 +125,8 @@ def main():
         for t in range(2):
             m = (kind == j) & (ti == t)
             row = {n: round(100 * float(x[m].mean()), 1) for n, x in hit.items()}
+            for n in a.u48:
+                row[n + " by colour"] = {c: round(100 * float(hit[n + " live thr"][m & (k == i)].mean()), 1) for i, c in enumerate(COL)}
             row["v17s by colour"] = {c: round(100 * float(hit["v17s pusher head"][m & (k == i)].mean()), 1) for i, c in enumerate(COL)}
             if j < 2:
                 z = seen[:, 2 * j + t]
