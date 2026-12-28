@@ -49,6 +49,9 @@ Requests:
     {"op": "hexa_cip", arrays as hexa_code}          -> {"ok": true, "thr": <recommended threshold>}, arrays [["p", "float32", [n, 4]]]
         the pusher head (encoders from v13 on): probability that can k (red, green, blue, yellow) is in the pusher;
         {"ok": false} if the loaded encoder has no such head
+        nets with the evenly spread fovea (evC@0) also need ["rgb", "uint8", [n, H, W, 3]], the camera picture as it comes from
+        the robot; the server cuts it as in training ({"ok": false} without it). Their answer also has "thr_color": [4 floats],
+        the threshold per colour; "thr" is then the largest of them, for clients that know only one
     {"op": "hexa_reset"}                                                              -> {"ok": true}  new episode
     {"op": "hexa_gru_act", "arrays": [fov [1,...], per, head, task [1], ["prev", "int64", [1]]]}
         -> arrays [["act", "int64", [1]]]: our GRU memory + look2 planner (stateful over the episode; prev = the
@@ -266,13 +269,18 @@ def main():
                     rd = hexa["cip_reader"]
                     if rd.C is None:
                         send(conn, {"ok": False, "error": "encoder has no pusher head"})
+                    elif rd.even and "rgb" not in arr:
+                        send(conn, {"ok": False, "error": "this pusher net needs the camera picture (array rgb)"})
                     else:
                         out = []
                         for i in range(len(arr["task"])):
                             o = {"fovea_rgb": np.ascontiguousarray(arr["fov"][i]), "periph_rgb": np.ascontiguousarray(arr["per"][i]),
                                  "head_pan_deg": float(arr["head"][i, 0]), "head_tilt_deg": float(arr["head"][i, 1])}
+                            if rd.even:
+                                o["rgb"] = np.asarray(arr["rgb"][i])
                             out.append(rd.cip(o))
-                        send(conn, {"ok": True, "thr": rd.cip_thr}, {"p": np.asarray(out, np.float32).reshape(-1, 4)})
+                        tc = rd.cip_thr_color
+                        send(conn, {"ok": True, "thr": rd.cip_thr} if tc is None else {"ok": True, "thr": max(tc), "thr_color": list(tc)}, {"p": np.asarray(out, np.float32).reshape(-1, 4)})
                 elif op == "hexa_reset":
                     if hexa["planner"] is not None:
                         hexa["planner"].reset()

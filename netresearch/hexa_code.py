@@ -69,6 +69,11 @@ def code_v0(pos, vis, pan, target_can, target_goal):
     return c | (p << 10)
 
 
+# Pusher thresholds per colour (red, green, blue, yellow) of nets that need others than 0.5, fixed on series vd16 with at most
+# 0.5 % false steps (LOGBUCH 2026-12-28, results/hexa_even_bg.json)
+CIP_THR = {"evC@0": (0.817, 0.747, 0.893, 0.883)}
+
+
 class Reader:
     """Our perception -> code v0 for one observation."""
 
@@ -83,6 +88,8 @@ class Reader:
         self.E = hp.Encoder()
         self.E.load_state_dict(ck["state_dict"])
         self.E.eval()
+        self.even = ck.get("fov_key") == "fovea_u48"   # evenly spread fovea: cut from the camera picture (obs["rgb"])
+        self.cip_thr_color = CIP_THR.get(f"{encoder_tag}@{seed}")
         assert pan_map in ("live", "sim")
         self.pan_map = pan_map
         self.C, self.cip_thr = None, None     # pusher head (encoders from v13 on), kept apart in the checkpoint
@@ -132,12 +139,20 @@ class Reader:
         if self.C is None:
             return None
         head = torch.from_numpy(self.head([[obs["head_pan_deg"], obs["head_tilt_deg"]]]))
-        h, _, _ = self.E(torch.from_numpy(obs["fovea_rgb"][None]), torch.from_numpy(obs["periph_rgb"][None]), head)
+        fov = obs["fovea_rgb"]
+        if self.even:
+            if obs.get("rgb") is None:
+                raise ValueError("this net needs the camera picture (rgb), not the warped fovea")
+            from .hexa_res import fovea
+            fov = fovea(np.asarray(obs["rgb"]), 48, even=True)
+        h, _, _ = self.E(torch.from_numpy(fov[None]), torch.from_numpy(obs["periph_rgb"][None]), head)
         return torch.sigmoid(self.C(h))[0].numpy()
 
     @torch.no_grad()
     def percept(self, obs):
         """-> pos [6,2] robot frame (cans 0..3, goals 4..5), vis [6] probabilities."""
+        if self.even:
+            raise ValueError("nets with the evenly spread fovea are served as cip_encoder only")
         head = torch.from_numpy(self.head([[obs["head_pan_deg"], obs["head_tilt_deg"]]]))
         _, pos, vl = self.E(torch.from_numpy(obs["fovea_rgb"][None]), torch.from_numpy(obs["periph_rgb"][None]), head)
         return pos[0].numpy(), torch.sigmoid(vl[0]).numpy()

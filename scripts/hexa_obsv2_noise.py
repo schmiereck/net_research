@@ -18,7 +18,12 @@ the winner of the encoder comparison: same format, other file name (--last-learn
      episode_sd  draw u ~ N(0, episode_sd) once per episode, multiply the matrix columns (and "start") of the states that give a
                  vote by exp(u), normalise the rows again: this gives the spread of run_vote seen live
      in_pusher (cans) = the overhead camera says it is in the pusher; class "under 14 cm" of GyroPose
-    python scripts/hexa_obsv2_noise.py --name obsv2_noise_v0"""
+    python scripts/hexa_obsv2_noise.py --name obsv2_noise_v0
+  --cip evC@0  another pusher net than the recorded v17s, run on the raw pictures of the 20 runs it has never seen (vd14 - vd16);
+               head level 2 = p >= its own threshold per colour (hexa_cip_even.THR), "vote" with --head-alone: green and yellow
+               need no pixel bit for the head (capture_head_needs_pixel off)
+    python scripts/hexa_obsv2_noise.py --cip evC@0 --head-alone --fill obsv2_noise_v0 --name obsv2_noise_v1
+  --fill       cases with fewer than 30 steps and missing episode_sd are taken from that file and marked "from" / "episode_sd_from\""""
 import argparse, glob, json, sys
 from pathlib import Path
 
@@ -36,6 +41,7 @@ GOALS = np.array([[-.75, 0], [.75, 0]])
 CANS = (("14-27", .14, .27), ("27-60", .27, .60), ("60-125", .60, 1.25))
 GOAL = (("<30", 0, .30), ("30-60", .30, .60), ("60-100", .60, 1.0), (">100", 1.0, 2.0))
 CASES = ("standing", "lying", "near", "empty", "other")
+HEAD_ALONE = False
 wrap = lambda a: (a + 180) % 360 - 180
 r3 = lambda x, n=3: None if x is None or not np.isfinite(x) else round(float(x), n)
 
@@ -139,7 +145,7 @@ def ordered(z):
 def vote(st, k):
     """capture_vote of robot_v3 for the ordered colour k: gate and 'head needs pixel' only for green and yellow"""
     px, lv = st // 3 > 0, st % 3
-    return (px & (lv >= 1)) if k in (1, 3) else (px | (lv == 2))
+    return (px & (lv >= 1)) | (HEAD_ALONE & (lv == 2)) if k in (1, 3) else (px | (lv == 2))
 
 
 def gaps(v, new):
@@ -162,10 +168,20 @@ def main():
     ap.add_argument("--last-learned", type=int, default=1798101895, help="sightings only from later runs (b1 learned up to here)")
     ap.add_argument("--cip-after", type=int, default=1798025531, help="cip only from later runs (new for v17s, recorded p)")
     ap.add_argument("--until", type=int, default=1798413317)
+    ap.add_argument("--cip", default="", help="pusher net to run instead of the recorded one")
+    ap.add_argument("--head-alone", action="store_true")
+    ap.add_argument("--fill", default="")
     ap.add_argument("--name", default="")
     a = ap.parse_args()
     torch.set_num_threads(4)
-    L = load(a)
+    global HEAD_ALONE
+    HEAD_ALONE = a.head_alone
+    L, new = load(a), {}
+    if a.cip:
+        import hexa_cip_even as CE
+        new = CE.probs(a.cip, CE.S.TEST + CE.S.VD16)
+        for D in L:
+            D["p"] = new.get(D["run"], np.full_like(D["p"], np.nan))   # nan: left out below
     out = {"schema": "HexaObsV2Noise v0", "made_with": {"sightings": a.enc, "bearing": a.bear + " without factor", "cip": "v17s as recorded live"},
            "units": "m, deg, per planner step; bearings in the robot frame, left positive", "goal_index": {"A": 4, "B": 5}, "about": "scripts/hexa_obsv2_noise.py explains every key"}
     # ---- sightings
@@ -222,6 +238,9 @@ def main():
             C.append((k, CASES.index(case), 3 * D["pix"][t] + int(np.searchsorted([.1, .5], D["p"][t, k], side="right")), D["run"], t, D["dist2"][t]))
     C = np.array(C)
     out["cip"] = {"states": "3 * pixel + head level (0: p < 0.1, 1: 0.1-0.5, 2: >= 0.5)"}
+    if a.cip:
+        out["made_with"]["cip"] = f"{a.cip} on raw pictures of {len(new)} runs it has never seen"
+        out["cip"] = {"states": "3 * pixel + head level (0: p < 0.1, 1: 0.1 to thr, 2: >= thr)", "thr": dict(zip(COL, CE.THR[a.cip])), "head_needs_pixel": not a.head_alone}
     rng = np.random.default_rng(0)
     for k in range(4):
         o = out["cip"][COL[k]] = {}
@@ -280,6 +299,15 @@ def main():
                     row["episode_sd"] = r3(best[1], 2)
                     row["check"]["spread of run_vote with episode_sd"] = r3(best[2])
             o[cn] = row
+    if a.fill:
+        old = json.loads((ROOT / "results" / (a.fill + ".json")).read_text(encoding="utf-8"))["cip"]
+        for c in COL:
+            for cn in CASES:
+                q, w = out["cip"][c][cn], old[c][cn]
+                if "matrix" not in q and "matrix" in w:
+                    out["cip"][c][cn] = {**w, "from": a.fill}
+                elif "matrix" in q and "episode_sd" not in q and "episode_sd" in w:
+                    q["episode_sd"], q["episode_sd_from"] = w["episode_sd"], a.fill
     out["runs"] = {"sightings": len({D["run"] for D in L if "vis" in D}), "cip": len(np.unique(C[:, 3]))}
     print(json.dumps(out, indent=1))
     if a.name:

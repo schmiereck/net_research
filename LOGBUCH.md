@@ -14043,6 +14043,47 @@ Die falschen gelben Schritte bei 0,5 kommen meist von einer Dose kurz vor dem Sc
 
 **Belege.** `results/hexa_even_bg.json`; `scripts/hexa_even_bg.py`.
 
+## 2026-12-28 — HexaPush evC@0 hinter der Live-Regel: Das Pixel-Bit nimmt Gelb fast den ganzen Gewinn, ohne es 57 statt 5 %
+
+**Frage.** Die Live-Regel verlangt bei Grün und Gelb zu jeder Stimme des Netzes auch das Pixel-Bit (`capture_head_needs_pixel`). Was bleibt dann von evC@0 übrig (Auflage von antigravity vor dem Einbau)?
+
+**Gemacht.** `scripts/hexa_cip_even.py`, `robot/capture.py` unverändert, Schwellen je Farbe aus vd16. Alle Läufe sind mit v17s gefahren, das Greif-Fenster ist offen nachgespielt. Vorhersage:
+
+> HexaPush, evC@0 als Schieber-Netz hinter der Live-Regel (Auflage von antigravity 2026-12-28), Vorhersage vor dem Lauf (2026-12-28): `scripts/hexa_cip_even.py`. Was bleibt vom Gewinn bei Gelb und Grün mit und ohne `capture_head_needs_pixel`? 12 Prüfläufe vd14 und vd15, vd16 daneben, Stimme je Schritt nach `capture_vote` für die befohlene Farbe, dazu das Greif-Fenster offen nachgespielt. Vorher gesehen: evC@0 mit Schwellen Gelb 42,3 %, Grün 79,5 % (Kopf geradeaus); aus der Fehlerdatei v0 über 85 ältere Läufe das Pixel-Bit bei Gelb im Schieber in 39 %, bei Grün in 71 % der Schritte und die Stimme von v17s mit 14 und 67 %. Vorhersage: (1) Gelb mit Pixel-Bit 25–37 %; (2) Gelb ohne 45–60 %; (3) Grün mit 60–75 %, ohne 78–90 %; (4) Gelb ohne Pixel-Bit: höchstens 1 % falsche Stimmen außerhalb des Schiebers, Dosen ab 20 cm von der Robotermitte; (5) im Greif-Fenster ohne Pixel-Bit bei Grün und Gelb zusammen höchstens ein Fehlgriff mehr als mit v17s heute.
+
+**Ergebnis.** 12 Prüfläufe, Stimme je Schritt mit der befohlenen Dose im Schieber (alle Kopfstellungen):
+
+| Farbe (Schritte) | Pixel-Bit an | v17s heute | evC@0 mit Pixel-Bit | evC@0 ohne |
+|---|---|---|---|---|
+| Rot (103) | 42,7 % | 61,2 % | 65,0 % | gleich (Regel gilt dort nicht) |
+| Grün (270) | 65,2 % | 63,3 % | 64,4 % | **85,2 %** |
+| Blau (132) | 69,7 % | 85,6 % | 90,2 % | gleich |
+| Gelb (294) | 18,7 % | 4,8 % | 15,6 % | **56,8 %** |
+
+- **Falsche Stimmen Gelb** (808 Schritte ohne Gelb im Schieber): v17s heute 0, evC@0 mit Pixel-Bit 4, ohne 8 (unter 20 cm 1 von 149, 20–30 cm 3 von 263, darüber 4 von 396). Grün 1 von 204 (v17s 2).
+- **Greif-Fenster Gelb:** v17s greift in 10 von 39 Abschnitten richtig und in 25 gar nicht; evC@0 mit Pixel-Bit 23 und 15, ohne 25 und 13. Verzögerung im Median 3,5 → 2 Schritte. Grün 24 → 26 richtig, Verzögerung 3 → 1.
+- **Ein Fehlgriff Gelb** (1798400048, Schritt 200), mit und ohne Pixel-Bit: Gelb lag 35–39 cm vor der Robotermitte, das Netz meldete zwei Schritte lang 0,90 und 0,95. Das Fenster greift nach zwei Stimmen des Kopfes allein (`capture_head_votes 2`), das Pixel-Bit prüft es dabei nicht.
+- **vd16 daneben** (von dort kommen die Schwellen): Gelb 5,9 → 29,7 mit und 63,6 % ohne, Grün 43,3 → 52,5 und 82,3 %; ohne Pixel-Bit 3 und 4 falsche Stimmen, kein Fehlgriff.
+- **Liegendes Rot wird schlechter nachgefasst:** Im Lauf 1798413317 greift v17s 11-mal richtig, evC@0 5-mal; die Stimme je Schritt ist auf ganz vd16 ähnlich (48 gegen 46 %). Bei stehendem Rot kein Unterschied.
+
+**Vergleich mit der Vorhersage.** (1) Gelb mit Pixel-Bit 25–37 %: 15,6 % — daneben, das Pixel-Bit ist in diesen Läufen nur halb so oft an wie im älteren Mittel. (2) Gelb ohne 45–60 %: 56,8 — Treffer. (3) Grün 60–75 / 78–90 %: 64,4 / 85,2 — Treffer. (4) Gelb ohne Pixel-Bit ab 20 cm höchstens 1 % falsch: 7 von 659, 1,06 % — knapp daneben. (5) höchstens ein Fehlgriff mehr als v17s: genau einer — Treffer. **3 von 5.**
+
+**Schluss.** evC@0 lohnt sich bei Gelb und Grün erst ohne `capture_head_needs_pixel`; diese Bremse stammt aus der Zeit eines schwächeren Netzes. Der Preis sind einzelne falsche Stimmen und ein möglicher Fehlgriff in 12 Läufen. Offen nachgespielt heißt: Was der Roboter nach einem früheren Griff täte, zeigt erst eine Live-Serie. Für liegende Dosen ist evC@0 kein Fortschritt.
+
+Für den Einbau liefert `scripts/policy_server.py` evC@0 als `cip_encoder` aus: Der Client schickt das Kamerabild mit (`rgb`), der Server schneidet wie im Training und nennt die Schwelle je Farbe (`thr_color`). Prüfung: höchstens 0,012 Unterschied zur Auswertung, ohne Bild lehnt er ab, v17s unverändert (Unterschied 0).
+
+**Belege.** `results/hexa_cip_even.json`; `scripts/hexa_cip_even.py`, `scripts/hexa_cip_even_server_check.py`.
+
+## 2026-12-28 — HexaPush Fehlerdatei v1 für obs_v2 mit evC@0 als Schieber-Netz (Messung, ohne Vorhersage)
+
+**Gemacht.** `scripts/hexa_obsv2_noise.py --cip evC@0 --head-alone --fill obsv2_noise_v0 --name obsv2_noise_v1`, von antigravity freigegeben. Neu sind nur die Schieber-Werte, aus den 20 nie gelernten Läufen vd14–vd16. Sichtungen und Tor-Richtung sind gleich v0. Kopfstufe 2 heißt jetzt „über der Schwelle der Farbe“. Die Stimme gilt ohne `capture_head_needs_pixel`.
+
+**Ergebnis.** Stimme je Schritt, Dose steht im Schieber, v0 → v1: Rot 94 → 98 %, Grün 66 → 86 %, Blau 92 → 96 %, Gelb 14 → 64 %; liegendes Rot 18 → 22 % (95 Schritte, 2 Läufe). Im Env nachgespielt (HexaPush e6e1b5e, 2 400 Schritte je Fall): Gelb 65,5 %, Grün 85,8 %, Rot 97,0 %, Blau 98,2 %. Mit dem Profil robot_v3 (Pixel-Bit verlangt) gäbe dieselbe Datei nur 23,5 % für Gelb.
+
+**Grenzen.** Nur 4–5 Läufe je Farbe. Die Streuung zwischen Läufen (`episode_sd`) und die Fälle „nah“ bei Blau und „andere Dose“ bei Grün stammen deshalb aus v0 und sind so gekennzeichnet. Die Schwellen kommen aus vd16, das hier mitzählt. evC@0 ist bis zur Live-Bestätigung nur Kandidat.
+
+**Belege.** `results/obsv2_noise_v1.json`.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.

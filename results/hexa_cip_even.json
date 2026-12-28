@@ -1,0 +1,788 @@
+{
+ "vd14+15": {
+  "red": {
+   "n_in": 103,
+   "pixel_in%": 42.7,
+   "evC@0 head_in%": 65.0,
+   "n_out <20/20-30/>30cm": [
+    58,
+    92,
+    58
+   ],
+   "v17s with_pixel": {
+    "vote_in%": 61.2,
+    "vote_out% <20/20-30/>30cm": [
+     3.4,
+     21.7,
+     0.0
+    ],
+    "votes_out": 22,
+    "grabs": {
+     "ok": 5,
+     "early": 4,
+     "false": 1,
+     "unknown": 0,
+     "none": 2
+    },
+    "delay_med_p90": [
+     1.0,
+     8.0
+    ],
+    "false_at": [
+     [
+      1798377444,
+      192
+     ]
+    ]
+   },
+   "v17s without": {
+    "vote_in%": 61.2,
+    "vote_out% <20/20-30/>30cm": [
+     3.4,
+     21.7,
+     0.0
+    ],
+    "votes_out": 22,
+    "grabs": {
+     "ok": 5,
+     "early": 4,
+     "false": 1,
+     "unknown": 0,
+     "none": 2
+    },
+    "delay_med_p90": [
+     1.0,
+     8.0
+    ],
+    "false_at": [
+     [
+      1798377444,
+      192
+     ]
+    ]
+   },
+   "evC@0 with_pixel": {
+    "vote_in%": 65.0,
+    "vote_out% <20/20-30/>30cm": [
+     3.4,
+     25.0,
+     0.0
+    ],
+    "votes_out": 25,
+    "grabs": {
+     "ok": 6,
+     "early": 3,
+     "false": 1,
+     "unknown": 0,
+     "none": 1
+    },
+    "delay_med_p90": [
+     1.0,
+     7.5
+    ],
+    "false_at": [
+     [
+      1798377444,
+      210
+     ]
+    ]
+   },
+   "evC@0 without": {
+    "vote_in%": 65.0,
+    "vote_out% <20/20-30/>30cm": [
+     3.4,
+     25.0,
+     0.0
+    ],
+    "votes_out": 25,
+    "grabs": {
+     "ok": 6,
+     "early": 3,
+     "false": 1,
+     "unknown": 0,
+     "none": 1
+    },
+    "delay_med_p90": [
+     1.0,
+     7.5
+    ],
+    "false_at": [
+     [
+      1798377444,
+      210
+     ]
+    ]
+   }
+  },
+  "green": {
+   "n_in": 270,
+   "pixel_in%": 65.2,
+   "evC@0 head_in%": 82.6,
+   "n_out <20/20-30/>30cm": [
+    8,
+    30,
+    166
+   ],
+   "v17s with_pixel": {
+    "vote_in%": 63.3,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     6.7,
+     0.0
+    ],
+    "votes_out": 2,
+    "grabs": {
+     "ok": 24,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 3
+    },
+    "delay_med_p90": [
+     3.0,
+     8.5
+    ],
+    "false_at": []
+   },
+   "v17s without": {
+    "vote_in%": 70.0,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     6.7,
+     0.0
+    ],
+    "votes_out": 2,
+    "grabs": {
+     "ok": 24,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 3
+    },
+    "delay_med_p90": [
+     3.0,
+     8.5
+    ],
+    "false_at": []
+   },
+   "evC@0 with_pixel": {
+    "vote_in%": 64.4,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     3.3,
+     0.0
+    ],
+    "votes_out": 1,
+    "grabs": {
+     "ok": 26,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 1
+    },
+    "delay_med_p90": [
+     1.0,
+     3.5
+    ],
+    "false_at": []
+   },
+   "evC@0 without": {
+    "vote_in%": 85.2,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     3.3,
+     0.0
+    ],
+    "votes_out": 1,
+    "grabs": {
+     "ok": 26,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 1
+    },
+    "delay_med_p90": [
+     1.0,
+     3.5
+    ],
+    "false_at": []
+   }
+  },
+  "blue": {
+   "n_in": 132,
+   "pixel_in%": 69.7,
+   "evC@0 head_in%": 89.4,
+   "n_out <20/20-30/>30cm": [
+    0,
+    9,
+    49
+   ],
+   "v17s with_pixel": {
+    "vote_in%": 85.6,
+    "vote_out% <20/20-30/>30cm": [
+     null,
+     0.0,
+     0.0
+    ],
+    "votes_out": 0,
+    "grabs": {
+     "ok": 8,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 0
+    },
+    "delay_med_p90": [
+     2.5,
+     5.9
+    ],
+    "false_at": []
+   },
+   "v17s without": {
+    "vote_in%": 85.6,
+    "vote_out% <20/20-30/>30cm": [
+     null,
+     0.0,
+     0.0
+    ],
+    "votes_out": 0,
+    "grabs": {
+     "ok": 8,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 0
+    },
+    "delay_med_p90": [
+     2.5,
+     5.9
+    ],
+    "false_at": []
+   },
+   "evC@0 with_pixel": {
+    "vote_in%": 90.2,
+    "vote_out% <20/20-30/>30cm": [
+     null,
+     0.0,
+     0.0
+    ],
+    "votes_out": 0,
+    "grabs": {
+     "ok": 8,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 0
+    },
+    "delay_med_p90": [
+     1.0,
+     2.9
+    ],
+    "false_at": []
+   },
+   "evC@0 without": {
+    "vote_in%": 90.2,
+    "vote_out% <20/20-30/>30cm": [
+     null,
+     0.0,
+     0.0
+    ],
+    "votes_out": 0,
+    "grabs": {
+     "ok": 8,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 0
+    },
+    "delay_med_p90": [
+     1.0,
+     2.9
+    ],
+    "false_at": []
+   }
+  },
+  "yellow": {
+   "n_in": 294,
+   "pixel_in%": 18.7,
+   "evC@0 head_in%": 49.7,
+   "n_out <20/20-30/>30cm": [
+    149,
+    263,
+    396
+   ],
+   "v17s with_pixel": {
+    "vote_in%": 4.8,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "votes_out": 0,
+    "grabs": {
+     "ok": 10,
+     "early": 3,
+     "false": 0,
+     "unknown": 1,
+     "none": 25
+    },
+    "delay_med_p90": [
+     3.5,
+     10.5
+    ],
+    "false_at": []
+   },
+   "v17s without": {
+    "vote_in%": 13.6,
+    "vote_out% <20/20-30/>30cm": [
+     2.7,
+     1.9,
+     0.3
+    ],
+    "votes_out": 10,
+    "grabs": {
+     "ok": 10,
+     "early": 3,
+     "false": 0,
+     "unknown": 1,
+     "none": 25
+    },
+    "delay_med_p90": [
+     3.5,
+     10.5
+    ],
+    "false_at": []
+   },
+   "evC@0 with_pixel": {
+    "vote_in%": 15.6,
+    "vote_out% <20/20-30/>30cm": [
+     0.7,
+     1.1,
+     0.0
+    ],
+    "votes_out": 4,
+    "grabs": {
+     "ok": 23,
+     "early": 0,
+     "false": 1,
+     "unknown": 0,
+     "none": 15
+    },
+    "delay_med_p90": [
+     1.0,
+     7.2
+    ],
+    "false_at": [
+     [
+      1798400048,
+      200
+     ]
+    ]
+   },
+   "evC@0 without": {
+    "vote_in%": 56.8,
+    "vote_out% <20/20-30/>30cm": [
+     0.7,
+     1.1,
+     1.0
+    ],
+    "votes_out": 8,
+    "grabs": {
+     "ok": 25,
+     "early": 0,
+     "false": 1,
+     "unknown": 0,
+     "none": 13
+    },
+    "delay_med_p90": [
+     2.0,
+     6.8
+    ],
+    "false_at": [
+     [
+      1798400048,
+      200
+     ]
+    ]
+   }
+  }
+ },
+ "vd16": {
+  "red": {
+   "n_in": 151,
+   "pixel_in%": 27.8,
+   "evC@0 head_in%": 40.4,
+   "n_out <20/20-30/>30cm": [
+    37,
+    68,
+    30
+   ],
+   "v17s with_pixel": {
+    "vote_in%": 48.3,
+    "vote_out% <20/20-30/>30cm": [
+     13.5,
+     16.2,
+     0.0
+    ],
+    "votes_out": 16,
+    "grabs": {
+     "ok": 13,
+     "early": 1,
+     "false": 0,
+     "unknown": 0,
+     "none": 5
+    },
+    "delay_med_p90": [
+     1.0,
+     7.0
+    ],
+    "false_at": []
+   },
+   "v17s without": {
+    "vote_in%": 48.3,
+    "vote_out% <20/20-30/>30cm": [
+     13.5,
+     16.2,
+     0.0
+    ],
+    "votes_out": 16,
+    "grabs": {
+     "ok": 13,
+     "early": 1,
+     "false": 0,
+     "unknown": 0,
+     "none": 5
+    },
+    "delay_med_p90": [
+     1.0,
+     7.0
+    ],
+    "false_at": []
+   },
+   "evC@0 with_pixel": {
+    "vote_in%": 46.4,
+    "vote_out% <20/20-30/>30cm": [
+     5.4,
+     2.9,
+     0.0
+    ],
+    "votes_out": 4,
+    "grabs": {
+     "ok": 7,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 11
+    },
+    "delay_med_p90": [
+     2.0,
+     6.0
+    ],
+    "false_at": []
+   },
+   "evC@0 without": {
+    "vote_in%": 46.4,
+    "vote_out% <20/20-30/>30cm": [
+     5.4,
+     2.9,
+     0.0
+    ],
+    "votes_out": 4,
+    "grabs": {
+     "ok": 7,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 11
+    },
+    "delay_med_p90": [
+     2.0,
+     6.0
+    ],
+    "false_at": []
+   }
+  },
+  "green": {
+   "n_in": 141,
+   "pixel_in%": 53.2,
+   "evC@0 head_in%": 71.6,
+   "n_out <20/20-30/>30cm": [
+    18,
+    11,
+    76
+   ],
+   "v17s with_pixel": {
+    "vote_in%": 43.3,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "votes_out": 0,
+    "grabs": {
+     "ok": 17,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 2
+    },
+    "delay_med_p90": [
+     2.0,
+     4.8
+    ],
+    "false_at": []
+   },
+   "v17s without": {
+    "vote_in%": 57.4,
+    "vote_out% <20/20-30/>30cm": [
+     5.6,
+     0.0,
+     0.0
+    ],
+    "votes_out": 1,
+    "grabs": {
+     "ok": 17,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 2
+    },
+    "delay_med_p90": [
+     2.0,
+     4.8
+    ],
+    "false_at": []
+   },
+   "evC@0 with_pixel": {
+    "vote_in%": 52.5,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "votes_out": 0,
+    "grabs": {
+     "ok": 17,
+     "early": 1,
+     "false": 0,
+     "unknown": 0,
+     "none": 1
+    },
+    "delay_med_p90": [
+     1.0,
+     3.4
+    ],
+    "false_at": []
+   },
+   "evC@0 without": {
+    "vote_in%": 82.3,
+    "vote_out% <20/20-30/>30cm": [
+     16.7,
+     9.1,
+     0.0
+    ],
+    "votes_out": 4,
+    "grabs": {
+     "ok": 17,
+     "early": 1,
+     "false": 0,
+     "unknown": 0,
+     "none": 1
+    },
+    "delay_med_p90": [
+     1.0,
+     3.4
+    ],
+    "false_at": []
+   }
+  },
+  "blue": {
+   "n_in": 78,
+   "pixel_in%": 76.9,
+   "evC@0 head_in%": 94.9,
+   "n_out <20/20-30/>30cm": [
+    2,
+    10,
+    29
+   ],
+   "v17s with_pixel": {
+    "vote_in%": 92.3,
+    "vote_out% <20/20-30/>30cm": [
+     50.0,
+     0.0,
+     0.0
+    ],
+    "votes_out": 1,
+    "grabs": {
+     "ok": 4,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 0
+    },
+    "delay_med_p90": [
+     1.0,
+     2.4
+    ],
+    "false_at": []
+   },
+   "v17s without": {
+    "vote_in%": 92.3,
+    "vote_out% <20/20-30/>30cm": [
+     50.0,
+     0.0,
+     0.0
+    ],
+    "votes_out": 1,
+    "grabs": {
+     "ok": 4,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 0
+    },
+    "delay_med_p90": [
+     1.0,
+     2.4
+    ],
+    "false_at": []
+   },
+   "evC@0 with_pixel": {
+    "vote_in%": 94.9,
+    "vote_out% <20/20-30/>30cm": [
+     100.0,
+     0.0,
+     0.0
+    ],
+    "votes_out": 2,
+    "grabs": {
+     "ok": 4,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 0
+    },
+    "delay_med_p90": [
+     0.5,
+     3.1
+    ],
+    "false_at": []
+   },
+   "evC@0 without": {
+    "vote_in%": 94.9,
+    "vote_out% <20/20-30/>30cm": [
+     100.0,
+     0.0,
+     0.0
+    ],
+    "votes_out": 2,
+    "grabs": {
+     "ok": 4,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 0
+    },
+    "delay_med_p90": [
+     0.5,
+     3.1
+    ],
+    "false_at": []
+   }
+  },
+  "yellow": {
+   "n_in": 236,
+   "pixel_in%": 38.6,
+   "evC@0 head_in%": 52.1,
+   "n_out <20/20-30/>30cm": [
+    5,
+    7,
+    16
+   ],
+   "v17s with_pixel": {
+    "vote_in%": 5.9,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     14.3,
+     0.0
+    ],
+    "votes_out": 1,
+    "grabs": {
+     "ok": 16,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 14
+    },
+    "delay_med_p90": [
+     4.0,
+     12.0
+    ],
+    "false_at": []
+   },
+   "v17s without": {
+    "vote_in%": 16.5,
+    "vote_out% <20/20-30/>30cm": [
+     20.0,
+     14.3,
+     0.0
+    ],
+    "votes_out": 2,
+    "grabs": {
+     "ok": 16,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 14
+    },
+    "delay_med_p90": [
+     4.0,
+     12.0
+    ],
+    "false_at": []
+   },
+   "evC@0 with_pixel": {
+    "vote_in%": 29.7,
+    "vote_out% <20/20-30/>30cm": [
+     0.0,
+     14.3,
+     0.0
+    ],
+    "votes_out": 1,
+    "grabs": {
+     "ok": 24,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 6
+    },
+    "delay_med_p90": [
+     2.0,
+     4.7
+    ],
+    "false_at": []
+   },
+   "evC@0 without": {
+    "vote_in%": 63.6,
+    "vote_out% <20/20-30/>30cm": [
+     40.0,
+     14.3,
+     0.0
+    ],
+    "votes_out": 3,
+    "grabs": {
+     "ok": 25,
+     "early": 0,
+     "false": 0,
+     "unknown": 0,
+     "none": 5
+    },
+    "delay_med_p90": [
+     2.0,
+     5.0
+    ],
+    "false_at": []
+   }
+  }
+ }
+}
