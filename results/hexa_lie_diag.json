@@ -1,0 +1,416 @@
+{
+ "cells_median": {
+  "red": {
+   "lying": [
+    37.0,
+    21.5,
+    79
+   ],
+   "standing": [
+    505.0,
+    0.0,
+    461
+   ],
+   "outside": [
+    0.0,
+    76.3,
+    11219
+   ]
+  },
+  "green": {
+   "lying": [
+    0.0,
+    59.1,
+    132
+   ],
+   "standing": [
+    473.5,
+    0.0,
+    314
+   ],
+   "outside": [
+    0.0,
+    68.5,
+    11313
+   ]
+  },
+  "blue": {
+   "lying": [
+    4.5,
+    52.3,
+    88
+   ],
+   "standing": [
+    449.0,
+    0.0,
+    651
+   ],
+   "outside": [
+    0.0,
+    71.4,
+    11020
+   ]
+  },
+  "yellow": {
+   "lying": [
+    127.5,
+    15.1,
+    126
+   ],
+   "standing": [
+    426.0,
+    0.0,
+    409
+   ],
+   "outside": [
+    11.0,
+    50.4,
+    11224
+   ]
+  }
+ },
+ "nets": {
+  "evC@0": {
+   "live": {
+    "thr": [
+     0.817,
+     0.747,
+     0.893,
+     0.883
+    ],
+    "false%": 0.5,
+    "standing": 82.7,
+    "lying": 5.6,
+    "lying_visible": 9.1,
+    "lying_invisible": 0.0
+   },
+   "0.5": {
+    "thr": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "false%": 1.0,
+    "standing": 92.3,
+    "lying": 9.4,
+    "lying_visible": 15.1,
+    "lying_invisible": 0.0
+   },
+   "sim_0.5%": {
+    "thr": [
+     0.986,
+     0.554,
+     0.755,
+     0.616
+    ],
+    "false%": 0.5,
+    "standing": 84.0,
+    "lying": 5.9,
+    "lying_visible": 9.4,
+    "lying_invisible": 0.0
+   },
+   "per_colour_sim_0.5%": {
+    "red": {
+     "lying_visible": [
+      1.6,
+      62
+     ],
+     "lying_invisible": [
+      0.0,
+      17
+     ]
+    },
+    "green": {
+     "lying_visible": [
+      14.8,
+      54
+     ],
+     "lying_invisible": [
+      0.0,
+      78
+     ]
+    },
+    "blue": {
+     "lying_visible": [
+      4.8,
+      42
+     ],
+     "lying_invisible": [
+      0.0,
+      46
+     ]
+    },
+    "yellow": {
+     "lying_visible": [
+      13.1,
+      107
+     ],
+     "lying_invisible": [
+      0.0,
+      19
+     ]
+    }
+   },
+   "auc_lying": 0.702,
+   "auc_lying_visible": 0.762
+  },
+  "evC@1": {
+   "live": {
+    "thr": [
+     0.945,
+     0.5,
+     0.5,
+     0.777
+    ],
+    "false%": 0.6,
+    "standing": 89.3,
+    "lying": 5.9,
+    "lying_visible": 9.4,
+    "lying_invisible": 0.0
+   },
+   "0.5": {
+    "thr": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "false%": 0.8,
+    "standing": 92.8,
+    "lying": 8.9,
+    "lying_visible": 14.3,
+    "lying_invisible": 0.0
+   },
+   "sim_0.5%": {
+    "thr": [
+     0.955,
+     0.768,
+     0.643,
+     0.427
+    ],
+    "false%": 0.5,
+    "standing": 88.1,
+    "lying": 8.0,
+    "lying_visible": 12.8,
+    "lying_invisible": 0.0
+   },
+   "per_colour_sim_0.5%": {
+    "red": {
+     "lying_visible": [
+      0.0,
+      62
+     ],
+     "lying_invisible": [
+      0.0,
+      17
+     ]
+    },
+    "green": {
+     "lying_visible": [
+      13.0,
+      54
+     ],
+     "lying_invisible": [
+      0.0,
+      78
+     ]
+    },
+    "blue": {
+     "lying_visible": [
+      4.8,
+      42
+     ],
+     "lying_invisible": [
+      0.0,
+      46
+     ]
+    },
+    "yellow": {
+     "lying_visible": [
+      23.4,
+      107
+     ],
+     "lying_invisible": [
+      0.0,
+      19
+     ]
+    }
+   },
+   "auc_lying": 0.701,
+   "auc_lying_visible": 0.731
+  },
+  "evD@0": {
+   "live": {
+    "thr": [
+     0.872,
+     0.751,
+     0.621,
+     0.86
+    ],
+    "false%": 0.1,
+    "standing": 84.5,
+    "lying": 17.6,
+    "lying_visible": 28.3,
+    "lying_invisible": 0.0
+   },
+   "0.5": {
+    "thr": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "false%": 0.3,
+    "standing": 94.5,
+    "lying": 35.5,
+    "lying_visible": 57.0,
+    "lying_invisible": 0.0
+   },
+   "sim_0.5%": {
+    "thr": [
+     0.443,
+     0.446,
+     0.298,
+     0.264
+    ],
+    "false%": 0.5,
+    "standing": 96.3,
+    "lying": 37.6,
+    "lying_visible": 60.4,
+    "lying_invisible": 0.0
+   },
+   "per_colour_sim_0.5%": {
+    "red": {
+     "lying_visible": [
+      59.7,
+      62
+     ],
+     "lying_invisible": [
+      0.0,
+      17
+     ]
+    },
+    "green": {
+     "lying_visible": [
+      13.0,
+      54
+     ],
+     "lying_invisible": [
+      0.0,
+      78
+     ]
+    },
+    "blue": {
+     "lying_visible": [
+      92.9,
+      42
+     ],
+     "lying_invisible": [
+      0.0,
+      46
+     ]
+    },
+    "yellow": {
+     "lying_visible": [
+      72.0,
+      107
+     ],
+     "lying_invisible": [
+      0.0,
+      19
+     ]
+    }
+   },
+   "auc_lying": 0.803,
+   "auc_lying_visible": 0.935
+  },
+  "evD@1": {
+   "live": {
+    "thr": [
+     0.684,
+     0.6,
+     0.797,
+     0.972
+    ],
+    "false%": 0.2,
+    "standing": 85.7,
+    "lying": 13.2,
+    "lying_visible": 21.1,
+    "lying_invisible": 0.0
+   },
+   "0.5": {
+    "thr": [
+     0.5,
+     0.5,
+     0.5,
+     0.5
+    ],
+    "false%": 0.3,
+    "standing": 92.3,
+    "lying": 32.0,
+    "lying_visible": 51.3,
+    "lying_invisible": 0.0
+   },
+   "sim_0.5%": {
+    "thr": [
+     0.415,
+     0.363,
+     0.303,
+     0.265
+    ],
+    "false%": 0.5,
+    "standing": 95.2,
+    "lying": 36.9,
+    "lying_visible": 59.2,
+    "lying_invisible": 0.0
+   },
+   "per_colour_sim_0.5%": {
+    "red": {
+     "lying_visible": [
+      62.9,
+      62
+     ],
+     "lying_invisible": [
+      0.0,
+      17
+     ]
+    },
+    "green": {
+     "lying_visible": [
+      11.1,
+      54
+     ],
+     "lying_invisible": [
+      0.0,
+      78
+     ]
+    },
+    "blue": {
+     "lying_visible": [
+      95.2,
+      42
+     ],
+     "lying_invisible": [
+      0.0,
+      46
+     ]
+    },
+    "yellow": {
+     "lying_visible": [
+      67.3,
+      107
+     ],
+     "lying_invisible": [
+      0.0,
+      19
+     ]
+    }
+   },
+   "auc_lying": 0.774,
+   "auc_lying_visible": 0.919
+  }
+ },
+ "n_lying": 425,
+ "n_lying_visible": 265
+}
