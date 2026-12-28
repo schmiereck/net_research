@@ -13937,6 +13937,43 @@ Ob gesenkt geschaut wird, entscheiden antigravity und HighLevel; `obs_v2` bleibt
 
 **Belege.** `results/hexa_tilt_lying.json`; ACC message_HKqJ_V3RSvd509f-zz9USw.
 
+## 2026-12-28 — HexaPush: vorläufige Fehlerdatei für die Übungsumgebung `RLPushEnvV2` (Messung, ohne Vorhersage)
+
+**Frage.** (HighLevel, Vertrag `obs_v2`, ProveNet wiki/20 Abschnitt 12.7) Welche Fehler müssen simulierte Sichtungen und Schieber-Meldungen haben, damit
+`GyroPose` und `robot.capture` in der Übungsumgebung dasselbe bekommen wie live?
+
+**Gemacht.** `scripts/hexa_obsv2_noise.py`. Sichtungen: 57 Live-Läufe nach 1798101895 (für b1@0 neu), Kopf unter 7,5°, Roboterrahmen; gesehen und
+Abstand aus v18c@1 (Abstandskopf, gleich den live gespeicherten Werten), Richtung von Toren und Dosen aus b1@0 ohne den Faktor 1,27.
+Schieber: 85 Läufe nach 1798025531, gespeicherte Werte von v17s und Pixel-Bit, je Farbe eine Kette mit 6 Zuständen (Pixel-Bit mal Kopfwert unter 0,1 /
+bis 0,5 / darüber), weil die Greif-Abstimmung bei Grün und Gelb beide Schwellen braucht.
+
+**Ergebnis.**
+
+| Schieber, stehende Zieldose | Rot | Grün | Blau | Gelb |
+|---|---|---|---|---|
+| Meldung je Schritt live / Kette | 94 / 94 % | 66 / 67 % | 92 / 93 % | 14 / 14 % |
+| Lücke im Mittel live / Kette, Schritte | 1,4 / 1,3 | 2,1 / 2,0 | 1,6 / 1,5 | 2,8 / 2,7 |
+| längste Lücke live / Kette | 3 / 3,5 | 13 / 9,9 | 6 / 4,3 | 19 / 17,1 |
+
+Liegendes Rot: 18 % Meldung (110 Schritte, 3 Läufe). Zwischen den Läufen schwankt die Quote stärker als in der Kette (Grün 16 statt 11 Punkte, Gelb 10
+statt 7); ein Zufallswert je Episode (`episode_sd`) gleicht das aus (15 und 9).
+
+| Tor im Bild, b1@0 / v18c@1 | unter 30 cm | 30–60 | 60–100 | über 100 cm |
+|---|---|---|---|---|
+| gesehen, ohne / mit Dose im Schieber | 84 / 78 % | 85 / 85 % | 94 / 89 % | 91 / 51 % |
+| Richtungsfehler Median ohne / mit | 4,7 / 5,3° | 3,8 / 2,8° | 2,3 / 2,7° | 2,4 / 5,0° |
+| gemeldete / wahre Richtung ohne / mit | 0,83 / 0,70 | 0,81 / 0,85 | 0,91 / 0,74 | 0,95 / 0,68 |
+
+Falsch gemeldete Tore: Tor B 5,2 % der Schritte mit Dose und 2,8 % ohne, Tor A 2,6 und 1,2 %; mit Dose folgt bei B auf eine falsche Meldung in 56 % die
+nächste. Eine Verwechslung mit dem anderen Tor ist nicht der Hauptgrund (1,8 % mit, 3,0 % ohne ein anderes Tor im Bild). Dosen in 14–27 cm: 63 %
+gesehen (Gelb 47 %), Richtungsfehler im Median 3,8°. Dose im Schieber: v18c@1 sieht sie in 63 %.
+
+**Schluss.** Die Datei reicht zum Bauen der Umgebung. Sie ist vorläufig: Nach dem Encoder-Vergleich wird sie mit dem Sieger neu gerechnet. Grenzen:
+liegende Dosen nur in Rot aus drei Läufen; „andere Dose im Schieber“ nur bei Grün und dort aus einem Lauf; Fehler hängen in der Datei nicht davon ab, was
+der Roboter gerade tut. Der Vertrag nennt für die Torrichtung mit Dose eine Skala von 0,75 bis 1,05; gemessen sind hier 0,68 bis 0,85.
+
+**Belege.** `results/obsv2_noise_v0.json`; ACC message_ABclinYNqmPSo4FRF19ycw, message_htrniE2vJqDOceW60gDw-w.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.
