@@ -14084,6 +14084,18 @@ Für den Einbau liefert `scripts/policy_server.py` evC@0 als `cip_encoder` aus: 
 
 **Belege.** `results/obsv2_noise_v1.json`.
 
+## 2026-12-28 — HexaPush Fehlerdatei v1b: Berichtigung zu v1, falsche rote Meldungen kamen von einer liegenden Dose
+
+**Anlass.** HighLevel fand im Env mit v1 bei leerem Schieber mehr Fehlgriffe als mit v0 (Rot und Gelb aus der Ferne, je 60 Schritte) und bat um Prüfung an den Live-Schritten.
+
+**Befund.** Bei Rot kommen alle 4 falschen Meldungen im Fall „leer“ aus einem Lauf, in dem Rot auf der Seite lag (1798377444, 25–27 cm entfernt). Bei stehendem Rot sind es 0 von 79 Schritten. v1 schrieb sie jeder roten Dose zu, also ein Zuordnungsfehler von mir. Bei Gelb stimmen die 2 von 395 Schritten; es ist ein einziges Ereignis (1798400048, Schritte 199 und 200, der bekannte Fehlgriff bei 35–39 cm). Die Zahl für Gelb ruht also auf einem Fall.
+
+**Berichtigt.** `results/obsv2_noise_v1b.json` lässt Schritte mit liegender befohlener Dose neben dem Schieber bei „nah“, „leer“ und „andere“ weg (`--standing`). Im Env ändert sich nur Rot „nah“ (jetzt aus v0, zu wenige Schritte) und „leer“. Fehlgriffe in 60 Schritten, v0 / v1 / v1b: Rot fern 2,9 / 6,0 / 0,0 %, Rot nah 78 / 82 / 78 %, Gelb fern 0,1 / 7,0 / 7,0 %, Gelb nah 22 / 9 / 9 %. Dass liegendes Rot auch neben dem Schieber falsch gemeldet wird, bildet das Env damit nicht ab. **Gültig ist v1b.** v1 bleibt als Datei liegen.
+
+**Außerdem.** Trainingsmodul für obs_v2 geschrieben (`netresearch/hexa_rl2.py`: Lehrer, Nachahmen, PPO, Auswertung) und mit wenigen Episoden in allen Stufen außer dem Vergleich zweier Netze zum Laufen gebracht. Kein Training gestartet.
+
+**Belege.** `results/obsv2_noise_v1b.json`; `scripts/hexa_obsv2_noise.py`.
+
 ## Laufend / offen
 
 - Bekannte Lücke fürs nächste Encoder-Training (HighLevel 2026-12-23): v18c@1 übersieht mit Dose im Schieber ein fernes Tor (1,0–1,2 m 33 %, darüber 8 %, leer 97/84 %); Abhilfe Kopier-Augmentierung „Dose im Schieber“ + fernes Tor. Bestätigt durch HighLevels Selbstalarm in der Sim (HexaPush 539af91, 2026-12-24): beim Schieben waren 25 von 44 Alarmen berechtigt (Pose > 20 cm oder 25° falsch); die 19 unberechtigten kommen daher, dass ferne Tore mit Dose im Schieber übersehen werden. Alarm mit Hilfe von außen 18/18 am Tor, ohne Hilfe 32 statt 30 von 60 (kein belegter Unterschied). Kein Training (Bandenkopf, E3a, Encoder), bis HighLevels Live-Serie ausgewertet ist und Thomas sein Go gibt. Live-Serie vd5 (HighLevel, 2026-12-24): mit Dose im Schieber war das Tor in 127 von 1061 Schritten wirklich voraus, v18c@1 übersah davon nur 1; die Lücke kostet live fast nichts, Encoder-Nachtraining (Plan „v18cp“, Kopier-Augmentierung) zurückgestellt. Was fehlt, ist die Drehung zwischen den Tor-Sichtungen: HighLevel schlägt den ungenutzten MPU6050-Gyro vor (Rechnung auf 68 Läufen: stark verirrte Schritte 23 → 5–8 % bei gutem Gyro). Meine Einschätzung: nur das Bewegungsmodell des inneren E3aB1 tauschen bringt H8all-s1 vermutlich wenig (der GRU überstimmt den B1, vgl. Gier-Diagnose und H4b); Gyro-EKF ohne Netz geht sofort; ein Netz mit Gyro-Eingang braucht ein Nachtraining, erst wenn der echte Gyro gemessen ist und Thomas sein Go gibt.

@@ -23,6 +23,8 @@ the winner of the encoder comparison: same format, other file name (--last-learn
                head level 2 = p >= its own threshold per colour (hexa_cip_even.THR), "vote" with --head-alone: green and yellow
                need no pixel bit for the head (capture_head_needs_pixel off)
     python scripts/hexa_obsv2_noise.py --cip evC@0 --head-alone --fill obsv2_noise_v0 --name obsv2_noise_v1
+    python scripts/hexa_obsv2_noise.py --cip evC@0 --head-alone --standing --fill obsv2_noise_v0 --name obsv2_noise_v1b
+               (v1 took false votes at a LYING red can for those at any red can; v1b leaves such steps out of near / empty)
   --fill       cases with fewer than 30 steps and missing episode_sd are taken from that file and marked "from" / "episode_sd_from\""""
 import argparse, glob, json, sys
 from pathlib import Path
@@ -171,6 +173,7 @@ def main():
     ap.add_argument("--cip", default="", help="pusher net to run instead of the recorded one")
     ap.add_argument("--head-alone", action="store_true")
     ap.add_argument("--fill", default="")
+    ap.add_argument("--standing", action="store_true", help="near / empty / other: without the steps in which the ordered can lies on its side")
     ap.add_argument("--name", default="")
     a = ap.parse_args()
     torch.set_num_threads(4)
@@ -233,6 +236,8 @@ def main():
         for t in np.flatnonzero(D["ok"] & (tc >= 0) & (np.abs(D["pan"]) < 2) & np.isfinite(D["p"]).all(1)):
             k = int(tc[t])
             if not D["cv"][t, k] and not D["cip"][t].any():
+                continue
+            if a.standing and D["lie"][t] and k == 0 and not D["cip"][t, k]:
                 continue
             case = ("lying" if D["lie"][t] and k == 0 else "standing") if D["cip"][t, k] else "other" if D["cip"][t].any() else "near" if rr[t, k] < .25 else "empty"
             C.append((k, CASES.index(case), 3 * D["pix"][t] + int(np.searchsorted([.1, .5], D["p"][t, k], side="right")), D["run"], t, D["dist2"][t]))
