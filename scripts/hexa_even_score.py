@@ -168,7 +168,7 @@ def main():
         by.setdefault(n.split("@")[0], []).append(n)
     z = lambda t, k, m: np.array([N[n]["zones"][k][m] for n in sorted(by[t])])
     c = lambda t, k, m: float(np.mean([N[n]["cip"][k][m] for n in (by[t] if t in by else [t])]))
-    if "evA" in by:
+    if "evA" in by and not a.lying:                           # lying cans: red only, no rule there (added after the training)
         out["rule"] = {}
         for t in [x for x in by if x != "evA"]:
             win = {k: {"change%": round(100 * float(z(t, k, "bear").mean() / z("evA", k, "bear").mean() - 1), 1),
