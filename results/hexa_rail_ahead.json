@@ -1,0 +1,1066 @@
+{
+ "view": {
+  "pixel_sim_lens14/can/15-25cm": {
+   "n": 1793,
+   "of_all_steps%": 20,
+   "top_hidden_straight_ahead%": 100,
+   "foot_hidden_straight_ahead%": 100,
+   "top_shows_median_width%": 0,
+   "foot_shows_median_width%": 0,
+   "top_shows_in_under_10%_of_width": 74,
+   "foot_shows_in_under_10%_of_width": 95
+  },
+  "pixel_sim_lens14/can/25-40cm": {
+   "n": 2646,
+   "of_all_steps%": 29,
+   "top_hidden_straight_ahead%": 99,
+   "foot_hidden_straight_ahead%": 100,
+   "top_shows_median_width%": 30,
+   "foot_shows_median_width%": 10,
+   "top_shows_in_under_10%_of_width": 11,
+   "foot_shows_in_under_10%_of_width": 50
+  },
+  "pixel_sim_lens14/can/40-60cm": {
+   "n": 2090,
+   "of_all_steps%": 23,
+   "top_hidden_straight_ahead%": 41,
+   "foot_hidden_straight_ahead%": 96,
+   "top_shows_median_width%": 64,
+   "foot_shows_median_width%": 30,
+   "top_shows_in_under_10%_of_width": 0,
+   "foot_shows_in_under_10%_of_width": 11
+  },
+  "pixel_sim_lens14/can/60-90cm": {
+   "n": 1763,
+   "of_all_steps%": 19,
+   "top_hidden_straight_ahead%": 16,
+   "foot_hidden_straight_ahead%": 42,
+   "top_shows_median_width%": 80,
+   "foot_shows_median_width%": 64,
+   "top_shows_in_under_10%_of_width": 0,
+   "foot_shows_in_under_10%_of_width": 0
+  },
+  "pixel_sim_lens14/no_can/15-25cm": {
+   "n": 1630,
+   "of_all_steps%": 16,
+   "top_hidden_straight_ahead%": 52,
+   "foot_hidden_straight_ahead%": 100,
+   "top_shows_median_width%": 47,
+   "foot_shows_median_width%": 0,
+   "top_shows_in_under_10%_of_width": 26,
+   "foot_shows_in_under_10%_of_width": 89
+  },
+  "pixel_sim_lens14/no_can/25-40cm": {
+   "n": 2287,
+   "of_all_steps%": 23,
+   "top_hidden_straight_ahead%": 12,
+   "foot_hidden_straight_ahead%": 63,
+   "top_shows_median_width%": 99,
+   "foot_shows_median_width%": 37,
+   "top_shows_in_under_10%_of_width": 0,
+   "foot_shows_in_under_10%_of_width": 28
+  },
+  "pixel_sim_lens14/no_can/40-60cm": {
+   "n": 2355,
+   "of_all_steps%": 24,
+   "top_hidden_straight_ahead%": 16,
+   "foot_hidden_straight_ahead%": 16,
+   "top_shows_median_width%": 90,
+   "foot_shows_median_width%": 84,
+   "top_shows_in_under_10%_of_width": 0,
+   "foot_shows_in_under_10%_of_width": 0
+  },
+  "pixel_sim_lens14/no_can/60-90cm": {
+   "n": 3147,
+   "of_all_steps%": 32,
+   "top_hidden_straight_ahead%": 28,
+   "foot_hidden_straight_ahead%": 29,
+   "top_shows_median_width%": 78,
+   "foot_shows_median_width%": 78,
+   "top_shows_in_under_10%_of_width": 0,
+   "foot_shows_in_under_10%_of_width": 0
+  },
+  "live_vd14_16_lens13/can/15-25cm": {
+   "n": 328,
+   "of_all_steps%": 26,
+   "top_hidden_straight_ahead%": 95,
+   "foot_hidden_straight_ahead%": 100,
+   "top_shows_median_width%": 0,
+   "foot_shows_median_width%": 0,
+   "top_shows_in_under_10%_of_width": 70,
+   "foot_shows_in_under_10%_of_width": 97
+  },
+  "live_vd14_16_lens13/can/25-40cm": {
+   "n": 398,
+   "of_all_steps%": 31,
+   "top_hidden_straight_ahead%": 93,
+   "foot_hidden_straight_ahead%": 97,
+   "top_shows_median_width%": 25,
+   "foot_shows_median_width%": 10,
+   "top_shows_in_under_10%_of_width": 17,
+   "foot_shows_in_under_10%_of_width": 50
+  },
+  "live_vd14_16_lens13/can/40-60cm": {
+   "n": 308,
+   "of_all_steps%": 24,
+   "top_hidden_straight_ahead%": 73,
+   "foot_hidden_straight_ahead%": 97,
+   "top_shows_median_width%": 46,
+   "foot_shows_median_width%": 21,
+   "top_shows_in_under_10%_of_width": 2,
+   "foot_shows_in_under_10%_of_width": 24
+  },
+  "live_vd14_16_lens13/can/60-90cm": {
+   "n": 178,
+   "of_all_steps%": 14,
+   "top_hidden_straight_ahead%": 25,
+   "foot_hidden_straight_ahead%": 90,
+   "top_shows_median_width%": 77,
+   "foot_shows_median_width%": 36,
+   "top_shows_in_under_10%_of_width": 0,
+   "foot_shows_in_under_10%_of_width": 8
+  },
+  "live_vd14_16_lens13/no_can/15-25cm": {
+   "n": 128,
+   "of_all_steps%": 6,
+   "top_hidden_straight_ahead%": 48,
+   "foot_hidden_straight_ahead%": 100,
+   "top_shows_median_width%": 45,
+   "foot_shows_median_width%": 0,
+   "top_shows_in_under_10%_of_width": 24,
+   "foot_shows_in_under_10%_of_width": 91
+  },
+  "live_vd14_16_lens13/no_can/25-40cm": {
+   "n": 435,
+   "of_all_steps%": 22,
+   "top_hidden_straight_ahead%": 31,
+   "foot_hidden_straight_ahead%": 47,
+   "top_shows_median_width%": 77,
+   "foot_shows_median_width%": 54,
+   "top_shows_in_under_10%_of_width": 1,
+   "foot_shows_in_under_10%_of_width": 9
+  },
+  "live_vd14_16_lens13/no_can/40-60cm": {
+   "n": 544,
+   "of_all_steps%": 27,
+   "top_hidden_straight_ahead%": 26,
+   "foot_hidden_straight_ahead%": 26,
+   "top_shows_median_width%": 83,
+   "foot_shows_median_width%": 83,
+   "top_shows_in_under_10%_of_width": 0,
+   "foot_shows_in_under_10%_of_width": 0
+  },
+  "live_vd14_16_lens13/no_can/60-90cm": {
+   "n": 564,
+   "of_all_steps%": 28,
+   "top_hidden_straight_ahead%": 21,
+   "foot_hidden_straight_ahead%": 21,
+   "top_shows_median_width%": 86,
+   "foot_shows_median_width%": 86,
+   "top_shows_in_under_10%_of_width": 0,
+   "foot_shows_in_under_10%_of_width": 0
+  }
+ },
+ "probe": {
+  "live->vd/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 254,
+     "runs": 12,
+     "median": 11.4,
+     "spread": 6.5,
+     "abs_median": 11.4,
+     "abs_p90": 20.0,
+     "constant_guess_abs_median": 5.0
+    },
+    "25-40cm": {
+     "n": 172,
+     "runs": 12,
+     "median": 3.6,
+     "spread": 8.1,
+     "abs_median": 5.5,
+     "abs_p90": 15.9,
+     "constant_guess_abs_median": 6.3
+    },
+    "40-60cm": {
+     "n": 120,
+     "runs": 11,
+     "median": -6.8,
+     "spread": 8.2,
+     "abs_median": 7.8,
+     "abs_p90": 17.2,
+     "constant_guess_abs_median": 25.0
+    },
+    "60-90cm": {
+     "n": 55,
+     "runs": 8,
+     "median": -12.1,
+     "spread": 9.8,
+     "abs_median": 12.1,
+     "abs_p90": 25.5,
+     "constant_guess_abs_median": 44.9
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.74,
+    "5": 0.4,
+    "10": 0.19
+   }
+  },
+  "live->vd/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 71,
+     "runs": 4,
+     "median": 13.0,
+     "spread": 9.2,
+     "abs_median": 13.0,
+     "abs_p90": 27.3,
+     "constant_guess_abs_median": 28.9
+    },
+    "25-40cm": {
+     "n": 150,
+     "runs": 17,
+     "median": 4.5,
+     "spread": 8.3,
+     "abs_median": 5.9,
+     "abs_p90": 16.1,
+     "constant_guess_abs_median": 15.8
+    },
+    "40-60cm": {
+     "n": 238,
+     "runs": 18,
+     "median": -1.5,
+     "spread": 8.0,
+     "abs_median": 5.1,
+     "abs_p90": 14.6,
+     "constant_guess_abs_median": 5.3
+    },
+    "60-90cm": {
+     "n": 297,
+     "runs": 18,
+     "median": 0.1,
+     "spread": 9.9,
+     "abs_median": 7.3,
+     "abs_p90": 16.4,
+     "constant_guess_abs_median": 27.2
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.81,
+    "5": 0.66,
+    "10": 0.6
+   }
+  },
+  "live->vd_near/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 254,
+     "runs": 12,
+     "median": 10.6,
+     "spread": 6.7,
+     "abs_median": 10.6,
+     "abs_p90": 19.2,
+     "constant_guess_abs_median": 5.0
+    },
+    "25-40cm": {
+     "n": 172,
+     "runs": 12,
+     "median": 3.5,
+     "spread": 7.8,
+     "abs_median": 5.1,
+     "abs_p90": 14.2,
+     "constant_guess_abs_median": 6.3
+    },
+    "40-60cm": {
+     "n": 120,
+     "runs": 11,
+     "median": -7.4,
+     "spread": 7.5,
+     "abs_median": 8.0,
+     "abs_p90": 18.5,
+     "constant_guess_abs_median": 25.0
+    },
+    "60-90cm": {
+     "n": 55,
+     "runs": 8,
+     "median": -12.2,
+     "spread": 9.4,
+     "abs_median": 12.2,
+     "abs_p90": 31.2,
+     "constant_guess_abs_median": 44.9
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.78,
+    "5": 0.48,
+    "10": 0.28
+   }
+  },
+  "live->vd_near/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 71,
+     "runs": 4,
+     "median": 12.4,
+     "spread": 7.8,
+     "abs_median": 12.4,
+     "abs_p90": 24.7,
+     "constant_guess_abs_median": 28.9
+    },
+    "25-40cm": {
+     "n": 150,
+     "runs": 17,
+     "median": 4.6,
+     "spread": 8.4,
+     "abs_median": 6.1,
+     "abs_p90": 15.9,
+     "constant_guess_abs_median": 15.8
+    },
+    "40-60cm": {
+     "n": 238,
+     "runs": 18,
+     "median": -0.6,
+     "spread": 7.5,
+     "abs_median": 4.4,
+     "abs_p90": 12.7,
+     "constant_guess_abs_median": 5.3
+    },
+    "60-90cm": {
+     "n": 297,
+     "runs": 18,
+     "median": -4.2,
+     "spread": 6.8,
+     "abs_median": 5.5,
+     "abs_p90": 13.8,
+     "constant_guess_abs_median": 27.2
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.74,
+    "5": 0.55,
+    "10": 0.5
+   }
+  },
+  "live->sim_val/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 105,
+     "runs": 8,
+     "median": 8.6,
+     "spread": 6.9,
+     "abs_median": 8.7,
+     "abs_p90": 16.7,
+     "constant_guess_abs_median": 23.5
+    },
+    "25-40cm": {
+     "n": 244,
+     "runs": 25,
+     "median": 2.5,
+     "spread": 7.8,
+     "abs_median": 5.3,
+     "abs_p90": 13.6,
+     "constant_guess_abs_median": 12.1
+    },
+    "40-60cm": {
+     "n": 436,
+     "runs": 61,
+     "median": -6.3,
+     "spread": 8.3,
+     "abs_median": 7.3,
+     "abs_p90": 17.5,
+     "constant_guess_abs_median": 4.3
+    },
+    "60-90cm": {
+     "n": 254,
+     "runs": 29,
+     "median": -19.3,
+     "spread": 11.1,
+     "abs_median": 19.3,
+     "abs_p90": 31.8,
+     "constant_guess_abs_median": 25.7
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.76,
+    "5": 0.62,
+    "10": 0.48
+   }
+  },
+  "live->sim_val/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 105,
+     "runs": 10,
+     "median": -3.7,
+     "spread": 5.1,
+     "abs_median": 4.5,
+     "abs_p90": 9.2,
+     "constant_guess_abs_median": 28.0
+    },
+    "25-40cm": {
+     "n": 1037,
+     "runs": 55,
+     "median": -4.1,
+     "spread": 8.6,
+     "abs_median": 6.9,
+     "abs_p90": 15.0,
+     "constant_guess_abs_median": 15.4
+    },
+    "40-60cm": {
+     "n": 2120,
+     "runs": 76,
+     "median": -2.4,
+     "spread": 9.3,
+     "abs_median": 6.6,
+     "abs_p90": 15.9,
+     "constant_guess_abs_median": 5.4
+    },
+    "60-90cm": {
+     "n": 1669,
+     "runs": 80,
+     "median": -7.0,
+     "spread": 10.5,
+     "abs_median": 9.0,
+     "abs_p90": 19.8,
+     "constant_guess_abs_median": 22.4
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.54,
+    "5": 0.26,
+    "10": 0.23
+   }
+  },
+  "live->sim_val_near/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 105,
+     "runs": 8,
+     "median": 9.8,
+     "spread": 7.2,
+     "abs_median": 9.8,
+     "abs_p90": 17.2,
+     "constant_guess_abs_median": 23.5
+    },
+    "25-40cm": {
+     "n": 244,
+     "runs": 25,
+     "median": 0.5,
+     "spread": 8.2,
+     "abs_median": 5.1,
+     "abs_p90": 13.3,
+     "constant_guess_abs_median": 12.1
+    },
+    "40-60cm": {
+     "n": 436,
+     "runs": 61,
+     "median": -6.2,
+     "spread": 7.2,
+     "abs_median": 7.0,
+     "abs_p90": 15.9,
+     "constant_guess_abs_median": 4.3
+    },
+    "60-90cm": {
+     "n": 254,
+     "runs": 29,
+     "median": -18.1,
+     "spread": 10.2,
+     "abs_median": 18.1,
+     "abs_p90": 29.9,
+     "constant_guess_abs_median": 25.7
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.78,
+    "5": 0.61,
+    "10": 0.45
+   }
+  },
+  "live->sim_val_near/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 105,
+     "runs": 10,
+     "median": 0.1,
+     "spread": 4.1,
+     "abs_median": 2.9,
+     "abs_p90": 8.5,
+     "constant_guess_abs_median": 28.0
+    },
+    "25-40cm": {
+     "n": 1037,
+     "runs": 55,
+     "median": -2.4,
+     "spread": 7.5,
+     "abs_median": 5.7,
+     "abs_p90": 12.6,
+     "constant_guess_abs_median": 15.4
+    },
+    "40-60cm": {
+     "n": 2120,
+     "runs": 76,
+     "median": -2.9,
+     "spread": 8.2,
+     "abs_median": 5.7,
+     "abs_p90": 14.2,
+     "constant_guess_abs_median": 5.4
+    },
+    "60-90cm": {
+     "n": 1669,
+     "runs": 80,
+     "median": -11.0,
+     "spread": 8.3,
+     "abs_median": 11.1,
+     "abs_p90": 22.0,
+     "constant_guess_abs_median": 22.4
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.58,
+    "5": 0.28,
+    "10": 0.21
+   }
+  },
+  "sim->vd/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 254,
+     "runs": 12,
+     "median": 16.7,
+     "spread": 6.6,
+     "abs_median": 16.7,
+     "abs_p90": 25.2,
+     "constant_guess_abs_median": 5.0
+    },
+    "25-40cm": {
+     "n": 172,
+     "runs": 12,
+     "median": 8.1,
+     "spread": 7.6,
+     "abs_median": 8.3,
+     "abs_p90": 19.7,
+     "constant_guess_abs_median": 6.3
+    },
+    "40-60cm": {
+     "n": 120,
+     "runs": 11,
+     "median": -2.7,
+     "spread": 8.7,
+     "abs_median": 6.2,
+     "abs_p90": 17.4,
+     "constant_guess_abs_median": 25.0
+    },
+    "60-90cm": {
+     "n": 55,
+     "runs": 8,
+     "median": -7.8,
+     "spread": 9.5,
+     "abs_median": 8.8,
+     "abs_p90": 24.0,
+     "constant_guess_abs_median": 44.9
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.78,
+    "5": 0.46,
+    "10": 0.25
+   }
+  },
+  "sim->vd/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 71,
+     "runs": 4,
+     "median": 20.0,
+     "spread": 9.5,
+     "abs_median": 20.0,
+     "abs_p90": 32.9,
+     "constant_guess_abs_median": 28.9
+    },
+    "25-40cm": {
+     "n": 150,
+     "runs": 17,
+     "median": 9.6,
+     "spread": 9.1,
+     "abs_median": 9.6,
+     "abs_p90": 21.4,
+     "constant_guess_abs_median": 15.8
+    },
+    "40-60cm": {
+     "n": 238,
+     "runs": 18,
+     "median": 0.3,
+     "spread": 8.9,
+     "abs_median": 5.6,
+     "abs_p90": 15.0,
+     "constant_guess_abs_median": 5.3
+    },
+    "60-90cm": {
+     "n": 297,
+     "runs": 18,
+     "median": -3.6,
+     "spread": 10.3,
+     "abs_median": 8.0,
+     "abs_p90": 17.6,
+     "constant_guess_abs_median": 27.2
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.8,
+    "5": 0.6,
+    "10": 0.45
+   }
+  },
+  "sim->vd_near/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 254,
+     "runs": 12,
+     "median": 17.3,
+     "spread": 7.4,
+     "abs_median": 17.4,
+     "abs_p90": 28.3,
+     "constant_guess_abs_median": 5.0
+    },
+    "25-40cm": {
+     "n": 172,
+     "runs": 12,
+     "median": 8.8,
+     "spread": 8.3,
+     "abs_median": 9.6,
+     "abs_p90": 21.1,
+     "constant_guess_abs_median": 6.3
+    },
+    "40-60cm": {
+     "n": 120,
+     "runs": 11,
+     "median": -0.2,
+     "spread": 9.6,
+     "abs_median": 5.7,
+     "abs_p90": 19.5,
+     "constant_guess_abs_median": 25.0
+    },
+    "60-90cm": {
+     "n": 55,
+     "runs": 8,
+     "median": -11.9,
+     "spread": 15.9,
+     "abs_median": 11.9,
+     "abs_p90": 54.2,
+     "constant_guess_abs_median": 44.9
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.04,
+    "5": -0.0,
+    "10": 0.02
+   }
+  },
+  "sim->vd_near/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 71,
+     "runs": 4,
+     "median": 17.1,
+     "spread": 8.7,
+     "abs_median": 17.1,
+     "abs_p90": 31.4,
+     "constant_guess_abs_median": 28.9
+    },
+    "25-40cm": {
+     "n": 150,
+     "runs": 17,
+     "median": 10.0,
+     "spread": 8.4,
+     "abs_median": 10.0,
+     "abs_p90": 21.0,
+     "constant_guess_abs_median": 15.8
+    },
+    "40-60cm": {
+     "n": 238,
+     "runs": 18,
+     "median": 1.5,
+     "spread": 8.1,
+     "abs_median": 5.6,
+     "abs_p90": 12.7,
+     "constant_guess_abs_median": 5.3
+    },
+    "60-90cm": {
+     "n": 297,
+     "runs": 18,
+     "median": -6.4,
+     "spread": 7.8,
+     "abs_median": 6.8,
+     "abs_p90": 17.7,
+     "constant_guess_abs_median": 27.2
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.69,
+    "5": 0.48,
+    "10": 0.31
+   }
+  },
+  "sim->live/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 1257,
+     "runs": 153,
+     "median": 14.4,
+     "spread": 6.7,
+     "abs_median": 14.4,
+     "abs_p90": 24.4,
+     "constant_guess_abs_median": 14.5
+    },
+    "25-40cm": {
+     "n": 2535,
+     "runs": 402,
+     "median": 4.6,
+     "spread": 6.4,
+     "abs_median": 5.6,
+     "abs_p90": 13.6,
+     "constant_guess_abs_median": 3.5
+    },
+    "40-60cm": {
+     "n": 1853,
+     "runs": 338,
+     "median": -6.3,
+     "spread": 8.8,
+     "abs_median": 7.8,
+     "abs_p90": 17.7,
+     "constant_guess_abs_median": 13.0
+    },
+    "60-90cm": {
+     "n": 576,
+     "runs": 90,
+     "median": -11.8,
+     "spread": 11.0,
+     "abs_median": 11.9,
+     "abs_p90": 27.8,
+     "constant_guess_abs_median": 34.4
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.49,
+    "5": 0.41,
+    "10": 0.37
+   }
+  },
+  "sim->live/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 880,
+     "runs": 105,
+     "median": 11.1,
+     "spread": 8.4,
+     "abs_median": 11.1,
+     "abs_p90": 23.7,
+     "constant_guess_abs_median": 41.0
+    },
+    "25-40cm": {
+     "n": 3294,
+     "runs": 453,
+     "median": 4.1,
+     "spread": 6.5,
+     "abs_median": 5.0,
+     "abs_p90": 13.8,
+     "constant_guess_abs_median": 24.6
+    },
+    "40-60cm": {
+     "n": 9485,
+     "runs": 554,
+     "median": -0.5,
+     "spread": 7.9,
+     "abs_median": 5.1,
+     "abs_p90": 13.8,
+     "constant_guess_abs_median": 10.3
+    },
+    "60-90cm": {
+     "n": 14108,
+     "runs": 559,
+     "median": -8.7,
+     "spread": 8.7,
+     "abs_median": 9.1,
+     "abs_p90": 19.6,
+     "constant_guess_abs_median": 15.5
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.55,
+    "5": 0.45,
+    "10": 0.34
+   }
+  },
+  "sim->live_near/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 1257,
+     "runs": 153,
+     "median": 13.8,
+     "spread": 7.9,
+     "abs_median": 14.3,
+     "abs_p90": 25.0,
+     "constant_guess_abs_median": 14.5
+    },
+    "25-40cm": {
+     "n": 2535,
+     "runs": 402,
+     "median": 4.2,
+     "spread": 7.0,
+     "abs_median": 5.6,
+     "abs_p90": 15.0,
+     "constant_guess_abs_median": 3.5
+    },
+    "40-60cm": {
+     "n": 1853,
+     "runs": 338,
+     "median": -5.6,
+     "spread": 9.7,
+     "abs_median": 7.6,
+     "abs_p90": 22.4,
+     "constant_guess_abs_median": 13.0
+    },
+    "60-90cm": {
+     "n": 576,
+     "runs": 90,
+     "median": -14.0,
+     "spread": 14.7,
+     "abs_median": 14.1,
+     "abs_p90": 47.2,
+     "constant_guess_abs_median": 34.4
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.36,
+    "5": 0.01,
+    "10": -0.0
+   }
+  },
+  "sim->live_near/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 880,
+     "runs": 105,
+     "median": 11.1,
+     "spread": 7.1,
+     "abs_median": 11.1,
+     "abs_p90": 21.5,
+     "constant_guess_abs_median": 41.0
+    },
+    "25-40cm": {
+     "n": 3294,
+     "runs": 453,
+     "median": 5.3,
+     "spread": 6.4,
+     "abs_median": 5.7,
+     "abs_p90": 14.3,
+     "constant_guess_abs_median": 24.6
+    },
+    "40-60cm": {
+     "n": 9485,
+     "runs": 554,
+     "median": 0.9,
+     "spread": 7.1,
+     "abs_median": 4.8,
+     "abs_p90": 12.1,
+     "constant_guess_abs_median": 10.3
+    },
+    "60-90cm": {
+     "n": 14108,
+     "runs": 559,
+     "median": -10.3,
+     "spread": 7.3,
+     "abs_median": 10.4,
+     "abs_p90": 18.9,
+     "constant_guess_abs_median": 15.5
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.41,
+    "5": 0.31,
+    "10": 0.26
+   }
+  },
+  "sim->sim_val/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 105,
+     "runs": 8,
+     "median": 14.3,
+     "spread": 5.5,
+     "abs_median": 14.3,
+     "abs_p90": 21.5,
+     "constant_guess_abs_median": 23.5
+    },
+    "25-40cm": {
+     "n": 244,
+     "runs": 25,
+     "median": 6.8,
+     "spread": 8.2,
+     "abs_median": 6.8,
+     "abs_p90": 20.5,
+     "constant_guess_abs_median": 12.1
+    },
+    "40-60cm": {
+     "n": 436,
+     "runs": 61,
+     "median": 0.2,
+     "spread": 8.9,
+     "abs_median": 6.1,
+     "abs_p90": 15.3,
+     "constant_guess_abs_median": 4.3
+    },
+    "60-90cm": {
+     "n": 254,
+     "runs": 29,
+     "median": -9.3,
+     "spread": 10.8,
+     "abs_median": 9.9,
+     "abs_p90": 23.2,
+     "constant_guess_abs_median": 25.7
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.75,
+    "5": 0.58,
+    "10": 0.46
+   }
+  },
+  "sim->sim_val/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 105,
+     "runs": 10,
+     "median": 2.9,
+     "spread": 3.3,
+     "abs_median": 3.3,
+     "abs_p90": 8.6,
+     "constant_guess_abs_median": 28.0
+    },
+    "25-40cm": {
+     "n": 1037,
+     "runs": 55,
+     "median": 2.1,
+     "spread": 6.1,
+     "abs_median": 3.7,
+     "abs_p90": 11.8,
+     "constant_guess_abs_median": 15.4
+    },
+    "40-60cm": {
+     "n": 2120,
+     "runs": 76,
+     "median": 2.0,
+     "spread": 7.1,
+     "abs_median": 4.9,
+     "abs_p90": 12.8,
+     "constant_guess_abs_median": 5.4
+    },
+    "60-90cm": {
+     "n": 1669,
+     "runs": 80,
+     "median": -1.6,
+     "spread": 8.1,
+     "abs_median": 5.5,
+     "abs_p90": 14.1,
+     "constant_guess_abs_median": 22.4
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.52,
+    "5": 0.23,
+    "10": 0.19
+   }
+  },
+  "sim->sim_val_near/can": {
+   "bands": {
+    "15-25cm": {
+     "n": 105,
+     "runs": 8,
+     "median": 14.1,
+     "spread": 5.8,
+     "abs_median": 14.1,
+     "abs_p90": 19.1,
+     "constant_guess_abs_median": 23.5
+    },
+    "25-40cm": {
+     "n": 244,
+     "runs": 25,
+     "median": 5.5,
+     "spread": 8.6,
+     "abs_median": 6.0,
+     "abs_p90": 19.3,
+     "constant_guess_abs_median": 12.1
+    },
+    "40-60cm": {
+     "n": 436,
+     "runs": 61,
+     "median": 0.3,
+     "spread": 8.2,
+     "abs_median": 5.4,
+     "abs_p90": 14.4,
+     "constant_guess_abs_median": 4.3
+    },
+    "60-90cm": {
+     "n": 254,
+     "runs": 29,
+     "median": -11.7,
+     "spread": 9.9,
+     "abs_median": 11.7,
+     "abs_p90": 25.0,
+     "constant_guess_abs_median": 25.7
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.75,
+    "5": 0.53,
+    "10": 0.44
+   }
+  },
+  "sim->sim_val_near/no_can": {
+   "bands": {
+    "15-25cm": {
+     "n": 105,
+     "runs": 10,
+     "median": 4.3,
+     "spread": 2.8,
+     "abs_median": 4.3,
+     "abs_p90": 9.7,
+     "constant_guess_abs_median": 28.0
+    },
+    "25-40cm": {
+     "n": 1037,
+     "runs": 55,
+     "median": 2.4,
+     "spread": 6.1,
+     "abs_median": 3.8,
+     "abs_p90": 11.8,
+     "constant_guess_abs_median": 15.4
+    },
+    "40-60cm": {
+     "n": 2120,
+     "runs": 76,
+     "median": 2.8,
+     "spread": 6.6,
+     "abs_median": 5.0,
+     "abs_p90": 11.8,
+     "constant_guess_abs_median": 5.4
+    },
+    "60-90cm": {
+     "n": 1669,
+     "runs": 80,
+     "median": -3.7,
+     "spread": 7.0,
+     "abs_median": 5.3,
+     "abs_p90": 13.8,
+     "constant_guess_abs_median": 22.4
+    }
+   },
+   "correlation_after_steps_below60cm": {
+    "1": 0.55,
+    "5": 0.24,
+    "10": 0.21
+   }
+  }
+ }
+}
