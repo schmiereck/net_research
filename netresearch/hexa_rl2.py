@@ -13,7 +13,7 @@
 
 --noise "obsv2_noise_v1b:0.8,obsv2_noise_v0:0.2": error files in results/ with their shares, one is drawn for every episode; each
 brings the capture rule it was measured with (HexaPush RLPushEnvV2)."""
-import argparse, json, multiprocessing as mp, re, time
+import argparse, json, math, multiprocessing as mp, re, time
 from pathlib import Path
 
 import numpy as np
@@ -82,7 +82,7 @@ def _episode(job):
     if name not in _episode.nets:
         _episode.nets[name] = policy_net(name)
     env = make_env(noise, net=_episode.nets[name])
-    X, move = [], env._move
+    X, move, track = [], env._move, []
 
     def noted(a):
         """a drive action chosen where an obs_v2 net would be asked, and the reward until the next one"""
@@ -90,6 +90,8 @@ def _episode(job):
         o, m = env.stack.rl.obs_v2, legal_action_mask(env.bits)
         ask = o is not None and 0 <= a < 7 and abs(float(env._raw["head_pan_deg"])) <= 1.0
         r = move(a)
+        e, yaw = env.stack.pf.pose[:2] - env.pose[:2], math.degrees(math.remainder(env.stack.pf.pose[2] - env.pose[2], math.tau))
+        track.append([round(100 * float(e[0]), 1), round(100 * float(e[1]), 1), round(float(yaw), 1), int(env.held[env.tc])])
         if ask:
             X.append([o.copy(), a, m, r])
         elif X:
@@ -100,7 +102,7 @@ def _episode(job):
     try:
         info = env.rollout(seed=seed)
         end = info["reward"] - sum(x[3] for x in X) if X else 0.0
-        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "ref_search_steps": info.get("ref_search_steps"), "net_steps": len(X), "beside_cm": beside_cm(env), "held_end": bool(env.held[env.tc]), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
+        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "ref_search_steps": info.get("ref_search_steps"), "net_steps": len(X), "yaw_err_deg": info.get("yaw_err_deg"), "pose_track": track, "beside_cm": beside_cm(env), "held_end": bool(env.held[env.tc]), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
         if not X:
             return row, None
         X[-1][3] += end                                       # reward of the end (and rounding)
