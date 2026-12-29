@@ -1,0 +1,358 @@
+{
+ "runs": 51,
+ "turn_error_deg": {
+  "p_valid": 0.785,
+  "valid_after_valid": 0.891,
+  "valid_after_invalid": 0.398,
+  "valid abs q50/90/99": [
+   0.57,
+   1.91,
+   4.99
+  ],
+  "invalid abs q50/90/99": [
+   1.01,
+   5.22,
+   9.83
+  ],
+  "rms valid / invalid": [
+   1.35,
+   3.06
+  ],
+  "mean per run, sd between runs": 0.44,
+  "env N(0,1.2) abs q50/90/99": [
+   0.81,
+   1.97,
+   3.09
+  ],
+  "sum over 10 steps, median/p90: pictures | env": [
+   2.3,
+   8.5,
+   2.5,
+   6.2
+  ],
+  "sum over 30 steps, median/p90: pictures | env": [
+   4.6,
+   16.9,
+   4.5,
+   10.7
+  ],
+  "sum over 100 steps, median/p90: pictures | env": [
+   13.4,
+   34.0,
+   8.3,
+   20.0
+  ],
+  "valid, turning over 5 deg: share, mean error / turn, picture turn": [
+   0.352,
+   0.012
+  ],
+  "valid, turning less: rms": 1.03,
+  "invalid, turning over 5 deg: share, mean error / turn, picture turn": [
+   0.108,
+   -0.074
+  ],
+  "invalid, turning less: rms": 2.27
+ },
+ "pose": {
+  "recorded": {
+   "cm med/p90": [
+    5.4,
+    15.2
+   ],
+   "deg med/p90": [
+    2.4,
+    7.8
+   ],
+   "over 8 cm %": 33,
+   "over 20 deg %": 2,
+   "runs": 51,
+   "median run, deg": 2.6,
+   "runs with smaller median deg than vo+sd": 46
+  },
+  "gyro": {
+   "cm med/p90": [
+    5.0,
+    12.0
+   ],
+   "deg med/p90": [
+    2.6,
+    7.3
+   ],
+   "over 8 cm %": 26,
+   "over 20 deg %": 1,
+   "runs": 51,
+   "median run, deg": 2.5,
+   "runs with smaller median deg than vo+sd": 46
+  },
+  "vo": {
+   "cm med/p90": [
+    7.3,
+    23.6
+   ],
+   "deg med/p90": [
+    8.1,
+    35.8
+   ],
+   "over 8 cm %": 45,
+   "over 20 deg %": 23,
+   "runs": 51,
+   "median run, deg": 6.3,
+   "runs with smaller median deg than vo+sd": 14
+  },
+  "vo+sd": {
+   "cm med/p90": [
+    6.4,
+    22.4
+   ],
+   "deg med/p90": [
+    6.2,
+    32.2
+   ],
+   "over 8 cm %": 40,
+   "over 20 deg %": 15,
+   "runs": 51,
+   "median run, deg": 4.7,
+   "runs with smaller median deg than vo+sd": 0
+  },
+  "command": {
+   "cm med/p90": [
+    8.1,
+    42.9
+   ],
+   "deg med/p90": [
+    10.6,
+    84.5
+   ],
+   "over 8 cm %": 50,
+   "over 20 deg %": 32,
+   "runs": 51,
+   "median run, deg": 8.7,
+   "runs with smaller median deg than vo+sd": 8
+  },
+  "h1": {
+   "cm med/p90": [
+    13.0,
+    59.2
+   ],
+   "deg med/p90": [
+    14.2,
+    55.9
+   ],
+   "over 8 cm %": 68,
+   "over 20 deg %": 39,
+   "runs": 51,
+   "median run, deg": 11.6,
+   "runs with smaller median deg than vo+sd": 6
+  },
+  "env": {
+   "cm med/p90": [
+    5.5,
+    12.9
+   ],
+   "deg med/p90": [
+    5.1,
+    14.3
+   ],
+   "over 8 cm %": 30,
+   "over 20 deg %": 4,
+   "runs": 51,
+   "median run, deg": 4.7,
+   "runs with smaller median deg than vo+sd": 25
+  },
+  "env fit": {
+   "cm med/p90": [
+    6.8,
+    20.9
+   ],
+   "deg med/p90": [
+    8.3,
+    38.1
+   ],
+   "over 8 cm %": 41,
+   "over 20 deg %": 21,
+   "runs": 51,
+   "median run, deg": 7.1,
+   "runs with smaller median deg than vo+sd": 20
+  },
+  "env fit+sd": {
+   "cm med/p90": [
+    5.7,
+    16.1
+   ],
+   "deg med/p90": [
+    5.9,
+    20.2
+   ],
+   "over 8 cm %": 34,
+   "over 20 deg %": 10,
+   "runs": 51,
+   "median run, deg": 5.5,
+   "runs with smaller median deg than vo+sd": 16
+  },
+  "env trace": {
+   "cm med/p90": [
+    7.1,
+    26.2
+   ],
+   "deg med/p90": [
+    8.0,
+    44.3
+   ],
+   "over 8 cm %": 45,
+   "over 20 deg %": 23,
+   "runs": 255,
+   "median run, deg": 6.0,
+   "runs with smaller median deg than vo+sd": null
+  },
+  "recorded new": {
+   "cm med/p90": [
+    5.4,
+    13.6
+   ],
+   "deg med/p90": [
+    2.4,
+    7.5
+   ],
+   "over 8 cm %": 32,
+   "over 20 deg %": 1,
+   "runs": 26,
+   "median run, deg": 2.9,
+   "runs with smaller median deg than vo+sd": 23
+  },
+  "gyro new": {
+   "cm med/p90": [
+    5.7,
+    13.1
+   ],
+   "deg med/p90": [
+    2.7,
+    7.6
+   ],
+   "over 8 cm %": 34,
+   "over 20 deg %": 1,
+   "runs": 26,
+   "median run, deg": 2.6,
+   "runs with smaller median deg than vo+sd": 23
+  },
+  "vo new": {
+   "cm med/p90": [
+    7.2,
+    16.8
+   ],
+   "deg med/p90": [
+    7.1,
+    20.6
+   ],
+   "over 8 cm %": 44,
+   "over 20 deg %": 11,
+   "runs": 26,
+   "median run, deg": 8.0,
+   "runs with smaller median deg than vo+sd": 6
+  },
+  "vo+sd new": {
+   "cm med/p90": [
+    6.8,
+    15.8
+   ],
+   "deg med/p90": [
+    5.6,
+    15.9
+   ],
+   "over 8 cm %": 43,
+   "over 20 deg %": 5,
+   "runs": 26,
+   "median run, deg": 5.2,
+   "runs with smaller median deg than vo+sd": 0
+  },
+  "command new": {
+   "cm med/p90": [
+    8.1,
+    19.7
+   ],
+   "deg med/p90": [
+    8.3,
+    38.9
+   ],
+   "over 8 cm %": 51,
+   "over 20 deg %": 21,
+   "runs": 26,
+   "median run, deg": 8.9,
+   "runs with smaller median deg than vo+sd": 6
+  },
+  "h1 new": {
+   "cm med/p90": [
+    12.8,
+    29.1
+   ],
+   "deg med/p90": [
+    10.5,
+    34.6
+   ],
+   "over 8 cm %": 72,
+   "over 20 deg %": 24,
+   "runs": 26,
+   "median run, deg": 10.1,
+   "runs with smaller median deg than vo+sd": 4
+  },
+  "env new": {
+   "cm med/p90": [
+    6.5,
+    14.0
+   ],
+   "deg med/p90": [
+    5.1,
+    14.5
+   ],
+   "over 8 cm %": 39,
+   "over 20 deg %": 3,
+   "runs": 26,
+   "median run, deg": 5.2,
+   "runs with smaller median deg than vo+sd": 13
+  },
+  "env fit new": {
+   "cm med/p90": [
+    6.9,
+    15.3
+   ],
+   "deg med/p90": [
+    7.0,
+    19.9
+   ],
+   "over 8 cm %": 42,
+   "over 20 deg %": 10,
+   "runs": 26,
+   "median run, deg": 7.3,
+   "runs with smaller median deg than vo+sd": 11
+  },
+  "env fit+sd new": {
+   "cm med/p90": [
+    6.9,
+    18.8
+   ],
+   "deg med/p90": [
+    5.8,
+    19.6
+   ],
+   "over 8 cm %": 44,
+   "over 20 deg %": 9,
+   "runs": 26,
+   "median run, deg": 5.6,
+   "runs with smaller median deg than vo+sd": 8
+  },
+  "env trace new": {
+   "cm med/p90": [
+    7.0,
+    17.7
+   ],
+   "deg med/p90": [
+    5.7,
+    22.8
+   ],
+   "over 8 cm %": 44,
+   "over 20 deg %": 13,
+   "runs": 130,
+   "median run, deg": 6.2,
+   "runs with smaller median deg than vo+sd": null
+  }
+ }
+}
