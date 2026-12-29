@@ -2,6 +2,7 @@
 Robot 27 cm from a rail, facing it, 12 x FORWARD with rail_live and contact_slip as in the acceptance and in RLPushEnvV2; with a can in the
 pusher and without. Three worlds, same random numbers: as it is; the pusher's stiff wires pass through the rails; the same but nothing at all
 touches the rails except the cans. HexaPush is only imported, not changed.
+The stored result is from HexaPush 9a31746. From da5d0ad on the wires miss the rails anyway: there as_it_is is the corrected simulator.
     HEXAPUSH_ROOT=... python scripts/hexa_stall_contact.py --out results/hexa_stall_contact.json"""
 import argparse, json, os, sys
 from pathlib import Path
@@ -14,6 +15,12 @@ import mujoco  # noqa: E402
 from sim import hexapush_sim as X  # noqa: E402
 
 WALLS = ("wall_n", "wall_s", "wall_w", "wall_e")
+
+
+def rule(gap, face, long_side):
+    """Share of standstill the simulator's table asks for; since da5d0ad it has one more level, by the angle to the rail."""
+    t = X.RAIL_STAND[int(face >= X.RAIL_STEEP)] if hasattr(X, "RAIL_STEEP") else X.RAIL_STAND
+    return float(np.interp(gap, X.RAIL_GAP, t[int(long_side)]))
 
 
 def run(seed, can, world, angle, long_side):
@@ -41,7 +48,7 @@ def run(seed, can, world, angle, long_side):
         x, y, th = s.robot_pose(); gap = X.TABLE_Y - y if long_side else X.TABLE_X - x
         s.step(1); q = s.robot_pose()
         hit = {m.geom(int(g)).name for c in d.contact[:d.ncon] for g in c.geom if any(int(h) in w for h in c.geom) and m.geom_bodyid[int(g)] == base}
-        out.append((gap, float(np.interp(gap, X.RAIL_GAP, X.RAIL_STAND[int(long_side)])), 1000 * float(np.cos(th) * (q[0] - x) + np.sin(th) * (q[1] - y)), bool(hit), bool(s.can_in_pusher().any())))
+        out.append((gap, rule(gap, float(np.sin(th) if long_side else np.cos(th)), long_side), 1000 * float(np.cos(th) * (q[0] - x) + np.sin(th) * (q[1] - y)), bool(hit), bool(s.can_in_pusher().any())))
     return out
 
 

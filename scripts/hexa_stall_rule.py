@@ -1,5 +1,6 @@
 """Which rule of the simulator makes it stand still while pushing (FORWARD, can in the pusher), against live? Rules: hexapush_sim._rail_live
 (robot faces a rail closer than 28 cm) and _apply_contact_slip (all other steps). On HighLevel's recordings; measurement 2026-12-29.
+GAP/ST below are the table those recordings were made with (HexaPush up to 9a31746); da5d0ad has a new one, by angle.
     python scripts/hexa_stall_rule.py"""
 import sys,pickle; sys.path.insert(0,__file__.rsplit('hexa_stall_rule',1)[0])
 import numpy as np, hexa_goal_err_corr as H
