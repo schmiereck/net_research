@@ -1,0 +1,182 @@
+{
+ "can/as_it_is": {
+  "closest_cm_quartiles": [
+   14.8,
+   17.7,
+   18.0,
+   18.2
+  ],
+  "gap 15-18.5 cm": {
+   "n": 466,
+   "rule%": 27,
+   "under_10mm%": 95,
+   "robot_touches_rail%": 89
+  },
+  "gap 18-22.0 cm": {
+   "n": 92,
+   "rule%": 15,
+   "under_10mm%": 26,
+   "robot_touches_rail%": 58
+  },
+  "gap 22-28.0 cm": {
+   "n": 160,
+   "rule%": 6,
+   "under_10mm%": 4,
+   "robot_touches_rail%": 1
+  }
+ },
+ "can/wires_pass": {
+  "closest_cm_quartiles": [
+   12.2,
+   13.0,
+   14.0,
+   15.0
+  ],
+  "gap 0-15.0 cm": {
+   "n": 203,
+   "rule%": 63,
+   "under_10mm%": 80,
+   "robot_touches_rail%": 16
+  },
+  "gap 15-18.5 cm": {
+   "n": 268,
+   "rule%": 46,
+   "under_10mm%": 67,
+   "robot_touches_rail%": 0
+  },
+  "gap 18-22.0 cm": {
+   "n": 89,
+   "rule%": 15,
+   "under_10mm%": 12,
+   "robot_touches_rail%": 0
+  },
+  "gap 22-28.0 cm": {
+   "n": 160,
+   "rule%": 6,
+   "under_10mm%": 4,
+   "robot_touches_rail%": 0
+  }
+ },
+ "can/nothing_touches": {
+  "closest_cm_quartiles": [
+   10.7,
+   12.9,
+   13.9,
+   15.0
+  ],
+  "gap 0-15.0 cm": {
+   "n": 208,
+   "rule%": 63,
+   "under_10mm%": 78,
+   "robot_touches_rail%": 0
+  },
+  "gap 15-18.5 cm": {
+   "n": 263,
+   "rule%": 47,
+   "under_10mm%": 68,
+   "robot_touches_rail%": 0
+  },
+  "gap 18-22.0 cm": {
+   "n": 89,
+   "rule%": 15,
+   "under_10mm%": 12,
+   "robot_touches_rail%": 0
+  },
+  "gap 22-28.0 cm": {
+   "n": 160,
+   "rule%": 6,
+   "under_10mm%": 4,
+   "robot_touches_rail%": 0
+  }
+ },
+ "no_can/as_it_is": {
+  "closest_cm_quartiles": [
+   13.9,
+   17.7,
+   17.8,
+   18.2
+  ],
+  "gap 15-18.5 cm": {
+   "n": 446,
+   "rule%": 27,
+   "under_10mm%": 96,
+   "robot_touches_rail%": 89
+  },
+  "gap 18-22.0 cm": {
+   "n": 110,
+   "rule%": 15,
+   "under_10mm%": 34,
+   "robot_touches_rail%": 54
+  },
+  "gap 22-28.0 cm": {
+   "n": 162,
+   "rule%": 6,
+   "under_10mm%": 11,
+   "robot_touches_rail%": 0
+  }
+ },
+ "no_can/wires_pass": {
+  "closest_cm_quartiles": [
+   8.8,
+   10.0,
+   11.6,
+   12.6
+  ],
+  "gap 0-15.0 cm": {
+   "n": 310,
+   "rule%": 74,
+   "under_10mm%": 81,
+   "robot_touches_rail%": 30
+  },
+  "gap 15-18.5 cm": {
+   "n": 145,
+   "rule%": 40,
+   "under_10mm%": 48,
+   "robot_touches_rail%": 0
+  },
+  "gap 18-22.0 cm": {
+   "n": 103,
+   "rule%": 15,
+   "under_10mm%": 17,
+   "robot_touches_rail%": 0
+  },
+  "gap 22-28.0 cm": {
+   "n": 162,
+   "rule%": 6,
+   "under_10mm%": 11,
+   "robot_touches_rail%": 0
+  }
+ },
+ "no_can/nothing_touches": {
+  "closest_cm_quartiles": [
+   0.2,
+   7.9,
+   10.7,
+   12.0
+  ],
+  "gap 0-15.0 cm": {
+   "n": 319,
+   "rule%": 75,
+   "under_10mm%": 75,
+   "robot_touches_rail%": 0
+  },
+  "gap 15-18.5 cm": {
+   "n": 137,
+   "rule%": 40,
+   "under_10mm%": 45,
+   "robot_touches_rail%": 0
+  },
+  "gap 18-22.0 cm": {
+   "n": 104,
+   "rule%": 15,
+   "under_10mm%": 17,
+   "robot_touches_rail%": 0
+  },
+  "gap 22-28.0 cm": {
+   "n": 160,
+   "rule%": 6,
+   "under_10mm%": 11,
+   "robot_touches_rail%": 0
+  }
+ }
+}
