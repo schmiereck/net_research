@@ -178,6 +178,10 @@ def mix(draws=2, full=False):
 
 
 def cans(write=""):
+    def mixed(i, b, r, D, t, side=1):
+        """reported at the place of ANOTHER can (1 + its number), the same measure as for the true one; 0 = no. side=-1: control, reported bearing mirrored"""
+        ok = [(abs(wrap(side * D["bear"][t, i] - b[j])), j) for j in range(4) if j != i and D["cv"][t, j] and .6 < D["dist"][t, i] / max(r[j], .01) < 1.6]
+        return 1 + min(ok)[1] if ok and min(ok)[0] < 25 else 0
     """What are the false cans live? A can that the geometry says is not to be seen, not in the pusher, standing; as reported.
     write: new noise file = obsv2_noise_v2 plus cans.false[case].hidden / edge / away: p, p_after_seen, p_after_missed (chain inside the class),
     near_true (share of the reported ones that are the true can) with its error, and where the others are reported."""
@@ -193,7 +197,7 @@ def cans(write=""):
                 if D["cv"][t, i] and not D["cip"][t, i] and not v[t, i] and not (i == 0 and D["lie"][t]):
                     b, r = np.degrees(np.arctan2(D["true"][t, :, 1], D["true"][t, :, 0])), np.hypot(D["true"][t, :, 0], D["true"][t, :, 1])
                     far = np.full((6, 2), (-9.0, 0.0)); far[i] = D["true"][t, i]; hid = bool(visible(far, float(D["pan"][t]))[i])      # alone it would be in the picture
-                    S.append((D["run"], t, i, D["vis"][t, i], b[i], r[i], D["bear"][t, i], D["dist"][t, i], 0 if hid else 1 if abs(b[i]) < 45 else 2, D["cip"][t].any()))
+                    S.append((D["run"], t, i, D["vis"][t, i], b[i], r[i], D["bear"][t, i], D["dist"][t, i], 0 if hid else 1 if abs(b[i]) < 45 else 2, D["cip"][t].any(), mixed(i, b, r, D, t), mixed(i, b, r, D, t, -1)))
     S = np.array(S, float); near = (np.abs(wrap(S[:, 6] - S[:, 4])) < 25) & (S[:, 7] / S[:, 5] > .6) & (S[:, 7] / S[:, 5] < 1.6)
     if write:
         d = json.loads(NOISE.read_text(encoding="utf-8")); S0 = S.copy(); S0[:, 0] = S0[:, 0] * 10 + S0[:, 2]; r3 = lambda x: round(float(x), 4)
@@ -216,6 +220,8 @@ def cans(write=""):
         for g, n in enumerate(("behind another can", "edge, under 45 deg", "elsewhere")):
             k = (S[:, 9] == h) & (S[:, 8] == g); o = k & (S[:, 3] > 0); w = o & near; e = -wrap(S[w, 6] - S[w, 4]) * np.sign(S[w, 4]); l = np.log(S[w, 7] / S[w, 5])
             print("  can held " if h else "  no can   ", f"{n:20} steps {k.sum():6} reported {o.sum():5} ({100 * o.sum() / max(1, k.sum()):4.1f} %) of them the true can {w.sum():5}" + (f" | toward the middle {e.mean():5.1f} sd {e.std():4.1f} deg, range ratio {np.exp(np.median(l)):.2f} sd {l.std():.2f}" if w.sum() > 9 else ""))
+    o = (S[:, 3] > 0) & ~near; free = o & (S[:, 10] > 0)
+    print("  reported, but not the true can", int(o.sum()), "| at the place of another can", int(free.sum()), "| control, left and right swapped", int((o & (S[:, 11] > 0)).sum()), "| by class hidden / edge / elsewhere", [f"{int((free & (S[:, 8] == g)).sum())} of {int((o & (S[:, 8] == g)).sum())}" for g in range(3)])
     print("  all reported", int((S[:, 3] > 0).sum()), "the true can", int(((S[:, 3] > 0) & near).sum()))
 
 
