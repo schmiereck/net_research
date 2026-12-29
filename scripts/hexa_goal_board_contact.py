@@ -1,7 +1,7 @@
 """What do the pusher wires do at a goal? (measurement 2026-12-29, nothing trained)
 User 2026-12-29: the wires sit higher than the rails and never touch them; they do hit the goal boards (wood, A5) and hardly bend from the
 front. In the simulator the boards are pictures only. Robot 27 cm from the end rail, heading for the goal, 14 x FORWARD, with and without a can,
-HexaPush da5d0ad: boards as they are ("now") / solid ("board"). HexaPush is only imported, not changed. Live side: --live (HighLevel's live.pkl).
+boards without contact ("open", HexaPush da5d0ad; "now" in the stored result) / solid ("board", HexaPush from 4ac3c44 on). HexaPush is only imported. Live side: --live (HighLevel's live.pkl).
     HEXAPUSH_ROOT=... python scripts/hexa_goal_board_contact.py [--live]"""
 import os, pickle, re, sys
 from collections import defaultdict
@@ -22,8 +22,8 @@ def run(seed, can, solid, angle):
     def walls(xml):                                              # in the XML: MuJoCo leaves geoms without contact out of its search tree
         lines = X._before(xml).split("\n"); boards = [b for b in lines if re.search(r'name="goal_\d_board"', b)]; assert len(boards) == 2
         lines = [b for b in lines if b not in boards]; i = next(i for i, b in enumerate(lines) if '<body name="walls">' in b)
-        return "\n".join(lines[:i + 1] + [b.replace('contype="0" conaffinity="0"', 'contype="2" conaffinity="2"') for b in boards] + lines[i + 1:])
-    X._walls_as_body = walls if solid else X._before
+        return "\n".join(lines[:i + 1] + [re.sub(r'(contype|conaffinity)="\d"', rf'\1="{2 if solid else 0}"', b) for b in boards] + lines[i + 1:])
+    X._walls_as_body = walls
     s = X.HexaPushSim(X.SimConfig(max_steps=10 ** 6, spec="sim_s1_v7", render=False,
                                   rand=X.Randomization(contact_slip=True, rail_live=True, distractors=(0, 0))), seed=seed)
     s.reset(0); m, d = s.model, s.data
@@ -58,4 +58,4 @@ if __name__ == "__main__":
         for can in (True, False):
             for solid in (False, True):
                 v = [run(i, can, solid, np.radians(a)) for i, a in enumerate((-20, -14, -8, -3, 0, 3, 8, 14, 20, 0))]
-                print("sim goal", "can" if can else "no can", "board" if solid else "now", "runs", len(v), "closest cm, quartiles", np.quantile(v, (0, .25, .5, .75)).round(1), flush=True)
+                print("sim goal", "can" if can else "no can", "board" if solid else "open", "runs", len(v), "closest cm, quartiles", np.quantile(v, (0, .25, .5, .75)).round(1), flush=True)
