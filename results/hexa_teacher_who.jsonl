@@ -1,0 +1,240 @@
+{"seed": 957000000, "mode": "matters", "at": true, "cm": 7.6284327636750175, "solved": false, "reason": "DONE", "steps": 62, "reward": 7.122, "asked": 55, "teacher": 5, "sec": 13.994534492492676}
+{"seed": 957000000, "mode": "near", "at": true, "cm": 8.767910076184043, "solved": false, "reason": "DONE", "steps": 111, "reward": 6.929, "asked": 97, "teacher": 67, "sec": 9.289371252059937}
+{"seed": 957000000, "mode": "net", "at": false, "cm": 7.646782868223403, "solved": false, "reason": "DONE", "steps": 50, "reward": -1.025, "asked": 46, "teacher": 0, "sec": 1.5436556339263916}
+{"seed": 957000001, "mode": "matters", "at": false, "cm": 4.787005598277809, "solved": false, "reason": "FAILED not_found", "steps": 18, "reward": 0.318, "asked": 17, "teacher": 4, "sec": 5.936640977859497}
+{"seed": 957000001, "mode": "near", "at": false, "cm": 4.879208920589951e-06, "solved": false, "reason": "FAILED not_found", "steps": 52, "reward": -0.815, "asked": 51, "teacher": 23, "sec": 8.41297960281372}
+{"seed": 957000001, "mode": "net", "at": true, "cm": 22.426036854112123, "solved": false, "reason": "DONE", "steps": 105, "reward": -37.141, "asked": 101, "teacher": 0, "sec": 3.8057610988616943}
+{"seed": 957000002, "mode": "matters", "at": true, "cm": 7.491907416007927, "solved": false, "reason": "DONE", "steps": 101, "reward": 11.832, "asked": 101, "teacher": 10, "sec": 8.073673009872437}
+{"seed": 957000002, "mode": "near", "at": true, "cm": 3.8397232308905407, "solved": true, "reason": "DONE", "steps": 109, "reward": 12.882, "asked": 109, "teacher": 27, "sec": 4.801987886428833}
+{"seed": 957000002, "mode": "net", "at": true, "cm": 9.259032676388761, "solved": false, "reason": "DONE", "steps": 70, "reward": 13.789, "asked": 70, "teacher": 0, "sec": 2.6655399799346924}
+{"seed": 957000003, "mode": "matters", "at": false, "cm": 5.784057710464264e-06, "solved": false, "reason": "FAILED not_found", "steps": 75, "reward": -1.166, "asked": 58, "teacher": 4, "sec": 8.577786684036255}
+{"seed": 957000003, "mode": "near", "at": false, "cm": 8.313178604816784, "solved": false, "reason": "FAILED not_found", "steps": 348, "reward": -4.536, "asked": 315, "teacher": 219, "sec": 25.45959496498108}
+{"seed": 957000003, "mode": "net", "at": true, "cm": 16.94653883818093, "solved": false, "reason": "DONE", "steps": 155, "reward": 10.61, "asked": 135, "teacher": 0, "sec": 5.081485271453857}
+{"seed": 957000004, "mode": "matters", "at": true, "cm": 5.199637254333433e-06, "solved": true, "reason": "DONE", "steps": 99, "reward": 11.778, "asked": 89, "teacher": 13, "sec": 12.165356636047363}
+{"seed": 957000004, "mode": "near", "at": true, "cm": 2.4081226575828415e-06, "solved": true, "reason": "DONE", "steps": 126, "reward": 12.891, "asked": 113, "teacher": 78, "sec": 8.570294618606567}
+{"seed": 957000004, "mode": "net", "at": true, "cm": 2.9731987023609383, "solved": true, "reason": "DONE", "steps": 86, "reward": 11.552, "asked": 76, "teacher": 0, "sec": 3.1434285640716553}
+{"seed": 957000005, "mode": "matters", "at": true, "cm": 46.32337030279986, "solved": false, "reason": "DONE", "steps": 57, "reward": 7.202, "asked": 55, "teacher": 2, "sec": 5.383459568023682}
+{"seed": 957000005, "mode": "near", "at": false, "cm": 1.5852295548200998e-06, "solved": false, "reason": "DONE", "steps": 94, "reward": 3.122, "asked": 92, "teacher": 35, "sec": 6.415296316146851}
+{"seed": 957000005, "mode": "net", "at": true, "cm": 52.88756629353764, "solved": false, "reason": "DONE", "steps": 104, "reward": -9.205, "asked": 104, "teacher": 0, "sec": 4.0416834354400635}
+{"seed": 957000006, "mode": "matters", "at": false, "cm": 4.944911414062882, "solved": false, "reason": "FAILED not_found", "steps": 91, "reward": -0.961, "asked": 78, "teacher": 24, "sec": 11.344526290893555}
+{"seed": 957000006, "mode": "near", "at": false, "cm": 5.366310640335715, "solved": false, "reason": "DONE", "steps": 181, "reward": -3.639, "asked": 172, "teacher": 91, "sec": 16.040894746780396}
+{"seed": 957000006, "mode": "net", "at": false, "cm": 53.40988412690826, "solved": false, "reason": "DONE", "steps": 122, "reward": -12.071, "asked": 107, "teacher": 0, "sec": 4.546457290649414}
+{"seed": 957000007, "mode": "matters", "at": false, "cm": 7.417095071736579e-06, "solved": false, "reason": "FAILED not_found", "steps": 90, "reward": -0.92, "asked": 73, "teacher": 3, "sec": 12.033470153808594}
+{"seed": 957000007, "mode": "near", "at": true, "cm": 38.98605571762843, "solved": false, "reason": "DONE", "steps": 207, "reward": 8.565, "asked": 182, "teacher": 125, "sec": 19.29304575920105}
+{"seed": 957000007, "mode": "net", "at": false, "cm": 17.451334540618156, "solved": false, "reason": "DONE", "steps": 261, "reward": -29.489, "asked": 236, "teacher": 0, "sec": 6.802371263504028}
+{"seed": 957000008, "mode": "matters", "at": true, "cm": 27.65654423145701, "solved": false, "reason": "DONE", "steps": 240, "reward": 2.583, "asked": 213, "teacher": 20, "sec": 20.308088302612305}
+{"seed": 957000008, "mode": "near", "at": false, "cm": 8.177738860971186e-06, "solved": false, "reason": "FAILED unreachable", "steps": 290, "reward": -5.21, "asked": 261, "teacher": 169, "sec": 21.96005368232727}
+{"seed": 957000008, "mode": "net", "at": true, "cm": 48.991771236024405, "solved": false, "reason": "DONE", "steps": 133, "reward": 6.406, "asked": 116, "teacher": 0, "sec": 5.6432952880859375}
+{"seed": 957000009, "mode": "matters", "at": true, "cm": 22.2309562557849, "solved": false, "reason": "DONE", "steps": 131, "reward": 5.157, "asked": 100, "teacher": 2, "sec": 9.757238149642944}
+{"seed": 957000009, "mode": "near", "at": true, "cm": 4.955837583179117e-07, "solved": true, "reason": "DONE", "steps": 199, "reward": -15.132, "asked": 180, "teacher": 80, "sec": 8.249761581420898}
+{"seed": 957000009, "mode": "net", "at": false, "cm": 85.17208765836826, "solved": false, "reason": "DONE", "steps": 91, "reward": -14.659, "asked": 88, "teacher": 0, "sec": 3.4447572231292725}
+{"seed": 957000010, "mode": "matters", "at": true, "cm": 9.699721686640222, "solved": false, "reason": "DONE", "steps": 69, "reward": 13.103, "asked": 69, "teacher": 0, "sec": 7.095967769622803}
+{"seed": 957000010, "mode": "near", "at": true, "cm": 4.082427459813191, "solved": true, "reason": "DONE", "steps": 209, "reward": -17.774, "asked": 200, "teacher": 88, "sec": 15.283664464950562}
+{"seed": 957000010, "mode": "net", "at": true, "cm": 9.699721686640222, "solved": false, "reason": "DONE", "steps": 69, "reward": 13.103, "asked": 69, "teacher": 0, "sec": 2.517399787902832}
+{"seed": 957000011, "mode": "matters", "at": false, "cm": 4.467536093334311, "solved": false, "reason": "FAILED not_found", "steps": 85, "reward": -12.023, "asked": 78, "teacher": 0, "sec": 12.444801807403564}
+{"seed": 957000011, "mode": "near", "at": false, "cm": 5.797277955993157e-06, "solved": false, "reason": "FAILED unreachable", "steps": 53, "reward": -0.062, "asked": 46, "teacher": 22, "sec": 4.0449604988098145}
+{"seed": 957000011, "mode": "net", "at": false, "cm": 4.467536093334311, "solved": false, "reason": "FAILED not_found", "steps": 85, "reward": -12.023, "asked": 78, "teacher": 0, "sec": 2.2407891750335693}
+{"seed": 957000012, "mode": "matters", "at": true, "cm": 0.5237601584999845, "solved": true, "reason": "DONE", "steps": 162, "reward": 3.119, "asked": 137, "teacher": 6, "sec": 16.0129337310791}
+{"seed": 957000012, "mode": "near", "at": false, "cm": 1.7323580342164522e-05, "solved": false, "reason": "FAILED unreachable", "steps": 234, "reward": 0.968, "asked": 210, "teacher": 191, "sec": 11.439319133758545}
+{"seed": 957000012, "mode": "net", "at": false, "cm": 4.206326338911332, "solved": false, "reason": "DONE", "steps": 155, "reward": 1.991, "asked": 130, "teacher": 0, "sec": 5.40206503868103}
+{"seed": 957000013, "mode": "matters", "at": false, "cm": 2.5096417542842615, "solved": false, "reason": "DONE", "steps": 70, "reward": -0.21, "asked": 70, "teacher": 13, "sec": 8.552704334259033}
+{"seed": 957000013, "mode": "near", "at": false, "cm": 1.9148745945076287e-05, "solved": false, "reason": "DONE", "steps": 76, "reward": 1.449, "asked": 74, "teacher": 66, "sec": 4.4485321044921875}
+{"seed": 957000013, "mode": "net", "at": false, "cm": 19.515453086566563, "solved": false, "reason": "DONE", "steps": 38, "reward": -0.514, "asked": 38, "teacher": 0, "sec": 1.5742034912109375}
+{"seed": 957000014, "mode": "matters", "at": true, "cm": 21.132242504494474, "solved": false, "reason": "DONE", "steps": 104, "reward": 7.919, "asked": 96, "teacher": 3, "sec": 10.537564277648926}
+{"seed": 957000014, "mode": "near", "at": true, "cm": 9.150357086689831e-06, "solved": true, "reason": "DONE", "steps": 236, "reward": 6.649, "asked": 219, "teacher": 145, "sec": 21.3364155292511}
+{"seed": 957000014, "mode": "net", "at": false, "cm": 8.891646025265938, "solved": false, "reason": "FAILED unreachable", "steps": 225, "reward": -3.921, "asked": 214, "teacher": 0, "sec": 7.736103534698486}
+{"seed": 957000015, "mode": "matters", "at": true, "cm": 12.22398961402746, "solved": false, "reason": "DONE", "steps": 103, "reward": 7.972, "asked": 103, "teacher": 11, "sec": 12.724210262298584}
+{"seed": 957000015, "mode": "near", "at": true, "cm": 7.886221517876264e-06, "solved": true, "reason": "DONE", "steps": 149, "reward": 8.469, "asked": 141, "teacher": 74, "sec": 10.013237476348877}
+{"seed": 957000015, "mode": "net", "at": true, "cm": 39.31853124162423, "solved": false, "reason": "DONE", "steps": 66, "reward": 5.045, "asked": 63, "teacher": 0, "sec": 2.645108222961426}
+{"seed": 957000016, "mode": "matters", "at": false, "cm": 9.369554012901776e-06, "solved": false, "reason": "FAILED unreachable", "steps": 161, "reward": -2.558, "asked": 160, "teacher": 4, "sec": 20.60662269592285}
+{"seed": 957000016, "mode": "near", "at": false, "cm": 17.09232074044022, "solved": false, "reason": "FAILED not_found", "steps": 102, "reward": -2.216, "asked": 101, "teacher": 50, "sec": 7.36804723739624}
+{"seed": 957000016, "mode": "net", "at": false, "cm": 18.129479040062694, "solved": false, "reason": "DONE", "steps": 169, "reward": 1.366, "asked": 166, "teacher": 0, "sec": 7.338877439498901}
+{"seed": 957000017, "mode": "matters", "at": false, "cm": 8.816892985629328e-06, "solved": false, "reason": "DONE", "steps": 139, "reward": 1.429, "asked": 138, "teacher": 9, "sec": 20.392719507217407}
+{"seed": 957000017, "mode": "near", "at": false, "cm": 6.350523701402119e-06, "solved": false, "reason": "DONE", "steps": 70, "reward": 2.854, "asked": 67, "teacher": 53, "sec": 4.496290445327759}
+{"seed": 957000017, "mode": "net", "at": true, "cm": 4.0973340616551244e-06, "solved": true, "reason": "DONE", "steps": 94, "reward": 11.047, "asked": 93, "teacher": 0, "sec": 3.137563705444336}
+{"seed": 957000018, "mode": "matters", "at": true, "cm": 27.40264885892012, "solved": false, "reason": "DONE", "steps": 87, "reward": 11.726, "asked": 76, "teacher": 7, "sec": 9.149559020996094}
+{"seed": 957000018, "mode": "near", "at": true, "cm": 22.573574467271264, "solved": false, "reason": "DONE", "steps": 237, "reward": -25.099, "asked": 227, "teacher": 149, "sec": 23.91627836227417}
+{"seed": 957000018, "mode": "net", "at": true, "cm": 22.103013550508454, "solved": false, "reason": "DONE", "steps": 77, "reward": 12.504, "asked": 73, "teacher": 0, "sec": 2.7641077041625977}
+{"seed": 957000019, "mode": "matters", "at": false, "cm": 6.734008620373268e-06, "solved": false, "reason": "FAILED unreachable", "steps": 160, "reward": -2.68, "asked": 156, "teacher": 63, "sec": 8.568384885787964}
+{"seed": 957000019, "mode": "near", "at": true, "cm": 4.255025641436485e-06, "solved": true, "reason": "DONE", "steps": 45, "reward": 9.033, "asked": 45, "teacher": 45, "sec": 5.577754020690918}
+{"seed": 957000019, "mode": "net", "at": false, "cm": 6.407643476981733, "solved": false, "reason": "DONE", "steps": 14, "reward": -0.511, "asked": 14, "teacher": 0, "sec": 0.4677414894104004}
+{"seed": 957000020, "mode": "matters", "at": true, "cm": 24.589913328416007, "solved": false, "reason": "DONE", "steps": 114, "reward": 11.079, "asked": 92, "teacher": 0, "sec": 7.664008378982544}
+{"seed": 957000020, "mode": "near", "at": true, "cm": 7.627436127603023e-06, "solved": true, "reason": "DONE", "steps": 197, "reward": -0.072, "asked": 173, "teacher": 72, "sec": 16.210937023162842}
+{"seed": 957000020, "mode": "net", "at": true, "cm": 24.589913328416007, "solved": false, "reason": "DONE", "steps": 114, "reward": 11.079, "asked": 92, "teacher": 0, "sec": 4.1299967765808105}
+{"seed": 957000021, "mode": "matters", "at": false, "cm": 1.5951148128181918e-05, "solved": false, "reason": "FAILED not_found", "steps": 76, "reward": -1.073, "asked": 57, "teacher": 16, "sec": 6.6221301555633545}
+{"seed": 957000021, "mode": "near", "at": false, "cm": 0.380218866563291, "solved": false, "reason": "DONE", "steps": 194, "reward": 0.024, "asked": 169, "teacher": 127, "sec": 12.986628770828247}
+{"seed": 957000021, "mode": "net", "at": true, "cm": 20.55001782671982, "solved": false, "reason": "DONE", "steps": 64, "reward": 8.174, "asked": 45, "teacher": 0, "sec": 2.193357467651367}
+{"seed": 957000022, "mode": "matters", "at": true, "cm": 13.690356446608524, "solved": false, "reason": "DONE", "steps": 74, "reward": 11.411, "asked": 73, "teacher": 0, "sec": 11.477533340454102}
+{"seed": 957000022, "mode": "near", "at": false, "cm": 3.570510968518886, "solved": false, "reason": "FAILED not_found", "steps": 264, "reward": -3.831, "asked": 251, "teacher": 159, "sec": 24.13467764854431}
+{"seed": 957000022, "mode": "net", "at": true, "cm": 13.690356446608524, "solved": false, "reason": "DONE", "steps": 74, "reward": 11.411, "asked": 73, "teacher": 0, "sec": 2.3906054496765137}
+{"seed": 957000023, "mode": "matters", "at": true, "cm": 18.062442591712756, "solved": false, "reason": "DONE", "steps": 235, "reward": -13.927, "asked": 235, "teacher": 3, "sec": 32.400327920913696}
+{"seed": 957000023, "mode": "near", "at": true, "cm": 19.941066643713672, "solved": false, "reason": "DONE", "steps": 232, "reward": -15.981, "asked": 226, "teacher": 118, "sec": 24.381348609924316}
+{"seed": 957000023, "mode": "net", "at": true, "cm": 9.167339925118936, "solved": false, "reason": "DONE", "steps": 205, "reward": 7.028, "asked": 205, "teacher": 0, "sec": 6.971650838851929}
+{"seed": 957000024, "mode": "matters", "at": true, "cm": 11.855625380288343, "solved": false, "reason": "DONE", "steps": 73, "reward": 1.025, "asked": 55, "teacher": 2, "sec": 5.6692140102386475}
+{"seed": 957000024, "mode": "near", "at": true, "cm": 9.958158310798542e-06, "solved": true, "reason": "DONE", "steps": 121, "reward": 10.072, "asked": 91, "teacher": 36, "sec": 5.800730466842651}
+{"seed": 957000024, "mode": "net", "at": true, "cm": 20.527537229789196, "solved": false, "reason": "DONE", "steps": 65, "reward": 3.124, "asked": 47, "teacher": 0, "sec": 2.329237699508667}
+{"seed": 957000025, "mode": "matters", "at": true, "cm": 65.55911205321901, "solved": false, "reason": "DONE", "steps": 143, "reward": -2.702, "asked": 126, "teacher": 8, "sec": 16.819464445114136}
+{"seed": 957000025, "mode": "near", "at": false, "cm": 27.258626748298443, "solved": false, "reason": "FAILED unreachable", "steps": 247, "reward": -7.787, "asked": 227, "teacher": 216, "sec": 34.81195020675659}
+{"seed": 957000025, "mode": "net", "at": true, "cm": 20.42112876545783, "solved": false, "reason": "DONE", "steps": 108, "reward": 6.759, "asked": 91, "teacher": 0, "sec": 3.82989764213562}
+{"seed": 957000026, "mode": "matters", "at": true, "cm": 7.41551757605258, "solved": false, "reason": "DONE", "steps": 154, "reward": 10.339, "asked": 120, "teacher": 2, "sec": 14.665420293807983}
+{"seed": 957000026, "mode": "near", "at": true, "cm": 8.81891175300415e-06, "solved": true, "reason": "DONE", "steps": 116, "reward": 13.112, "asked": 86, "teacher": 23, "sec": 4.985565662384033}
+{"seed": 957000026, "mode": "net", "at": true, "cm": 12.376895586074207, "solved": false, "reason": "DONE", "steps": 151, "reward": 0.84, "asked": 117, "teacher": 0, "sec": 5.0418925285339355}
+{"seed": 957000027, "mode": "matters", "at": true, "cm": 23.0339264818527, "solved": false, "reason": "DONE", "steps": 207, "reward": 7.258, "asked": 204, "teacher": 5, "sec": 28.252563953399658}
+{"seed": 957000027, "mode": "near", "at": false, "cm": 1.738182168759101e-06, "solved": false, "reason": "FAILED not_found", "steps": 48, "reward": -0.581, "asked": 45, "teacher": 13, "sec": 2.6864874362945557}
+{"seed": 957000027, "mode": "net", "at": true, "cm": 87.81063920842982, "solved": false, "reason": "DONE", "steps": 197, "reward": -12.968, "asked": 190, "teacher": 0, "sec": 5.674070835113525}
+{"seed": 957000028, "mode": "matters", "at": true, "cm": 48.057107331729256, "solved": false, "reason": "DONE", "steps": 240, "reward": -9.464, "asked": 215, "teacher": 33, "sec": 27.439366817474365}
+{"seed": 957000028, "mode": "near", "at": true, "cm": 7.551145610294123e-07, "solved": true, "reason": "DONE", "steps": 122, "reward": 11.865, "asked": 117, "teacher": 56, "sec": 8.285906553268433}
+{"seed": 957000028, "mode": "net", "at": true, "cm": 44.40453812434753, "solved": false, "reason": "DONE", "steps": 121, "reward": 3.36, "asked": 109, "teacher": 0, "sec": 3.940432548522949}
+{"seed": 957000029, "mode": "matters", "at": false, "cm": 7.5346354995830405, "solved": false, "reason": "FAILED unreachable", "steps": 248, "reward": -6.604, "asked": 202, "teacher": 3, "sec": 21.650940895080566}
+{"seed": 957000029, "mode": "near", "at": false, "cm": 9.588187739813703, "solved": false, "reason": "FAILED unreachable", "steps": 248, "reward": -8.075, "asked": 200, "teacher": 117, "sec": 16.948588848114014}
+{"seed": 957000029, "mode": "net", "at": false, "cm": 12.920077730739676, "solved": false, "reason": "FAILED unreachable", "steps": 248, "reward": -8.334, "asked": 227, "teacher": 0, "sec": 10.478382349014282}
+{"seed": 957000030, "mode": "matters", "at": true, "cm": 23.124239249424345, "solved": false, "reason": "DONE", "steps": 97, "reward": 10.43, "asked": 89, "teacher": 10, "sec": 9.075018882751465}
+{"seed": 957000030, "mode": "near", "at": true, "cm": 2.522860293755741e-06, "solved": true, "reason": "DONE", "steps": 144, "reward": 10.151, "asked": 129, "teacher": 85, "sec": 7.989463567733765}
+{"seed": 957000030, "mode": "net", "at": true, "cm": 41.84528865349781, "solved": false, "reason": "DONE", "steps": 76, "reward": -4.623, "asked": 68, "teacher": 0, "sec": 2.742056369781494}
+{"seed": 957000031, "mode": "matters", "at": false, "cm": 39.56087053822671, "solved": false, "reason": "FAILED not_found", "steps": 166, "reward": -34.456, "asked": 158, "teacher": 17, "sec": 28.76423931121826}
+{"seed": 957000031, "mode": "near", "at": false, "cm": 0.0464217386858836, "solved": false, "reason": "FAILED not_found", "steps": 59, "reward": -0.955, "asked": 59, "teacher": 25, "sec": 3.966789722442627}
+{"seed": 957000031, "mode": "net", "at": false, "cm": 37.99523154852813, "solved": false, "reason": "FAILED unreachable", "steps": 400, "reward": -174.173, "asked": 352, "teacher": 0, "sec": 16.79215383529663}
+{"seed": 957000032, "mode": "matters", "at": true, "cm": 64.2297354176597, "solved": false, "reason": "DONE", "steps": 198, "reward": -7.933, "asked": 180, "teacher": 19, "sec": 25.734111309051514}
+{"seed": 957000032, "mode": "near", "at": true, "cm": 0.1095508384559369, "solved": true, "reason": "DONE", "steps": 249, "reward": -9.773, "asked": 239, "teacher": 140, "sec": 20.917445421218872}
+{"seed": 957000032, "mode": "net", "at": false, "cm": 21.337093333744612, "solved": false, "reason": "FAILED not_found", "steps": 276, "reward": -9.983, "asked": 271, "teacher": 0, "sec": 8.777263879776001}
+{"seed": 957000033, "mode": "matters", "at": true, "cm": 3.852739922787948e-06, "solved": true, "reason": "DONE", "steps": 110, "reward": 11.683, "asked": 88, "teacher": 4, "sec": 10.927962064743042}
+{"seed": 957000033, "mode": "near", "at": true, "cm": 16.787721773754203, "solved": false, "reason": "DONE", "steps": 183, "reward": 6.605, "asked": 159, "teacher": 114, "sec": 14.578157901763916}
+{"seed": 957000033, "mode": "net", "at": true, "cm": 12.549290032352896, "solved": false, "reason": "DONE", "steps": 113, "reward": 9.693, "asked": 91, "teacher": 0, "sec": 4.337136745452881}
+{"seed": 957000034, "mode": "matters", "at": true, "cm": 2.8109145752230926, "solved": true, "reason": "DONE", "steps": 103, "reward": 11.527, "asked": 72, "teacher": 3, "sec": 9.088576793670654}
+{"seed": 957000034, "mode": "near", "at": false, "cm": 2.139753141608454e-05, "solved": false, "reason": "DONE", "steps": 124, "reward": 3.345, "asked": 89, "teacher": 56, "sec": 5.485844612121582}
+{"seed": 957000034, "mode": "net", "at": true, "cm": 16.478731758407026, "solved": false, "reason": "DONE", "steps": 101, "reward": 11.15, "asked": 70, "teacher": 0, "sec": 3.628629207611084}
+{"seed": 957000035, "mode": "matters", "at": false, "cm": 1.6209644875394387, "solved": false, "reason": "DONE", "steps": 47, "reward": 1.461, "asked": 45, "teacher": 4, "sec": 5.368346452713013}
+{"seed": 957000035, "mode": "near", "at": true, "cm": 4.0007182049809066e-06, "solved": true, "reason": "DONE", "steps": 55, "reward": 10.809, "asked": 51, "teacher": 35, "sec": 2.6704795360565186}
+{"seed": 957000035, "mode": "net", "at": false, "cm": 5.701909140742369, "solved": false, "reason": "DONE", "steps": 30, "reward": 1.339, "asked": 30, "teacher": 0, "sec": 1.2290854454040527}
+{"seed": 957000036, "mode": "matters", "at": false, "cm": 22.94385327471276, "solved": false, "reason": "DONE", "steps": 201, "reward": 0.504, "asked": 166, "teacher": 9, "sec": 15.37687635421753}
+{"seed": 957000036, "mode": "near", "at": true, "cm": 3.0128407991505655, "solved": true, "reason": "DONE", "steps": 184, "reward": 11.758, "asked": 147, "teacher": 90, "sec": 13.250285625457764}
+{"seed": 957000036, "mode": "net", "at": true, "cm": 37.42595723264478, "solved": false, "reason": "DONE", "steps": 180, "reward": 9.165, "asked": 145, "teacher": 0, "sec": 7.766659498214722}
+{"seed": 957000037, "mode": "matters", "at": true, "cm": 6.699632031887225e-06, "solved": true, "reason": "DONE", "steps": 109, "reward": 13.32, "asked": 102, "teacher": 4, "sec": 10.255874633789062}
+{"seed": 957000037, "mode": "near", "at": false, "cm": 1.0647477547748809e-05, "solved": false, "reason": "DONE", "steps": 67, "reward": -2.42, "asked": 60, "teacher": 34, "sec": 2.636838436126709}
+{"seed": 957000037, "mode": "net", "at": true, "cm": 16.94412390893212, "solved": false, "reason": "DONE", "steps": 112, "reward": 4.564, "asked": 102, "teacher": 0, "sec": 3.8639578819274902}
+{"seed": 957000038, "mode": "matters", "at": true, "cm": 15.17855396832832, "solved": false, "reason": "DONE", "steps": 117, "reward": 9.252, "asked": 105, "teacher": 6, "sec": 11.029273271560669}
+{"seed": 957000038, "mode": "near", "at": true, "cm": 4.113284846059381, "solved": true, "reason": "DONE", "steps": 202, "reward": -11.136, "asked": 195, "teacher": 104, "sec": 16.46527910232544}
+{"seed": 957000038, "mode": "net", "at": true, "cm": 59.42524218870109, "solved": false, "reason": "DONE", "steps": 141, "reward": -34.114, "asked": 136, "teacher": 0, "sec": 5.158086776733398}
+{"seed": 957000039, "mode": "matters", "at": true, "cm": 1.182807710566969, "solved": true, "reason": "DONE", "steps": 107, "reward": 10.945, "asked": 90, "teacher": 2, "sec": 7.173769235610962}
+{"seed": 957000039, "mode": "near", "at": false, "cm": 8.038504394520194, "solved": false, "reason": "FAILED unreachable", "steps": 221, "reward": 0.985, "asked": 191, "teacher": 161, "sec": 13.038960456848145}
+{"seed": 957000039, "mode": "net", "at": true, "cm": 0.22256969871369223, "solved": true, "reason": "DONE", "steps": 98, "reward": -7.099, "asked": 81, "teacher": 0, "sec": 3.615227222442627}
+{"seed": 957000040, "mode": "matters", "at": true, "cm": 18.911355198103408, "solved": false, "reason": "DONE", "steps": 71, "reward": 11.319, "asked": 60, "teacher": 0, "sec": 4.046748161315918}
+{"seed": 957000040, "mode": "near", "at": false, "cm": 0.8124637488517569, "solved": false, "reason": "FAILED not_found", "steps": 23, "reward": -11.062, "asked": 14, "teacher": 7, "sec": 0.7531805038452148}
+{"seed": 957000040, "mode": "net", "at": true, "cm": 18.911355198103408, "solved": false, "reason": "DONE", "steps": 71, "reward": 11.319, "asked": 60, "teacher": 0, "sec": 2.122748851776123}
+{"seed": 957000041, "mode": "matters", "at": false, "cm": 3.2113285907860904e-06, "solved": false, "reason": "FAILED not_found", "steps": 58, "reward": -0.89, "asked": 46, "teacher": 0, "sec": 2.9650940895080566}
+{"seed": 957000041, "mode": "near", "at": false, "cm": 37.72064598154306, "solved": false, "reason": "DONE", "steps": 287, "reward": -12.154, "asked": 265, "teacher": 189, "sec": 25.7361056804657}
+{"seed": 957000041, "mode": "net", "at": false, "cm": 3.2113285907860904e-06, "solved": false, "reason": "FAILED not_found", "steps": 58, "reward": -0.89, "asked": 46, "teacher": 0, "sec": 1.6556341648101807}
+{"seed": 957000042, "mode": "matters", "at": true, "cm": 7.9528598814011e-06, "solved": true, "reason": "DONE", "steps": 113, "reward": 13.489, "asked": 93, "teacher": 7, "sec": 10.950822591781616}
+{"seed": 957000042, "mode": "near", "at": true, "cm": 4.928116229295042e-06, "solved": true, "reason": "DONE", "steps": 134, "reward": 12.211, "asked": 103, "teacher": 42, "sec": 5.082158088684082}
+{"seed": 957000042, "mode": "net", "at": true, "cm": 2.34056015011907, "solved": true, "reason": "DONE", "steps": 92, "reward": -0.02, "asked": 72, "teacher": 0, "sec": 3.3751444816589355}
+{"seed": 957000043, "mode": "matters", "at": false, "cm": 40.33639339547738, "solved": false, "reason": "FAILED unreachable", "steps": 239, "reward": -18.456, "asked": 207, "teacher": 4, "sec": 32.275152921676636}
+{"seed": 957000043, "mode": "near", "at": false, "cm": 11.055739279584497, "solved": false, "reason": "time", "steps": 400, "reward": -5.064, "asked": 368, "teacher": 207, "sec": 46.47888159751892}
+{"seed": 957000043, "mode": "net", "at": true, "cm": 43.56381829514559, "solved": false, "reason": "DONE", "steps": 174, "reward": 2.265, "asked": 142, "teacher": 0, "sec": 6.9619293212890625}
+{"seed": 957000044, "mode": "matters", "at": true, "cm": 8.043829015122668, "solved": false, "reason": "DONE", "steps": 79, "reward": 10.598, "asked": 58, "teacher": 6, "sec": 6.253182411193848}
+{"seed": 957000044, "mode": "near", "at": false, "cm": 0.5171179800107091, "solved": false, "reason": "DONE", "steps": 81, "reward": 2.678, "asked": 57, "teacher": 25, "sec": 3.566950798034668}
+{"seed": 957000044, "mode": "net", "at": true, "cm": 8.96895387684338, "solved": false, "reason": "DONE", "steps": 75, "reward": 10.909, "asked": 54, "teacher": 0, "sec": 2.7606139183044434}
+{"seed": 957000045, "mode": "matters", "at": false, "cm": 3.2736067395195936e-06, "solved": false, "reason": "FAILED unreachable", "steps": 160, "reward": -2.574, "asked": 160, "teacher": 0, "sec": 20.36316704750061}
+{"seed": 957000045, "mode": "near", "at": true, "cm": 3.219137779800508, "solved": true, "reason": "DONE", "steps": 191, "reward": 12.928, "asked": 173, "teacher": 100, "sec": 11.421859741210938}
+{"seed": 957000045, "mode": "net", "at": false, "cm": 3.2736067395195936e-06, "solved": false, "reason": "FAILED unreachable", "steps": 160, "reward": -2.574, "asked": 160, "teacher": 0, "sec": 6.550245046615601}
+{"seed": 957000046, "mode": "matters", "at": true, "cm": 47.19006267158839, "solved": false, "reason": "DONE", "steps": 127, "reward": 7.995, "asked": 119, "teacher": 2, "sec": 12.659562587738037}
+{"seed": 957000046, "mode": "near", "at": true, "cm": 2.510796725155216e-06, "solved": true, "reason": "DONE", "steps": 145, "reward": 11.542, "asked": 131, "teacher": 77, "sec": 10.77859091758728}
+{"seed": 957000046, "mode": "net", "at": true, "cm": 102.43984926973437, "solved": false, "reason": "DONE", "steps": 80, "reward": -30.565, "asked": 78, "teacher": 0, "sec": 3.294865608215332}
+{"seed": 957000047, "mode": "matters", "at": true, "cm": 13.082072887459448, "solved": false, "reason": "DONE", "steps": 92, "reward": 11.852, "asked": 71, "teacher": 3, "sec": 8.979724168777466}
+{"seed": 957000047, "mode": "near", "at": true, "cm": 3.1435876684051913, "solved": true, "reason": "DONE", "steps": 109, "reward": 12.855, "asked": 80, "teacher": 23, "sec": 4.716689348220825}
+{"seed": 957000047, "mode": "net", "at": true, "cm": 41.72183087150908, "solved": false, "reason": "DONE", "steps": 75, "reward": -7.815, "asked": 54, "teacher": 0, "sec": 2.7056291103363037}
+{"seed": 957000048, "mode": "matters", "at": false, "cm": 1.0455885677521857e-06, "solved": false, "reason": "FAILED not_found", "steps": 53, "reward": -0.963, "asked": 51, "teacher": 1, "sec": 3.916609525680542}
+{"seed": 957000048, "mode": "near", "at": true, "cm": 2.2685300649109367e-06, "solved": true, "reason": "DONE", "steps": 131, "reward": 2.734, "asked": 123, "teacher": 53, "sec": 6.585358381271362}
+{"seed": 957000048, "mode": "net", "at": true, "cm": 26.262612202902506, "solved": false, "reason": "DONE", "steps": 127, "reward": 10.596, "asked": 125, "teacher": 0, "sec": 3.705582618713379}
+{"seed": 957000049, "mode": "matters", "at": true, "cm": 59.88947264739595, "solved": false, "reason": "DONE", "steps": 149, "reward": -18.942, "asked": 139, "teacher": 6, "sec": 9.566085815429688}
+{"seed": 957000049, "mode": "near", "at": true, "cm": 6.523738199462843, "solved": false, "reason": "DONE", "steps": 123, "reward": 10.366, "asked": 119, "teacher": 42, "sec": 5.308359384536743}
+{"seed": 957000049, "mode": "net", "at": true, "cm": 71.49923065530848, "solved": false, "reason": "DONE", "steps": 134, "reward": -18.473, "asked": 124, "teacher": 0, "sec": 4.496021747589111}
+{"seed": 957000050, "mode": "matters", "at": true, "cm": 1.5873312622215148, "solved": true, "reason": "DONE", "steps": 117, "reward": 13.478, "asked": 99, "teacher": 1, "sec": 7.302441120147705}
+{"seed": 957000050, "mode": "near", "at": false, "cm": 0.0801560895973897, "solved": false, "reason": "FAILED unreachable", "steps": 234, "reward": 2.012, "asked": 216, "teacher": 152, "sec": 27.568450927734375}
+{"seed": 957000050, "mode": "net", "at": false, "cm": 1.5873313726750395, "solved": false, "reason": "DONE", "steps": 123, "reward": 4.221, "asked": 105, "teacher": 0, "sec": 4.14313817024231}
+{"seed": 957000051, "mode": "matters", "at": true, "cm": 27.6325281212332, "solved": false, "reason": "DONE", "steps": 108, "reward": 8.418, "asked": 100, "teacher": 15, "sec": 12.892311334609985}
+{"seed": 957000051, "mode": "near", "at": false, "cm": 2.3821640097793517e-06, "solved": false, "reason": "DONE", "steps": 94, "reward": 2.235, "asked": 91, "teacher": 34, "sec": 3.9775259494781494}
+{"seed": 957000051, "mode": "net", "at": false, "cm": 0.9773601322045451, "solved": false, "reason": "DONE", "steps": 158, "reward": -0.027, "asked": 158, "teacher": 0, "sec": 5.349672555923462}
+{"seed": 957000052, "mode": "matters", "at": false, "cm": 1.0648652006701428e-06, "solved": false, "reason": "FAILED not_found", "steps": 67, "reward": -1.134, "asked": 56, "teacher": 0, "sec": 5.155566930770874}
+{"seed": 957000052, "mode": "near", "at": false, "cm": 0.6959443886993693, "solved": false, "reason": "FAILED unreachable", "steps": 171, "reward": -2.629, "asked": 150, "teacher": 126, "sec": 13.586894750595093}
+{"seed": 957000052, "mode": "net", "at": false, "cm": 1.0648652006701428e-06, "solved": false, "reason": "FAILED not_found", "steps": 67, "reward": -1.134, "asked": 56, "teacher": 0, "sec": 2.0307939052581787}
+{"seed": 957000053, "mode": "matters", "at": false, "cm": 2.835828597466613, "solved": false, "reason": "FAILED not_found", "steps": 12, "reward": 0.607, "asked": 12, "teacher": 2, "sec": 3.4257712364196777}
+{"seed": 957000053, "mode": "near", "at": false, "cm": 9.381361295770376e-07, "solved": false, "reason": "DONE", "steps": 20, "reward": -0.779, "asked": 20, "teacher": 17, "sec": 2.7956271171569824}
+{"seed": 957000053, "mode": "net", "at": false, "cm": 2.9789952281902994, "solved": false, "reason": "DONE", "steps": 9, "reward": -0.262, "asked": 9, "teacher": 0, "sec": 0.37671566009521484}
+{"seed": 957000054, "mode": "matters", "at": false, "cm": 2.861744250322625e-06, "solved": false, "reason": "FAILED not_found", "steps": 30, "reward": -0.474, "asked": 0, "teacher": 0, "sec": 0.9993448257446289}
+{"seed": 957000054, "mode": "near", "at": false, "cm": 2.861744250322625e-06, "solved": false, "reason": "FAILED not_found", "steps": 30, "reward": -0.474, "asked": 0, "teacher": 0, "sec": 1.0119810104370117}
+{"seed": 957000054, "mode": "net", "at": false, "cm": 2.861744250322625e-06, "solved": false, "reason": "FAILED not_found", "steps": 30, "reward": -0.474, "asked": 0, "teacher": 0, "sec": 1.0174813270568848}
+{"seed": 957000055, "mode": "matters", "at": false, "cm": 2.38542539077172, "solved": false, "reason": "FAILED unreachable", "steps": 256, "reward": -0.751, "asked": 229, "teacher": 18, "sec": 47.87579560279846}
+{"seed": 957000055, "mode": "near", "at": true, "cm": 13.862714159283607, "solved": false, "reason": "DONE", "steps": 163, "reward": 12.523, "asked": 150, "teacher": 94, "sec": 9.98700499534607}
+{"seed": 957000055, "mode": "net", "at": false, "cm": 13.965840302127605, "solved": false, "reason": "FAILED lost", "steps": 322, "reward": -8.687, "asked": 318, "teacher": 0, "sec": 10.48464322090149}
+{"seed": 957000056, "mode": "matters", "at": true, "cm": 58.84767867085492, "solved": false, "reason": "DONE", "steps": 278, "reward": -27.434, "asked": 261, "teacher": 42, "sec": 41.0354380607605}
+{"seed": 957000056, "mode": "near", "at": true, "cm": 4.033795725904394, "solved": true, "reason": "DONE", "steps": 152, "reward": 12.164, "asked": 129, "teacher": 24, "sec": 6.320768356323242}
+{"seed": 957000056, "mode": "net", "at": true, "cm": 46.475885801437634, "solved": false, "reason": "DONE", "steps": 154, "reward": 5.814, "asked": 134, "teacher": 0, "sec": 5.409952163696289}
+{"seed": 957000057, "mode": "matters", "at": false, "cm": 39.41636070651963, "solved": false, "reason": "DONE", "steps": 119, "reward": -46.923, "asked": 104, "teacher": 9, "sec": 29.7163724899292}
+{"seed": 957000057, "mode": "near", "at": false, "cm": 0.0006350660941176063, "solved": false, "reason": "DONE", "steps": 123, "reward": -14.411, "asked": 117, "teacher": 65, "sec": 11.066925764083862}
+{"seed": 957000057, "mode": "net", "at": true, "cm": 37.07488539726934, "solved": false, "reason": "DONE", "steps": 108, "reward": -9.126, "asked": 99, "teacher": 0, "sec": 4.418748140335083}
+{"seed": 957000058, "mode": "matters", "at": false, "cm": 4.473236476397022e-06, "solved": false, "reason": "FAILED not_found", "steps": 30, "reward": -0.486, "asked": 0, "teacher": 0, "sec": 1.2143218517303467}
+{"seed": 957000058, "mode": "near", "at": false, "cm": 4.473236476397022e-06, "solved": false, "reason": "FAILED not_found", "steps": 30, "reward": -0.486, "asked": 0, "teacher": 0, "sec": 1.2491636276245117}
+{"seed": 957000058, "mode": "net", "at": false, "cm": 4.473236476397022e-06, "solved": false, "reason": "FAILED not_found", "steps": 30, "reward": -0.486, "asked": 0, "teacher": 0, "sec": 1.2369718551635742}
+{"seed": 957000059, "mode": "matters", "at": true, "cm": 14.371912422985696, "solved": false, "reason": "DONE", "steps": 183, "reward": 11.754, "asked": 182, "teacher": 14, "sec": 21.662115335464478}
+{"seed": 957000059, "mode": "near", "at": true, "cm": 4.26735016855717e-06, "solved": true, "reason": "DONE", "steps": 154, "reward": 13.465, "asked": 147, "teacher": 68, "sec": 11.810328960418701}
+{"seed": 957000059, "mode": "net", "at": true, "cm": 6.6443663891325, "solved": false, "reason": "DONE", "steps": 110, "reward": 5.797, "asked": 109, "teacher": 0, "sec": 3.3706696033477783}
+{"seed": 957000060, "mode": "matters", "at": true, "cm": 1.0339540628355167e-05, "solved": true, "reason": "DONE", "steps": 93, "reward": 12.876, "asked": 76, "teacher": 2, "sec": 7.336146116256714}
+{"seed": 957000060, "mode": "near", "at": true, "cm": 6.2522717336546465e-06, "solved": true, "reason": "DONE", "steps": 177, "reward": 11.907, "asked": 149, "teacher": 86, "sec": 10.448365926742554}
+{"seed": 957000060, "mode": "net", "at": true, "cm": 1.1639256775597476e-06, "solved": true, "reason": "DONE", "steps": 90, "reward": 12.905, "asked": 73, "teacher": 0, "sec": 3.117288827896118}
+{"seed": 957000061, "mode": "matters", "at": true, "cm": 30.95830028298262, "solved": false, "reason": "DONE", "steps": 203, "reward": 4.163, "asked": 178, "teacher": 13, "sec": 21.328775644302368}
+{"seed": 957000061, "mode": "near", "at": false, "cm": 27.34710341549828, "solved": false, "reason": "FAILED unreachable", "steps": 181, "reward": -3.569, "asked": 160, "teacher": 121, "sec": 15.942553997039795}
+{"seed": 957000061, "mode": "net", "at": false, "cm": 47.675476222116316, "solved": false, "reason": "DONE", "steps": 228, "reward": -6.191, "asked": 207, "teacher": 0, "sec": 10.32816743850708}
+{"seed": 957000062, "mode": "matters", "at": false, "cm": 4.199921046208532, "solved": false, "reason": "FAILED not_found", "steps": 45, "reward": -0.88, "asked": 33, "teacher": 0, "sec": 1.4550504684448242}
+{"seed": 957000062, "mode": "near", "at": false, "cm": 4.199921046208532, "solved": false, "reason": "FAILED not_found", "steps": 45, "reward": -0.88, "asked": 33, "teacher": 0, "sec": 1.5297212600708008}
+{"seed": 957000062, "mode": "net", "at": false, "cm": 4.199921046208532, "solved": false, "reason": "FAILED not_found", "steps": 45, "reward": -0.88, "asked": 33, "teacher": 0, "sec": 1.5097956657409668}
+{"seed": 957000063, "mode": "matters", "at": true, "cm": 3.441236645048266e-06, "solved": true, "reason": "DONE", "steps": 135, "reward": 12.967, "asked": 98, "teacher": 4, "sec": 5.701985120773315}
+{"seed": 957000063, "mode": "near", "at": false, "cm": 7.333787081177395e-06, "solved": false, "reason": "FAILED unreachable", "steps": 229, "reward": -1.11, "asked": 198, "teacher": 101, "sec": 13.79092526435852}
+{"seed": 957000063, "mode": "net", "at": true, "cm": 5.5061470709244436, "solved": false, "reason": "DONE", "steps": 115, "reward": 13.15, "asked": 86, "teacher": 0, "sec": 3.6672658920288086}
+{"seed": 957000064, "mode": "matters", "at": true, "cm": 6.627392444733992, "solved": false, "reason": "DONE", "steps": 213, "reward": 6.393, "asked": 197, "teacher": 2, "sec": 10.296080827713013}
+{"seed": 957000064, "mode": "near", "at": true, "cm": 19.44511052025496, "solved": false, "reason": "DONE", "steps": 94, "reward": -0.925, "asked": 90, "teacher": 22, "sec": 4.721905708312988}
+{"seed": 957000064, "mode": "net", "at": false, "cm": 8.061109783967305, "solved": false, "reason": "DONE", "steps": 93, "reward": -8.88, "asked": 85, "teacher": 0, "sec": 2.8863525390625}
+{"seed": 957000065, "mode": "matters", "at": true, "cm": 6.08987137688276, "solved": false, "reason": "DONE", "steps": 149, "reward": 4.428, "asked": 139, "teacher": 2, "sec": 11.230376720428467}
+{"seed": 957000065, "mode": "near", "at": true, "cm": 1.759806448262812e-05, "solved": true, "reason": "DONE", "steps": 182, "reward": 12.118, "asked": 164, "teacher": 75, "sec": 10.486923933029175}
+{"seed": 957000065, "mode": "net", "at": true, "cm": 1.17143425049383, "solved": true, "reason": "DONE", "steps": 130, "reward": -9.744, "asked": 120, "teacher": 0, "sec": 4.316721677780151}
+{"seed": 957000066, "mode": "matters", "at": false, "cm": 26.07407667177595, "solved": false, "reason": "time", "steps": 400, "reward": -6.163, "asked": 322, "teacher": 6, "sec": 38.00316667556763}
+{"seed": 957000066, "mode": "near", "at": true, "cm": 3.9272851201412773, "solved": true, "reason": "DONE", "steps": 161, "reward": 12.845, "asked": 153, "teacher": 75, "sec": 8.505251169204712}
+{"seed": 957000066, "mode": "net", "at": true, "cm": 27.21561073462241, "solved": false, "reason": "DONE", "steps": 83, "reward": 11.765, "asked": 83, "teacher": 0, "sec": 2.7321877479553223}
+{"seed": 957000067, "mode": "matters", "at": false, "cm": 31.766301351948172, "solved": false, "reason": "time", "steps": 400, "reward": -96.586, "asked": 396, "teacher": 39, "sec": 64.36398720741272}
+{"seed": 957000067, "mode": "near", "at": true, "cm": 9.054012537768302e-06, "solved": true, "reason": "DONE", "steps": 68, "reward": 0.983, "asked": 68, "teacher": 58, "sec": 4.243300914764404}
+{"seed": 957000067, "mode": "net", "at": false, "cm": 23.800207918274026, "solved": false, "reason": "DONE", "steps": 135, "reward": -3.092, "asked": 127, "teacher": 0, "sec": 5.113144636154175}
+{"seed": 957000068, "mode": "matters", "at": false, "cm": 9.943025018831002e-06, "solved": false, "reason": "FAILED unreachable", "steps": 263, "reward": -5.772, "asked": 253, "teacher": 0, "sec": 24.16277837753296}
+{"seed": 957000068, "mode": "near", "at": false, "cm": 1.5420847224759598e-05, "solved": false, "reason": "time", "steps": 400, "reward": -50.004, "asked": 351, "teacher": 81, "sec": 24.83818769454956}
+{"seed": 957000068, "mode": "net", "at": false, "cm": 9.943025018831002e-06, "solved": false, "reason": "FAILED unreachable", "steps": 263, "reward": -5.772, "asked": 253, "teacher": 0, "sec": 10.4514901638031}
+{"seed": 957000069, "mode": "matters", "at": true, "cm": 16.10153583211967, "solved": false, "reason": "DONE", "steps": 93, "reward": 10.316, "asked": 89, "teacher": 7, "sec": 9.609675407409668}
+{"seed": 957000069, "mode": "near", "at": true, "cm": 1.138325323786559e-05, "solved": true, "reason": "DONE", "steps": 203, "reward": 10.769, "asked": 187, "teacher": 107, "sec": 14.581446409225464}
+{"seed": 957000069, "mode": "net", "at": true, "cm": 17.89128960089257, "solved": false, "reason": "DONE", "steps": 139, "reward": -12.847, "asked": 130, "teacher": 0, "sec": 4.87674355506897}
+{"seed": 957000070, "mode": "matters", "at": true, "cm": 24.565356746863223, "solved": false, "reason": "DONE", "steps": 230, "reward": 8.877, "asked": 215, "teacher": 6, "sec": 19.476158142089844}
+{"seed": 957000070, "mode": "near", "at": true, "cm": 3.495997700694292, "solved": true, "reason": "DONE", "steps": 144, "reward": 13.603, "asked": 141, "teacher": 93, "sec": 9.270673274993896}
+{"seed": 957000070, "mode": "net", "at": true, "cm": 14.363521726919942, "solved": false, "reason": "DONE", "steps": 102, "reward": 11.987, "asked": 99, "teacher": 0, "sec": 3.129204034805298}
+{"seed": 957000071, "mode": "matters", "at": false, "cm": 0.5198856341965228, "solved": false, "reason": "FAILED unreachable", "steps": 171, "reward": -7.825, "asked": 160, "teacher": 3, "sec": 16.2776095867157}
+{"seed": 957000071, "mode": "near", "at": false, "cm": 3.168545826721577e-06, "solved": false, "reason": "DONE", "steps": 132, "reward": -1.953, "asked": 117, "teacher": 67, "sec": 7.650339603424072}
+{"seed": 957000071, "mode": "net", "at": false, "cm": 0.5198874622114298, "solved": false, "reason": "FAILED unreachable", "steps": 171, "reward": -7.826, "asked": 160, "teacher": 0, "sec": 3.9886484146118164}
+{"seed": 957000072, "mode": "matters", "at": false, "cm": 9.306009512561134e-06, "solved": false, "reason": "FAILED not_found", "steps": 109, "reward": 2.069, "asked": 93, "teacher": 1, "sec": 13.448120594024658}
+{"seed": 957000072, "mode": "near", "at": true, "cm": 2.8178731636761456, "solved": true, "reason": "DONE", "steps": 171, "reward": 11.834, "asked": 156, "teacher": 125, "sec": 12.679272890090942}
+{"seed": 957000072, "mode": "net", "at": true, "cm": 6.7148850025251186, "solved": false, "reason": "DONE", "steps": 119, "reward": -2.267, "asked": 103, "teacher": 0, "sec": 4.220751762390137}
+{"seed": 957000073, "mode": "matters", "at": true, "cm": 1.777829891198242e-05, "solved": true, "reason": "DONE", "steps": 122, "reward": 13.266, "asked": 108, "teacher": 2, "sec": 11.34650993347168}
+{"seed": 957000073, "mode": "near", "at": true, "cm": 1.361979096078397e-05, "solved": true, "reason": "DONE", "steps": 148, "reward": 13.218, "asked": 124, "teacher": 50, "sec": 9.885601282119751}
+{"seed": 957000073, "mode": "net", "at": true, "cm": 0.38626446190046015, "solved": true, "reason": "DONE", "steps": 94, "reward": 11.794, "asked": 82, "teacher": 0, "sec": 3.8470187187194824}
+{"seed": 957000074, "mode": "matters", "at": false, "cm": 0.41319472474428365, "solved": false, "reason": "FAILED unreachable", "steps": 15, "reward": 0.975, "asked": 14, "teacher": 0, "sec": 2.7913339138031006}
+{"seed": 957000074, "mode": "near", "at": true, "cm": 6.351698542035794e-06, "solved": true, "reason": "DONE", "steps": 36, "reward": 8.911, "asked": 35, "teacher": 35, "sec": 3.1617794036865234}
+{"seed": 957000074, "mode": "net", "at": false, "cm": 0.41319472474428365, "solved": false, "reason": "FAILED unreachable", "steps": 15, "reward": 0.975, "asked": 14, "teacher": 0, "sec": 0.5394303798675537}
+{"seed": 957000075, "mode": "matters", "at": true, "cm": 24.22930413634471, "solved": false, "reason": "DONE", "steps": 191, "reward": -2.177, "asked": 191, "teacher": 6, "sec": 33.765034914016724}
+{"seed": 957000075, "mode": "near", "at": true, "cm": 5.342284449677255e-06, "solved": true, "reason": "DONE", "steps": 137, "reward": 13.592, "asked": 131, "teacher": 63, "sec": 6.981436014175415}
+{"seed": 957000075, "mode": "net", "at": true, "cm": 5.71675319949221, "solved": false, "reason": "DONE", "steps": 116, "reward": -1.778, "asked": 116, "teacher": 0, "sec": 4.610492467880249}
+{"seed": 957000076, "mode": "matters", "at": true, "cm": 48.76414361672648, "solved": false, "reason": "DONE", "steps": 184, "reward": 1.507, "asked": 179, "teacher": 19, "sec": 22.614994287490845}
+{"seed": 957000076, "mode": "near", "at": false, "cm": 9.285085250101146, "solved": false, "reason": "FAILED not_found", "steps": 69, "reward": -7.706, "asked": 67, "teacher": 46, "sec": 5.1687352657318115}
+{"seed": 957000076, "mode": "net", "at": false, "cm": 11.748939325427257, "solved": false, "reason": "FAILED not_found", "steps": 17, "reward": -0.188, "asked": 15, "teacher": 0, "sec": 0.6133003234863281}
+{"seed": 957000077, "mode": "matters", "at": false, "cm": 4.864791095622593, "solved": false, "reason": "FAILED unreachable", "steps": 32, "reward": 0.288, "asked": 17, "teacher": 2, "sec": 3.9942452907562256}
+{"seed": 957000077, "mode": "near", "at": true, "cm": 5.62369995804267e-06, "solved": true, "reason": "DONE", "steps": 117, "reward": 9.828, "asked": 95, "teacher": 73, "sec": 6.87225079536438}
+{"seed": 957000077, "mode": "net", "at": true, "cm": 31.881740307640307, "solved": false, "reason": "DONE", "steps": 119, "reward": 0.685, "asked": 102, "teacher": 0, "sec": 4.034902095794678}
+{"seed": 957000078, "mode": "matters", "at": true, "cm": 23.739168383184285, "solved": false, "reason": "DONE", "steps": 142, "reward": -0.338, "asked": 114, "teacher": 16, "sec": 13.259257793426514}
+{"seed": 957000078, "mode": "near", "at": true, "cm": 1.0744563165518643e-05, "solved": true, "reason": "DONE", "steps": 121, "reward": -1.295, "asked": 108, "teacher": 56, "sec": 8.216631412506104}
+{"seed": 957000078, "mode": "net", "at": true, "cm": 31.45762181588372, "solved": false, "reason": "DONE", "steps": 100, "reward": 0.818, "asked": 83, "teacher": 0, "sec": 3.0276198387145996}
+{"seed": 957000079, "mode": "matters", "at": false, "cm": 9.946954661848629, "solved": false, "reason": "FAILED not_found", "steps": 26, "reward": -0.184, "asked": 26, "teacher": 3, "sec": 6.170163631439209}
+{"seed": 957000079, "mode": "near", "at": false, "cm": 1.2367615376242392e-06, "solved": false, "reason": "FAILED not_found", "steps": 70, "reward": -5.306, "asked": 70, "teacher": 66, "sec": 4.764814615249634}
+{"seed": 957000079, "mode": "net", "at": false, "cm": 19.27893399832517, "solved": false, "reason": "DONE", "steps": 90, "reward": -22.754, "asked": 90, "teacher": 0, "sec": 2.9855029582977295}
