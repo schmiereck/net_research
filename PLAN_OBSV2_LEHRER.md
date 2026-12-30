@@ -87,3 +87,10 @@ Zusammen 4000 Lehrer-Aufgaben statt 10 000, davon 1600 avoid, rund 0,4 Mio. besc
 5. PPO nur, wenn 4 knapp verfehlt wird, und dann als eigener Entschluss.
 
 Ausgangspunkt auf Satz C: Schüler mit Schalter 69, Lehrer 90; in den 109 anderen Aufgaben mit naher Markierung Schüler 60, Lehrer 71, `o2m_p1_s3` 75.
+
+## Vorgemerkt für ein späteres obs_v2-Training (2026-12-30, nichts gestartet, nur auf Thomas' Entscheidung)
+Stand: Umfahren mit Übergabe ist angenommen und fährt als `robot_v5`.
+
+1. **Verdeckte Zieldose** (Diagnose HighLevel, wiki/20 §13.31): In 21 von 400 Abnahmefahrten wird die Zieldose nicht gefunden, in 15 davon steht eine andere davor; der Roboter dreht sich auf der Stelle, statt seitlich freizufahren. `ppo_e6_s0` allein: 24 von 400. Dafür Szenen mit verdeckter Zieldose, und Fortschritt im Training am wahren Abstand statt am gesehenen.
+2. **Zweite Dose im Tor danebenstellen** (Idee Thomas): In einem Teil der Tor-Aufgaben steht schon eine fremde Dose im Tor. Sanfter Druck über die Strafe fürs Verschieben und eine Toleranz bis rund 14 cm, kein hartes Kriterium.
+3. **Vorher prüfen:** die Strafen für eine falsche Dose im Schieber (−0,8 / −1,0 in jedem Schritt), HexaPush 580602f oder neuer.
