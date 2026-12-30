@@ -165,7 +165,7 @@ def measure(net, d, idx):
 
 
 def fit(tag, data, seed, a):
-    """clone the labels of all rounds, starting from o2m_p1_s3; the value learns the returns of whoever drove"""
+    """clone the labels of all rounds, starting from o2m_p1_s3; the value head learns the returns of whoever drove"""
     import torch
     import torch.nn.functional as F
     hexapush()
@@ -191,7 +191,8 @@ def fit(tag, data, seed, a):
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, a.epochs, eta_min=a.lr / 20)
 
     def losses(o, m, g, w, r):
-        lg, v = net(o)
+        h = net.body(o)
+        lg, v = net.policy(h), net.value(h.detach()).squeeze(-1)      # the value must not bend the body: its error is far larger than the answer's (run t1)
         ce = -(g * torch.log_softmax(lg.masked_fill(~m, -1e9), -1)).sum(1)
         return (ce * w).sum() / w.sum(), F.mse_loss(v, r)
 
