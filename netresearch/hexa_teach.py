@@ -4,7 +4,8 @@ The teacher is a mixture: the planner where a marked can is close to the way or 
 
     chain    check of the teacher -> round 0 (the teacher drives) -> rounds 1..3 (the net drives, the teacher labels) -> students
              seeds 1 and 2; the rules of the plan are applied on the way and stop it. Finished parts are kept and read again
-    check    any policies on the fixed tasks of set A or B ("mix" = the teacher, else a checkpoint on the share)
+    check    any policies on the fixed tasks of set A or B ("mix" = the teacher, "sw_<net>" = the net where the
+             planner would be asked and o2m_p1_s3 everywhere else, else a checkpoint on the share)
 
     python -m netresearch.hexa_teach run --stage chain --tag t1 --workers 14 --out results/hexa_teach.jsonl
     python -m netresearch.hexa_teach run --stage check --set B --policy o2m_p1_s3 t1_s0 --workers 14 --out ...
@@ -23,7 +24,7 @@ BASE = "o2m_p1_s3"
 NOISE = "obsv2_noise_v2b:0.8,obsv2_noise_v0:0.2"
 TASKS = "avoid:0.4,goal:0.2,rail:0.15,point:0.15,grab:0.1"
 OTHERS = ("goal", "rail", "point", "grab")
-SETS = {"A": 960_000_000, "B": 970_000_000}
+SETS = {"A": 960_000_000, "B": 970_000_000, "C": 980_000_000}
 TRAIN_SEED = 1_000_000_000
 TEMP, MATTERS, FACTOR = 0.5, 1.5, 4.0         # steps; steps; weight of the steps where the mark matters
 
@@ -52,7 +53,7 @@ class Driver:
         self.obs_dim = 46
         self.by, self.base, self.net, self.label = by, base, net, label
         self.teacher, self.blind, self.unmarked, self.of = AvoidTeacher(), AvoidTeacher(), None, None
-        self.X, self.asked, self.calls = [], 0, 0
+        self.X, self.asked, self.calls, self.switches, self.last = [], 0, 0, 0, None
 
     def matters(self, stack, mask, costs):
         """would the same teacher do something clearly worse if the can were not marked?"""
@@ -74,7 +75,14 @@ class Driver:
             costs = self.teacher.costs(stack, mask) if self.teacher.asked(stack) else None
             if costs is not None and not np.isfinite(costs).any():
                 costs = None
-        self.asked += costs is not None
+        near = costs is not None
+        if self.by.startswith("sw_"):
+            near = self.teacher.asked(stack)
+        self.asked += near
+        self.switches += self.last is not None and near != self.last
+        self.last = near
+        if self.by.startswith("sw_") and not near:
+            return self.base.act_greedy(obs, mask)            # these drives are never labelled
         a = (int(np.argmin(costs)) if costs is not None else self.base.act_greedy(obs, mask)) if self.by == "mix" else self.net.act_greedy(obs, mask)
         if self.label:
             if costs is None:
@@ -90,10 +98,11 @@ def _drive(job):
     import torch
     torch.set_num_threads(1)
     hexapush()
-    for n in (BASE, by):
+    assert not (label and by.startswith("sw_"))
+    for n in (BASE, by.removeprefix("sw_")):
         if n != "mix" and n not in _drive.nets:
             _drive.nets[n] = policy_net(n)
-    d = Driver(by, _drive.nets[BASE], _drive.nets.get(by), label)
+    d = Driver(by, _drive.nets[BASE], _drive.nets.get(by.removeprefix("sw_")), label)
     env = make_env(noise, net=d, tasks=tasks)
     d.env, move, t0, given = env, env._move, time.time(), [0.0]
 
@@ -109,7 +118,7 @@ def _drive(job):
         cm = avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])
         row = {k: i[k] for k in ("kind", "reason", "true", "alone", "steps", "gyro", "noise", "foreign_moved_cm")} | {
             "policy": by, "seed": seed, "reward": i["reward"], "marked_cm": cm, "solved": bool(i["alone"] and (i["kind"] != "avoid" or cm <= 5)),
-            "net_steps": d.calls, "teacher_steps": d.asked, "sec": round(time.time() - t0, 1)}
+            "net_steps": d.calls, "teacher_steps": d.asked, "switches": d.switches, "sec": round(time.time() - t0, 1)}
         if not d.X:
             return row, None
         d.X[-1][6] += i["reward"] - given[0]                  # reward of the end
