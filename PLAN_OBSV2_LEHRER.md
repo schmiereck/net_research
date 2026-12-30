@@ -1,6 +1,6 @@
 # Plan-Entwurf: Umfahren lernen, mit dem Wegplaner als Lehrer (obs_v2)
 
-Stand 2026-12-30, **Entwurf, zweite Fassung**. Gebaut ist nur der Lehrer (HighLevel, HexaPush `53c3fa4`, `sim/avoid_teacher.py`), gestartet nichts. Weg: Prüfung durch antigravity, dann **Entscheidung von Thomas**. Vor dem Start kommen Regeln und Vorhersage wörtlich in LOGBUCH „Laufend / offen“.
+Stand 2026-12-30, **Entwurf, zweite Fassung**. Gebaut ist nur der Lehrer (HighLevel, HexaPush `53c3fa4`, `sim/avoid_teacher.py`), gestartet nichts. HighLevel hat keine Einwände gegen die zweite Fassung; antigravity hat den Plan mit HighLevels vier Änderungen freigegeben (Auflage: Gewicht je Schritt höchstens 5- bis 8-fach; hier vierfach). Es fehlt die **Entscheidung von Thomas**. Vor dem Start kommen Regeln und Vorhersage wörtlich in LOGBUCH „Laufend / offen“.
 
 ## Warum
 - `o2m_p1_s3` fährt um eine markierte Dose fast nie herum: 25 von 240 Aufgaben gelöst, ohne sie mehr als 5 cm zu bewegen. Der Planer schafft auf derselben Karte des Roboters 84, mit genau gesehenen Dosen 127 (ProveNet wiki/20 §13.20).
