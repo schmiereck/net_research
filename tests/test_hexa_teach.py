@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from netresearch.hexa_teach import FACTOR, compare, masked_softmax, sign_p, soften
+from netresearch.hexa_teach import FACTOR, Driver, compare, good_enough, masked_softmax, sign_p, soften
 
 
 def test_soften_keeps_order_and_leaves_out_the_impossible():
@@ -28,3 +28,28 @@ def test_compare_counts_pairs():
     new = {("avoid", i): row(i > 0, True) for i in range(10)} | {(k, 0): row(k != "rail", k != "rail") for k in kinds}
     r = compare({"new": new, "o2m_p1_s3": ref}, "new", "A")
     assert (r["avoid_solved"], r["won"], r["lost"], r["marked_over_5cm"]) == (9, 8, 1, 1) and r["others_points"] == -25.0 and FACTOR == 4.0
+
+
+def test_switch_asks_the_student_only_near_a_marked_can():
+    class Net:
+        def __init__(self, a): self.a = a
+        def act_greedy(self, obs, mask=None): return self.a
+        def logits(self, obs): return np.eye(7)[self.a]
+    class Teacher:
+        def asked(self, near): return near
+        def costs(self, near, mask): return np.array([np.inf, 3.0, 1.0, 9.0, 9.0, 9.0, 9.0], np.float32)
+    d = Driver.__new__(Driver)
+    d.by, d.base, d.net, d.label, d.teacher = "sw_x", Net(1), Net(4), True, Teacher()
+    d.X, d.asked, d.calls, d.switches, d.last, d.matters = [], 0, 0, 0, None, lambda *a: False
+    class Env: pass
+    d.env, did = Env(), []
+    for near in (False, True, True, False):
+        d.env.stack = near
+        did.append(d.act_greedy(np.zeros(46), np.ones(7, bool)))
+    assert did == [1, 4, 4, 1] and (d.asked, d.switches, len(d.X)) == (2, 2, 4)
+    assert [int(np.argmax(x[3])) for x in d.X] == [1, 2, 2, 1] and [bool(np.isfinite(x[4]).any()) for x in d.X] == [False, True, True, False]
+
+
+def test_bar_of_the_second_attempt():
+    r = {"avoid_solved": 60, "won": 40, "lost": 5, "p": 1e-6, "others_points": -3.0}
+    assert good_enough(r) and not good_enough({**r, "avoid_solved": 59}) and not good_enough({**r, "others_points": -3.25}) and not good_enough({**r, "won": 5, "lost": 40})

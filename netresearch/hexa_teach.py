@@ -4,6 +4,9 @@ The teacher is a mixture: the planner where a marked can is close to the way or 
 
     chain    check of the teacher -> round 0 (the teacher drives) -> rounds 1..3 (the net drives, the teacher labels) -> students
              seeds 1 and 2; the rules of the plan are applied on the way and stop it. Finished parts are kept and read again
+    student  second attempt, two nets with a switch: the student learns from the planner's steps only and drives only where the
+             planner would be asked, o2m_p1_s3 everywhere else. First from the data at hand, then --more rounds driven that way.
+             Set D after every round, set B only if the last round passes on D
     check    any policies on the fixed tasks of set A or B ("mix" = the teacher, "sw_<net>" = the net where the
              planner would be asked and o2m_p1_s3 everywhere else, else a checkpoint on the share)
 
@@ -24,7 +27,8 @@ BASE = "o2m_p1_s3"
 NOISE = "obsv2_noise_v2b:0.8,obsv2_noise_v0:0.2"
 TASKS = "avoid:0.4,goal:0.2,rail:0.15,point:0.15,grab:0.1"
 OTHERS = ("goal", "rail", "point", "grab")
-SETS = {"A": 960_000_000, "B": 970_000_000, "C": 980_000_000}
+SETS = {"A": 960_000_000, "B": 970_000_000, "C": 980_000_000, "D": 990_000_000,
+        "tryD": 1_009_000_000, "tryB": 1_019_000_000}      # try-outs of the program must not see the real sets
 TRAIN_SEED = 1_000_000_000
 TEMP, MATTERS, FACTOR = 0.5, 1.5, 4.0         # steps; steps; weight of the steps where the mark matters
 
@@ -75,15 +79,12 @@ class Driver:
             costs = self.teacher.costs(stack, mask) if self.teacher.asked(stack) else None
             if costs is not None and not np.isfinite(costs).any():
                 costs = None
-        near = costs is not None
-        if self.by.startswith("sw_"):
-            near = self.teacher.asked(stack)
+        sw = self.by.startswith("sw_")
+        near = self.teacher.asked(stack) if sw else costs is not None
         self.asked += near
         self.switches += self.last is not None and near != self.last
         self.last = near
-        if self.by.startswith("sw_") and not near:
-            return self.base.act_greedy(obs, mask)            # these drives are never labelled
-        a = (int(np.argmin(costs)) if costs is not None else self.base.act_greedy(obs, mask)) if self.by == "mix" else self.net.act_greedy(obs, mask)
+        a = (int(np.argmin(costs)) if costs is not None else self.base.act_greedy(obs, mask)) if self.by == "mix" else (self.base if sw and not near else self.net).act_greedy(obs, mask)
         if self.label:
             if costs is None:
                 goal, c, w = masked_softmax(self.base.logits(obs), m), np.full(7, np.nan, np.float32), 1.0
@@ -98,7 +99,6 @@ def _drive(job):
     import torch
     torch.set_num_threads(1)
     hexapush()
-    assert not (label and by.startswith("sw_"))
     for n in (BASE, by.removeprefix("sw_")):
         if n != "mix" and n not in _drive.nets:
             _drive.nets[n] = policy_net(n)
@@ -173,8 +173,8 @@ def measure(net, d, idx):
     return out
 
 
-def fit(tag, data, seed, a):
-    """clone the labels of all rounds, starting from o2m_p1_s3; the value head learns the returns of whoever drove"""
+def fit(tag, data, seed, a, planner_only=False):
+    """clone the labels of all rounds (planner_only: of the planner's steps), starting from o2m_p1_s3; the value head learns the returns of whoever drove"""
     import torch
     import torch.nn.functional as F
     hexapush()
@@ -190,6 +190,9 @@ def fit(tag, data, seed, a):
         off = int(z["episode_id"].max()) + 1
         parts.append(z)
     d = {k: np.concatenate([p[k] for p in parts]) for k in ("obs", "mask", "goal", "costs", "weight", "ret", "episode_id")}
+    if planner_only:
+        q = np.isfinite(d["costs"]).any(1)
+        d = {k: v[q] for k, v in d.items()}
     ids = np.unique(d["episode_id"])
     np.random.default_rng(seed).shuffle(ids)
     va = np.isin(d["episode_id"], ids[:max(1, len(ids) // 10)])
@@ -221,7 +224,7 @@ def fit(tag, data, seed, a):
             print("fit", tag, e, round(now, 4), flush=True)
     net.load_state_dict(best[1])
     save_rl_checkpoint(net, rl_dir() / f"{tag}.pt", extra={"stage": "teach", "data": list(data), "init": BASE})
-    return {"stage": "fit", "tag": tag, "data": list(data), "seed": seed, "n_train": int((~va).sum()), "n_val": int(va.sum()), "ce_start": round(start, 4), "ce_best": round(best[0], 4), "best_epoch": best[2],
+    return {"stage": "fit", "tag": tag, "data": list(data), "seed": seed, "planner_only": planner_only, "n_train": int((~va).sum()), "n_val": int(va.sum()), "ce_start": round(start, 4), "ce_best": round(best[0], 4), "best_epoch": best[2],
             "train": measure(net, d, ~va), "val": measure(net, d, va), "minutes": round((time.time() - t0) / 60, 1)}
 
 
@@ -295,11 +298,51 @@ def chain(a, say):
             look(f"{a.tag}_s{s}")
 
 
+def good_enough(r):
+    """the bar of the second attempt, the same on set D and on set B"""
+    return bool(r["avoid_solved"] >= 60 and r["won"] > r["lost"] and r["p"] < 0.01 and r["others_points"] >= -3)
+
+
+def student(a, say):
+    G, D, B = {}, *(("tryD", "tryB") if a.ignore_rules else ("D", "B"))
+
+    def look(p, which=D):
+        g = G.setdefault(which, {})
+        g.update(check([x for x in dict.fromkeys((BASE, p)) if x not in g], which, a))
+        r = compare(g, p, which)
+        q = [k for k in g[p] if k[0] != "avoid" and g[p][k]["teacher_steps"] > 0]
+        if p != BASE and q:                                   # the other tasks in which student or planner were asked at all
+            r["asked_others"] = {"n": len(q), "alone": sum(g[p][k]["alone"] for k in q), "base": sum(g[BASE][k]["alone"] for k in q)}
+        r["switches_med"] = float(np.median([x["switches"] for k, x in g[p].items() if k[0] == "avoid"]))
+        r["off_table"] = [k[1] for k, x in g[p].items() if x["reason"] == "off_table"]
+        return say(r)
+    look(BASE)
+    data = [f"{a.data_tag}_r{k}_data" for k in range(4)]
+    for k in range(a.more + 1):
+        if k:
+            t = f"{a.tag}_r{k}_data"
+            say(collect(t, f"sw_{a.tag}_r{k - 1}", a.episodes, TRAIN_SEED + 1_000_000 * (3 + k), a))
+            data.append(t)
+        say(fit(f"{a.tag}_r{k}", data, 0, a, planner_only=True))
+        r = look(f"sw_{a.tag}_r{k}")
+    ok = good_enough(r)                                       # the last round counts, not the best one
+    say({"stage": "rule", "rule": "last round on set D", "passed": ok})
+    if ok or a.ignore_rules:
+        look(BASE, B)
+        say({"stage": "rule", "rule": "confirmed on set B", "passed": good_enough(look(f"sw_{a.tag}_r{a.more}", B))})
+    look("mix")
+    for s in (1, 2):                                          # how much a start value matters; nothing is chosen from these
+        say(fit(f"{a.tag}_s{s}", data, s, a, planner_only=True))
+        look(f"sw_{a.tag}_s{s}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["run"])
-    ap.add_argument("--stage", required=True, choices=["chain", "check"])
+    ap.add_argument("--stage", required=True, choices=["chain", "student", "check"])
     ap.add_argument("--tag", default="t1")
+    ap.add_argument("--data-tag", default="t1", help="student: the rounds 0..3 of this chain are learned from first")
+    ap.add_argument("--more", type=int, default=2, help="student: rounds driven with the switch")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--out", default="")
@@ -328,6 +371,8 @@ def main():
         return r
     if a.stage == "chain":
         chain(a, say)
+    elif a.stage == "student":
+        student(a, say)
     else:
         ps = list(dict.fromkeys([BASE] + a.policy))
         G = check(ps, a.set, a)
