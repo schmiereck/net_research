@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from netresearch.hexa_teach import FACTOR, Driver, compare, good_enough, masked_softmax, sign_p, soften, switch_of
+from netresearch.hexa_teach import FACTOR, Driver, compare, good_enough, masked_softmax, sign_p, soften, switch_of, nets_of
 
 
 def test_soften_keeps_order_and_leaves_out_the_impossible():
@@ -46,7 +46,7 @@ def test_switch_asks_the_student_only_near_a_marked_can():
     class Env: pass
     d.env, did = Env(), []
     for near in (False, True, True, False):
-        d.env.stack = SimpleNamespace(near=near, order="a", no_progress_steps=0)
+        d.env.stack = SimpleNamespace(near=near, order="a", no_progress_steps=0, rl=SimpleNamespace(obs_v2=None))
         did.append(d.act_greedy(np.zeros(46), np.ones(7, bool)))
     assert did == [1, 4, 4, 1] and (d.asked, d.switches, len(d.X)) == (2, 2, 4)
     assert [int(np.argmax(x[3])) for x in d.X] == [1, 2, 2, 1] and [bool(np.isfinite(x[4]).any()) for x in d.X] == [False, True, True, False]
@@ -65,6 +65,10 @@ def test_handover_lasts_until_the_order_ends():
     d.X, d.asked, d.calls, d.switches, d.last, d.running, d.used, d.over = [], 0, 0, 0, None, None, 0, False
     did = []
     for order, stuck in (("a", 0), ("a", 20), ("a", 0), ("b", 0), ("b", 0), ("b", 0), ("b", 0), ("b", 0), ("c", 0)):
-        d.env = SimpleNamespace(stack=SimpleNamespace(order=order, no_progress_steps=stuck))
+        d.env = SimpleNamespace(stack=SimpleNamespace(order=order, no_progress_steps=stuck, rl=SimpleNamespace(obs_v2=None)))
         did.append(d.act_greedy(np.zeros(46), np.ones(7, bool)))
     assert did == [4, 1, 1, 4, 4, 4, 1, 1, 4] and d.asked == 5
+
+
+def test_names_of_the_two_nets():
+    assert nets_of("sh10-40_t2_r2@today") == ("today", "t2_r2") and nets_of("today") == ("o2m_p1_s3", "today") and nets_of("sw_x") == ("o2m_p1_s3", "x")

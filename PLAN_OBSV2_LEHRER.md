@@ -76,7 +76,7 @@ Zusammen 4000 Lehrer-Aufgaben statt 10 000, davon 1600 avoid, rund 0,4 Mio. besc
 - In mehr als der Hälfte der gefragten Schritte, in denen die Markierung nicht zählt, wählt der Planer eine andere Aktion als das Netz, die nach seiner Rechnung über 1,5 Schritte besser ist. Das ist zum Teil nur ein anderer Fahrstil. Der Schüler lernt ihn mit, darum die 3-Punkte-Grenze bei den anderen Aufgaben.
 
 ## Zweiter Versuch (Thomas' Go 2026-12-30; genaue Regeln und Vorhersage im LOGBUCH)
-**Ergebnis 2026-12-30:** `t2_r2` besteht Satz D (61 von 240, andere −2,0 Punkte) und Satz B (76, −2,75), beides knapp. Weiter mit der Abnahme durch HighLevel, kein PPO. Näheres im LOGBUCH.
+**Ergebnis 2026-12-30:** `t2_r2` besteht Satz D (61 von 240, andere −2,0 Punkte) und Satz B (76, −2,75), beides knapp. Die Dose kam dabei seltener an; nach Thomas' Vorgabe (lieber abliefern) deshalb mit Übergabe 10-40 an das alte Netz, bestanden auf Satz E. Kein PPO. Näheres im LOGBUCH.
 
 **Bauform** (antigravity, wiki/20 §13.23): zwei 2×128-Netze, `asked()` wählt je Schritt. Nahe einer markierten Dose fährt der Schüler, sonst `o2m_p1_s3` unverändert. obs_v2 bleibt bei 46 Werten. Das löst nur markierte Dosen; unmarkierte werden weiter mitgeschoben.
 

@@ -10,6 +10,8 @@ The teacher is a mixture: the planner where a marked can is close to the way or 
     handover "deliver first" (user 2026-12-30): the student drives around, but once an order has made no way for P steps, or the
              student has driven B steps of it, o2m_p1_s3 drives that order to its end ("sh<P>-<B>_<net>"). No learning. P and B are
              chosen on set H, judged once on set E
+    base     the same handover on top of the net of the robot ("<name>@today", ppo_e6_s0 with its own 36 values) and of o2m_p1_s3,
+             tasks with a goal as target only: the old net knows no other target. Set F
     check    any policies on the fixed tasks of set A or B ("mix" = the teacher, "sw_<net>" = the net where the
              planner would be asked and o2m_p1_s3 everywhere else, else a checkpoint on the share)
 
@@ -30,7 +32,7 @@ BASE = "o2m_p1_s3"
 NOISE = "obsv2_noise_v2b:0.8,obsv2_noise_v0:0.2"
 TASKS = "avoid:0.4,goal:0.2,rail:0.15,point:0.15,grab:0.1"
 OTHERS = ("goal", "rail", "point", "grab")
-SETS = {"A": 960_000_000, "B": 970_000_000, "C": 980_000_000, "D": 990_000_000, "H": 1_040_000_000, "E": 1_050_000_000,
+SETS = {"A": 960_000_000, "B": 970_000_000, "C": 980_000_000, "D": 990_000_000, "H": 1_040_000_000, "E": 1_050_000_000, "F": 1_060_000_000,
         "tryD": 1_009_000_000, "tryB": 1_019_000_000}      # try-outs of the program must not see the real sets
 TRAIN_SEED = 1_000_000_000
 TEMP, MATTERS, FACTOR = 0.5, 1.5, 4.0         # steps; steps; weight of the steps where the mark matters
@@ -52,6 +54,12 @@ def switch_of(name):
     return None if not m else (m[1], math.inf, math.inf) if m[1] else (m[4], int(m[2]), int(m[3]))
 
 
+def nets_of(by):
+    """-> (names of the base net, of the second net)"""
+    by, _, base = by.partition("@")
+    return base or BASE, (switch_of(by) or (by,))[0]
+
+
 def masked_softmax(logits, mask):
     x = np.where(mask, np.asarray(logits, np.float64), -np.inf)
     x = np.exp(x - x.max())
@@ -63,7 +71,8 @@ class Driver:
 
     def __init__(self, by, base, net, label):
         from sim.avoid_teacher import AvoidTeacher
-        self.obs_dim = 46
+        by = by.partition("@")[0]
+        self.obs_dim = (base if by == "mix" or switch_of(by) else net).obs_dim        # an old net gets the 36 values it knows, as on the robot
         self.by, self.base, self.net, self.label = by, base, net, label
         self.teacher, self.blind, self.unmarked, self.of = AvoidTeacher(), AvoidTeacher(), None, None
         self.X, self.asked, self.calls, self.switches, self.last = [], 0, 0, 0, None
@@ -100,7 +109,7 @@ class Driver:
         self.asked += near
         self.switches += self.last is not None and near != self.last
         self.last = near
-        a = (int(np.argmin(costs)) if costs is not None else self.base.act_greedy(obs, mask)) if self.by == "mix" else (self.base if sw and not near else self.net).act_greedy(obs, mask)
+        a = (int(np.argmin(costs)) if costs is not None else self.base.act_greedy(obs, mask)) if self.by == "mix" else (self.base.act_greedy(obs, mask) if sw and not near else self.net.act_greedy(stack.rl.obs_v2 if sw else obs, mask))
         if self.label:
             if costs is None:
                 goal, c, w = masked_softmax(self.base.logits(obs), m), np.full(7, np.nan, np.float32), 1.0
@@ -115,10 +124,11 @@ def _drive(job):
     import torch
     torch.set_num_threads(1)
     hexapush()
-    for n in (BASE, (switch_of(by) or (by,))[0]):
+    names = nets_of(by)
+    for n in names:
         if n != "mix" and n not in _drive.nets:
             _drive.nets[n] = policy_net(n)
-    d = Driver(by, _drive.nets[BASE], _drive.nets.get((switch_of(by) or (by,))[0]), label)
+    d = Driver(by, _drive.nets[names[0]], _drive.nets.get(names[1]), label)
     env = make_env(noise, net=d, tasks=tasks)
     d.env, move, t0, given = env, env._move, time.time(), [0.0]
 
@@ -134,7 +144,7 @@ def _drive(job):
         cm = avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])
         row = {k: i[k] for k in ("kind", "reason", "true", "alone", "steps", "gyro", "noise", "foreign_moved_cm")} | {
             "policy": by, "seed": seed, "reward": i["reward"], "marked_cm": cm, "solved": bool(i["alone"] and (i["kind"] != "avoid" or cm <= 5)),
-            "net_steps": d.calls, "teacher_steps": d.asked, "switches": d.switches, "sec": round(time.time() - t0, 1)}
+            **at_goal(env, i), "net_steps": d.calls, "teacher_steps": d.asked, "switches": d.switches, "sec": round(time.time() - t0, 1)}
         if not d.X:
             return row, None
         d.X[-1][6] += i["reward"] - given[0]                  # reward of the end
@@ -144,6 +154,19 @@ def _drive(job):
 
 
 _drive.nets = {}
+
+
+def at_goal(env, i):
+    """to_goal: the target is a goal board; at_14: delivered if a can up to 14 cm beside its middle counts, too (user 2026-12-30)"""
+    from robot.language.geometry import CAN_R
+    from robot.language.resolver import goal_margin
+    from robot.language.world import WorldState
+    g, to = env._goal, any(c.startswith("<TRANSPORT _ <in_front_of near _ <goal") for c in env.stack.commands)
+    if not to or g is None or i["reason"] != "DONE":
+        return {"to_goal": to, "at_14": False}
+    x, y = env.cans[env.tc]
+    w = WorldState(tuple(env.pose), {k: tuple(env.cans[k]) for k in range(4)})
+    return {"to_goal": to, "at_14": bool(abs(y - g.anchor.xy[1]) <= 0.14 and goal_margin(g, (x, g.anchor.xy[1]), CAN_R, w) >= 0)}
 
 
 def drives(jobs, workers):
@@ -254,7 +277,7 @@ def sign_p(won, lost):
 def check(policies, which, a):
     """240 avoid tasks and 100 of every other kind, the same for all; what was driven before is read again. -> {policy: {(kind, seed): row}}"""
     todo, G = [], {}
-    kinds = [("avoid", a.n_avoid)] + [(k, a.n_other) for k in OTHERS]
+    kinds = [("avoid", a.n_avoid)] + [(k, a.n_other) for k in a.others]
     for p in policies:
         f = rl_dir() / f"{a.tag}_check{which}_{p}.jsonl"
         G[p] = {(r["kind"], r["seed"]): r for r in map(json.loads, open(f, encoding="utf-8"))} if f.exists() else {}
@@ -277,7 +300,7 @@ def compare(G, p, which, ref=BASE):
     return {"stage": "check", "set": which, "policy": p, "avoid_n": len(av), "avoid_solved": sum(q[k]["solved"] for k in av), "avoid_at_target": sum(q[k]["alone"] for k in av),
             "marked_over_5cm": sum(q[k]["marked_cm"] > 5 for k in av), "avoid_reward": round(float(np.mean([q[k]["reward"] for k in av])), 2), "avoid_steps_med": float(np.median([q[k]["steps"] for k in av])),
             "won": won, "lost": lost, "p": sign_p(won, lost), "others_alone%": m(q, ot, "alone"), "others_points": round(m(q, ot, "alone") - m(o, ot, "alone"), 2),
-            "by_kind": {kind: m(q, [k for k in ot if k[0] == kind], "alone") for kind in OTHERS}, "sec_per_avoid_task": round(float(np.mean([q[k]["sec"] for k in av])), 1)}
+            "by_kind": {kind: m(q, [k for k in ot if k[0] == kind], "alone") for kind in OTHERS if any(k[0] == kind for k in ot)}, "sec_per_avoid_task": round(float(np.mean([q[k]["sec"] for k in av])), 1)}
 
 
 def chain(a, say):
@@ -371,10 +394,24 @@ def handover(a, say):
          "passed": bool(r["avoid_at_target"] >= o["avoid_at_target"] - 0.05 * len(k) and r["won"] > r["lost"] and r["p"] < 0.01 and r["others_points"] >= -3)})
 
 
+def base(a, say):
+    """does the handover also work on top of the net the robot has today?"""
+    net = a.policy[0]
+    names = [BASE, net, "today", f"{net}@today"]
+    G = {p: {k: r for k, r in g.items() if k[0] != "avoid" or r["to_goal"]} for p, g in check(names, "F", a).items()}
+    ks = [k for k in G[BASE] if k[0] == "avoid"]
+    for p, ref in ((BASE, "today"), (net, BASE), (f"{net}@today", "today"), (f"{net}@today", net)):
+        r, o = compare(G, p, "F", ref), compare(G, ref, "F", ref)
+        d = {f: [sum(G[p][k][f] and not G[ref][k][f] for k in ks), sum(G[ref][k][f] and not G[p][k][f] for k in ks)] for f in ("alone", "at_14")}
+        say({**r, "ref": ref, "at_target_won_lost": d["alone"], "at_target_p": sign_p(*d["alone"]), "at_14": sum(G[p][k]["at_14"] for k in ks), "at_14_won_lost": d["at_14"],
+             "passed": bool(r["avoid_at_target"] >= o["avoid_at_target"] - 0.05 * len(ks) and r["won"] > r["lost"] and r["p"] < 0.01 and r["others_points"] >= -3)})
+    say({"stage": "base", "today": {f: sum(G["today"][k][f] for k in ks) for f in ("alone", "solved", "at_14")}, "n": len(ks)})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["run"])
-    ap.add_argument("--stage", required=True, choices=["chain", "student", "handover", "check"])
+    ap.add_argument("--stage", required=True, choices=["chain", "student", "handover", "base", "check"])
     ap.add_argument("--tag", default="t1")
     ap.add_argument("--data-tag", default="t1", help="student: the rounds 0..3 of this chain are learned from first")
     ap.add_argument("--more", type=int, default=2, help="student: rounds driven with the switch")
@@ -388,6 +425,7 @@ def main():
     ap.add_argument("--episodes", type=int, default=1000)
     ap.add_argument("--n-avoid", type=int, default=240)
     ap.add_argument("--n-other", type=int, default=100)
+    ap.add_argument("--others", nargs="+", default=list(OTHERS))
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--gamma", type=float, default=0.99)
@@ -410,6 +448,8 @@ def main():
         student(a, say)
     elif a.stage == "handover":
         handover(a, say)
+    elif a.stage == "base":
+        base(a, say)
     else:
         ps = list(dict.fromkeys([BASE] + a.policy))
         G = check(ps, a.set, a)
