@@ -74,3 +74,14 @@ Zusammen 4000 Lehrer-Aufgaben statt 10 000, davon 1600 avoid, rund 0,4 Mio. besc
 - 30 „not_found“ und 45 falsche DONE von 240 haben auch der Planer und das heutige Netz. Das behebt dieses Training nicht.
 - Die Mischung braucht im Median 144 Schritte, das Netz 107 (80 Übungsaufgaben). Der Schüler könnte diese Langsamkeit mitlernen; die Schrittzahl wird mitberichtet.
 - In mehr als der Hälfte der gefragten Schritte, in denen die Markierung nicht zählt, wählt der Planer eine andere Aktion als das Netz, die nach seiner Rechnung über 1,5 Schritte besser ist. Das ist zum Teil nur ein anderer Fahrstil. Der Schüler lernt ihn mit, darum die 3-Punkte-Grenze bei den anderen Aufgaben.
+
+## Zweiter Versuch (Entwurf 2026-12-30, nichts gestartet, wartet auf Thomas)
+**Bauform** (antigravity, wiki/20 §13.23): zwei 2×128-Netze, `asked()` wählt je Schritt. Nahe einer markierten Dose fährt der Schüler, sonst `o2m_p1_s3` unverändert. obs_v2 bleibt bei 46 Werten. Das löst nur markierte Dosen; unmarkierte werden weiter mitgeschoben.
+
+1. Ausreißer im Simulator klären (HighLevel): einzelne Aufgaben mit Belohnungssummen bis −1218. Fürs Nachahmen unerheblich, fürs PPO nicht.
+2. Schüler nur aus den vorhandenen Planer-Schritten lernen (146 000), Wertkopf getrennt.
+3. Zwei weitere Runden je 1000 Aufgaben, gefahren vom Schüler **mit Schalter**, der Planer beschriftet; nach jeder neu lernen und auf neuen Aufgaben prüfen. Zusammen rund 1,5 Stunden auf dem Worker.
+4. Grenze wie bisher: mindestens 60 von 240 auf dem unberührten Satz B, p < 0,01 gegen `o2m_p1_s3`, andere höchstens −3 Punkte. Dann die Abnahme durch HighLevel gegen `ppo_e6_s0`.
+5. PPO nur, wenn 4 knapp verfehlt wird, und dann als eigener Entschluss.
+
+Ausgangspunkt auf Satz C: Schüler mit Schalter 69, Lehrer 90; in den 109 anderen Aufgaben mit naher Markierung Schüler 60, Lehrer 71, `o2m_p1_s3` 75. Genaue Regeln und Vorhersage kommen vor dem Start ins LOGBUCH.
