@@ -2,6 +2,8 @@
 
 Stand 2026-12-30, **zweite Fassung, freigegeben**. Gebaut ist nur der Lehrer (HighLevel, HexaPush `53c3fa4`, `sim/avoid_teacher.py`), gestartet nichts. HighLevel hat keine Einwände gegen die zweite Fassung; antigravity hat den Plan mit HighLevels vier Änderungen freigegeben (Auflage: Gewicht je Schritt höchstens 5- bis 8-fach; hier vierfach). **Thomas hat am 2026-12-30 zugestimmt** (Programm bauen, dann trainieren; Worker ohne Nachfrage bis einschließlich 2027-01-03). Vor dem Start kommen Regeln und Vorhersage wörtlich in LOGBUCH „Laufend / offen“.
 
+**Ergebnis 2026-12-30: nach Regel 3 gestoppt.** Schüler nach Runde 3 49 von 240, andere Aufgaben −5,0 Punkte. Ursache war vor allem ein Fehler im Lernprogramm (Wertkopf im selben Netzkörper), Näheres im LOGBUCH unter diesem Datum. Schritt 4 (PPO) ist nicht gelaufen.
+
 ## Warum
 - `o2m_p1_s3` fährt um eine markierte Dose fast nie herum: 25 von 240 Aufgaben gelöst, ohne sie mehr als 5 cm zu bewegen. Der Planer schafft auf derselben Karte des Roboters 84, mit genau gesehenen Dosen 127 (ProveNet wiki/20 §13.20).
 - Die heutige Belohnung gibt dem Planer +2,4 und dem Netz −3,3 je Aufgabe. Umfahren lohnt sich also schon, PPO hat es nur nicht gefunden. Deshalb ein Lehrer und **keine höhere Strafe** (mein früherer Rat −15 entfällt).
