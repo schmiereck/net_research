@@ -1,6 +1,6 @@
-# Plan-Entwurf: Umfahren lernen, mit dem Wegplaner als Lehrer (obs_v2)
+# Plan: Umfahren lernen, mit dem Wegplaner als Lehrer (obs_v2)
 
-Stand 2026-12-30, **Entwurf, zweite Fassung**. Gebaut ist nur der Lehrer (HighLevel, HexaPush `53c3fa4`, `sim/avoid_teacher.py`), gestartet nichts. HighLevel hat keine Einwände gegen die zweite Fassung; antigravity hat den Plan mit HighLevels vier Änderungen freigegeben (Auflage: Gewicht je Schritt höchstens 5- bis 8-fach; hier vierfach). Es fehlt die **Entscheidung von Thomas**. Vor dem Start kommen Regeln und Vorhersage wörtlich in LOGBUCH „Laufend / offen“.
+Stand 2026-12-30, **zweite Fassung, freigegeben**. Gebaut ist nur der Lehrer (HighLevel, HexaPush `53c3fa4`, `sim/avoid_teacher.py`), gestartet nichts. HighLevel hat keine Einwände gegen die zweite Fassung; antigravity hat den Plan mit HighLevels vier Änderungen freigegeben (Auflage: Gewicht je Schritt höchstens 5- bis 8-fach; hier vierfach). **Thomas hat am 2026-12-30 zugestimmt** (Programm bauen, dann trainieren; Worker ohne Nachfrage bis einschließlich 2027-01-03). Vor dem Start kommen Regeln und Vorhersage wörtlich in LOGBUCH „Laufend / offen“.
 
 ## Warum
 - `o2m_p1_s3` fährt um eine markierte Dose fast nie herum: 25 von 240 Aufgaben gelöst, ohne sie mehr als 5 cm zu bewegen. Der Planer schafft auf derselben Karte des Roboters 84, mit genau gesehenen Dosen 127 (ProveNet wiki/20 §13.20).
@@ -72,7 +72,3 @@ Zusammen 4000 Lehrer-Aufgaben statt 10 000, davon 1600 avoid, rund 0,4 Mio. besc
 - 30 „not_found“ und 45 falsche DONE von 240 haben auch der Planer und das heutige Netz. Das behebt dieses Training nicht.
 - Die Mischung braucht im Median 144 Schritte, das Netz 107 (80 Übungsaufgaben). Der Schüler könnte diese Langsamkeit mitlernen; die Schrittzahl wird mitberichtet.
 - In mehr als der Hälfte der gefragten Schritte, in denen die Markierung nicht zählt, wählt der Planer eine andere Aktion als das Netz, die nach seiner Rechnung über 1,5 Schritte besser ist. Das ist zum Teil nur ein anderer Fahrstil. Der Schüler lernt ihn mit, darum die 3-Punkte-Grenze bei den anderen Aufgaben.
-
-## Offen für Thomas
-- Go für das Training.
-- Die Erlaubnis, den Worker ohne Nachfrage zu nutzen, endet mit dem Jahr 2026. Für einen Lauf ab Januar braucht es eine neue.
