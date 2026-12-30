@@ -7,6 +7,9 @@ The teacher is a mixture: the planner where a marked can is close to the way or 
     student  second attempt, two nets with a switch: the student learns from the planner's steps only and drives only where the
              planner would be asked, o2m_p1_s3 everywhere else. First from the data at hand, then --more rounds driven that way.
              Set D after every round, set B only if the last round passes on D
+    handover "deliver first" (user 2026-12-30): the student drives around, but once an order has made no way for P steps, or the
+             student has driven B steps of it, o2m_p1_s3 drives that order to its end ("sh<P>-<B>_<net>"). No learning. P and B are
+             chosen on set H, judged once on set E
     check    any policies on the fixed tasks of set A or B ("mix" = the teacher, "sw_<net>" = the net where the
              planner would be asked and o2m_p1_s3 everywhere else, else a checkpoint on the share)
 
@@ -14,7 +17,7 @@ The teacher is a mixture: the planner where a marked can is close to the way or 
     python -m netresearch.hexa_teach run --stage check --set B --policy o2m_p1_s3 t1_s0 --workers 14 --out ...
 
 PPO afterwards: hexa_rl2 --stage ppo --init t1_s0 --tasks ... --bc-floor 0.1. Everybody drives greedily here."""
-import argparse, json, math, multiprocessing as mp, time
+import argparse, json, math, multiprocessing as mp, re, time
 from dataclasses import replace
 from pathlib import Path
 
@@ -27,7 +30,7 @@ BASE = "o2m_p1_s3"
 NOISE = "obsv2_noise_v2b:0.8,obsv2_noise_v0:0.2"
 TASKS = "avoid:0.4,goal:0.2,rail:0.15,point:0.15,grab:0.1"
 OTHERS = ("goal", "rail", "point", "grab")
-SETS = {"A": 960_000_000, "B": 970_000_000, "C": 980_000_000, "D": 990_000_000,
+SETS = {"A": 960_000_000, "B": 970_000_000, "C": 980_000_000, "D": 990_000_000, "H": 1_040_000_000, "E": 1_050_000_000,
         "tryD": 1_009_000_000, "tryB": 1_019_000_000}      # try-outs of the program must not see the real sets
 TRAIN_SEED = 1_000_000_000
 TEMP, MATTERS, FACTOR = 0.5, 1.5, 4.0         # steps; steps; weight of the steps where the mark matters
@@ -41,6 +44,12 @@ def soften(costs, temp=TEMP):
     p = np.zeros(len(c), np.float32)
     p[ok] = np.exp(-(c[ok] - c[ok].min()) / temp)
     return p / p.sum()
+
+
+def switch_of(name):
+    """"sw_<net>" -> (net, no limit), "sh<P>-<B>_<net>" -> (net, P, B), else None"""
+    m = re.fullmatch(r"sw_(.+)|sh(\d+)-(\d+)_(.+)", name)
+    return None if not m else (m[1], math.inf, math.inf) if m[1] else (m[4], int(m[2]), int(m[3]))
 
 
 def masked_softmax(logits, mask):
@@ -58,6 +67,7 @@ class Driver:
         self.by, self.base, self.net, self.label = by, base, net, label
         self.teacher, self.blind, self.unmarked, self.of = AvoidTeacher(), AvoidTeacher(), None, None
         self.X, self.asked, self.calls, self.switches, self.last = [], 0, 0, 0, None
+        self.running, self.used, self.over, self.handed = None, 0, False, 0
 
     def matters(self, stack, mask, costs):
         """would the same teacher do something clearly worse if the can were not marked?"""
@@ -79,8 +89,14 @@ class Driver:
             costs = self.teacher.costs(stack, mask) if self.teacher.asked(stack) else None
             if costs is not None and not np.isfinite(costs).any():
                 costs = None
-        sw = self.by.startswith("sw_")
+        sw = switch_of(self.by)
         near = self.teacher.asked(stack) if sw else costs is not None
+        if sw:
+            if self.running is not stack.order:
+                self.running, self.used, self.over = stack.order, 0, False
+            self.over |= near and (stack.no_progress_steps >= sw[1] or self.used >= sw[2])
+            near = near and not self.over
+            self.used += near
         self.asked += near
         self.switches += self.last is not None and near != self.last
         self.last = near
@@ -99,10 +115,10 @@ def _drive(job):
     import torch
     torch.set_num_threads(1)
     hexapush()
-    for n in (BASE, by.removeprefix("sw_")):
+    for n in (BASE, (switch_of(by) or (by,))[0]):
         if n != "mix" and n not in _drive.nets:
             _drive.nets[n] = policy_net(n)
-    d = Driver(by, _drive.nets[BASE], _drive.nets.get(by.removeprefix("sw_")), label)
+    d = Driver(by, _drive.nets[BASE], _drive.nets.get((switch_of(by) or (by,))[0]), label)
     env = make_env(noise, net=d, tasks=tasks)
     d.env, move, t0, given = env, env._move, time.time(), [0.0]
 
@@ -336,10 +352,29 @@ def student(a, say):
         look(f"sw_{a.tag}_s{s}")
 
 
+GRID = ("sh10-40", "sh20-60", "sh20-90", "sh40-60", "sh40-90")
+
+
+def handover(a, say):
+    net = a.policy[0]
+    names = [BASE, f"sw_{net}"] + [f"{g}_{net}" for g in GRID]
+    H = check(names, "H", a)
+    R = {p: say(compare(H, p, "H")) for p in names}
+    best = max(names[2:], key=lambda p: (R[p]["avoid_at_target"], R[p]["avoid_solved"]))
+    say({"stage": "rule", "rule": "chosen on set H", "policy": best})
+    E = check([BASE, f"sw_{net}", best], "E", a)
+    R = {p: say(compare(E, p, "E")) for p in E}
+    r, o = R[best], R[BASE]
+    k = [x for x in E[best] if x[0] == "avoid"]
+    won, lost = sum(E[best][x]["alone"] and not E[BASE][x]["alone"] for x in k), sum(E[BASE][x]["alone"] and not E[best][x]["alone"] for x in k)
+    say({"stage": "rule", "rule": "deliver first, set E", "policy": best, "at_target_won_lost": [won, lost], "at_target_p": sign_p(won, lost),
+         "passed": bool(r["avoid_at_target"] >= o["avoid_at_target"] - 0.05 * len(k) and r["won"] > r["lost"] and r["p"] < 0.01 and r["others_points"] >= -3)})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["run"])
-    ap.add_argument("--stage", required=True, choices=["chain", "student", "check"])
+    ap.add_argument("--stage", required=True, choices=["chain", "student", "handover", "check"])
     ap.add_argument("--tag", default="t1")
     ap.add_argument("--data-tag", default="t1", help="student: the rounds 0..3 of this chain are learned from first")
     ap.add_argument("--more", type=int, default=2, help="student: rounds driven with the switch")
@@ -373,6 +408,8 @@ def main():
         chain(a, say)
     elif a.stage == "student":
         student(a, say)
+    elif a.stage == "handover":
+        handover(a, say)
     else:
         ps = list(dict.fromkeys([BASE] + a.policy))
         G = check(ps, a.set, a)

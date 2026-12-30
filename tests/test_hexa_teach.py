@@ -1,9 +1,10 @@
 """Labels and rules of netresearch/hexa_teach.py (no HexaPush needed)."""
 import math
+from types import SimpleNamespace
 
 import numpy as np
 
-from netresearch.hexa_teach import FACTOR, Driver, compare, good_enough, masked_softmax, sign_p, soften
+from netresearch.hexa_teach import FACTOR, Driver, compare, good_enough, masked_softmax, sign_p, soften, switch_of
 
 
 def test_soften_keeps_order_and_leaves_out_the_impossible():
@@ -36,15 +37,16 @@ def test_switch_asks_the_student_only_near_a_marked_can():
         def act_greedy(self, obs, mask=None): return self.a
         def logits(self, obs): return np.eye(7)[self.a]
     class Teacher:
-        def asked(self, near): return near
-        def costs(self, near, mask): return np.array([np.inf, 3.0, 1.0, 9.0, 9.0, 9.0, 9.0], np.float32)
+        def asked(self, s): return s.near
+        def costs(self, s, mask): return np.array([np.inf, 3.0, 1.0, 9.0, 9.0, 9.0, 9.0], np.float32)
     d = Driver.__new__(Driver)
     d.by, d.base, d.net, d.label, d.teacher = "sw_x", Net(1), Net(4), True, Teacher()
     d.X, d.asked, d.calls, d.switches, d.last, d.matters = [], 0, 0, 0, None, lambda *a: False
+    d.running, d.used, d.over = None, 0, False
     class Env: pass
     d.env, did = Env(), []
     for near in (False, True, True, False):
-        d.env.stack = near
+        d.env.stack = SimpleNamespace(near=near, order="a", no_progress_steps=0)
         did.append(d.act_greedy(np.zeros(46), np.ones(7, bool)))
     assert did == [1, 4, 4, 1] and (d.asked, d.switches, len(d.X)) == (2, 2, 4)
     assert [int(np.argmax(x[3])) for x in d.X] == [1, 2, 2, 1] and [bool(np.isfinite(x[4]).any()) for x in d.X] == [False, True, True, False]
@@ -53,3 +55,16 @@ def test_switch_asks_the_student_only_near_a_marked_can():
 def test_bar_of_the_second_attempt():
     r = {"avoid_solved": 60, "won": 40, "lost": 5, "p": 1e-6, "others_points": -3.0}
     assert good_enough(r) and not good_enough({**r, "avoid_solved": 59}) and not good_enough({**r, "others_points": -3.25}) and not good_enough({**r, "won": 5, "lost": 40})
+
+
+def test_handover_lasts_until_the_order_ends():
+    assert switch_of("sw_t2_r2") == ("t2_r2", math.inf, math.inf) and switch_of("sh20-60_t2_r2") == ("t2_r2", 20, 60) and switch_of("mix") is None
+    act = lambda a: SimpleNamespace(act_greedy=lambda obs, mask=None: a)
+    d = Driver.__new__(Driver)
+    d.by, d.base, d.net, d.label, d.teacher = "sh20-3_x", act(1), act(4), False, SimpleNamespace(asked=lambda s: True)
+    d.X, d.asked, d.calls, d.switches, d.last, d.running, d.used, d.over = [], 0, 0, 0, None, None, 0, False
+    did = []
+    for order, stuck in (("a", 0), ("a", 20), ("a", 0), ("b", 0), ("b", 0), ("b", 0), ("b", 0), ("b", 0), ("c", 0)):
+        d.env = SimpleNamespace(stack=SimpleNamespace(order=order, no_progress_steps=stuck))
+        did.append(d.act_greedy(np.zeros(46), np.ones(7, bool)))
+    assert did == [4, 1, 1, 4, 4, 4, 1, 1, 4] and d.asked == 5
