@@ -24,7 +24,7 @@ TEACHER = "ppo_e6_s0"
 EVAL_SEED = 900_000_000
 
 
-def make_env(noise, reward="", net=None, cache={}):
+def make_env(noise, reward="", net=None, tasks="", cache={}):
     hexapush()
     from dataclasses import replace
     from sim.percept_noise import PerceptNoise
@@ -32,7 +32,8 @@ def make_env(noise, reward="", net=None, cache={}):
     if noise not in cache:
         cache[noise] = [(PerceptNoise(ROOT / "results" / f"{f}.json"), float(p)) for f, p in (x.split(":") for x in noise.split(","))]
     rp = replace(RewardParamsV2(), **{k: json.loads(v) for k, v in (o.split("=", 1) for o in filter(None, reward.split("+")))})
-    return RLPushEnvV2(cache[noise], net=net, reward=rp)
+    mix = {k: float(v) for k, v in (o.split(":") for o in filter(None, tasks.split(",")))}
+    return RLPushEnvV2(cache[noise], net=net, reward=rp, tasks=mix or None)
 
 
 def avoided_moved_cm(env, commands):
@@ -222,10 +223,10 @@ def bc(a):
 
 
 # ---------------------------------------------------------------- PPO
-def _worker(conn, noise, seeds, reward):
+def _worker(conn, noise, seeds, reward, tasks=""):
     import torch
     torch.set_num_threads(1)
-    envs = [make_env(noise, reward) for _ in seeds]
+    envs = [make_env(noise, reward, tasks=tasks) for _ in seeds]
 
     def fresh(e, seed=None):
         o, i = e.reset(seed)
@@ -269,7 +270,7 @@ def ppo(a):
     for w in range(a.workers):
         k = range(w * a.envs_per_worker, (w + 1) * a.envs_per_worker)
         p, c = ctx.Pipe()
-        q = ctx.Process(target=_worker, args=(c, a.noise, [(a.seed + 1) * 10_000_019 + 101 * i for i in k], a.reward), daemon=True)
+        q = ctx.Process(target=_worker, args=(c, a.noise, [(a.seed + 1) * 10_000_019 + 101 * i for i in k], a.reward, a.tasks), daemon=True)
         q.start()
         c.close()                                             # so that a dead worker ends the run instead of hanging it
         pipes.append(p), procs.append(q)
@@ -310,7 +311,7 @@ def ppo(a):
             var = 1 - float(np.var(ret - B["v"]) / max(np.var(ret), 1e-6))
             fl = lambda x: T(x.reshape(H * N, *x.shape[2:]))
             O, M, A, L, Ad, Rt = (fl(x) for x in (B["o"], B["m"], B["a"], B["lp"], adv, ret))
-            anchor = a.bc_coef * max(0.0, 1 - (upd - 1) / max(1, a.bc_decay * n_upd))
+            anchor = max(a.bc_floor, a.bc_coef * max(0.0, 1 - (upd - 1) / max(1, a.bc_decay * n_upd)))
             kls = []
             for _ in range(a.epochs if upd > warm else 2 * a.epochs):
                 for i in torch.randperm(H * N).split(a.minibatch):
@@ -381,6 +382,8 @@ def main():
     ap.add_argument("--ent-coef", type=float, default=0.01)
     ap.add_argument("--bc-coef", type=float, default=0.5)
     ap.add_argument("--bc-decay", type=float, default=0.5)
+    ap.add_argument("--bc-floor", type=float, default=0.0, help="ppo: the anchor never falls below this")
+    ap.add_argument("--tasks", default="", help="ppo: shares of the task kinds, e.g. avoid:0.4,goal:0.6; empty = those of the environment")
     ap.add_argument("--value-warmup", type=int, default=5)
     ap.add_argument("--log-every", type=int, default=10)
     ap.add_argument("--hexapush-commit", default="", help="worker PC: check HexaPush out at this commit first")
