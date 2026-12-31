@@ -4,7 +4,8 @@
         --net new=e6_t2r2 old=ppo_e6_s0 [--limit 4]
 
 The nets are .npz files on the share (data/hexapush/rl). The rows are written on the computing machine and copied to the share
-(data/hexapush/<script>/<name>_<pose>[_try].jsonl) when a run is complete. Nothing is judged here: that is done by whoever fixed the rules.
+(data/hexapush/<script>/[<tag>/]<name>_<pose>[_try].jsonl) when a run is complete. Every acceptance needs its own --tag:
+rows that are already there are not driven again, so without it a second acceptance would hand back the rows of the first. Nothing is judged here: that is done by whoever fixed the rules.
 A job that was stopped goes on where it was."""
 import argparse
 import ctypes
@@ -40,6 +41,7 @@ def main():
     ap.add_argument("--hexapush-commit", required=True)
     ap.add_argument("--pose", default="vo")
     ap.add_argument("--net", nargs="+", required=True, help="name=net, driven one after the other")
+    ap.add_argument("--tag", default="", help="own folder of this acceptance")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--out", default="")
@@ -47,7 +49,7 @@ def main():
     from .hexa_remote import ensure_packages
     ensure_packages()
     head = pin_hexapush(a.hexapush_commit)
-    here, there = ROOT / "data" / a.script, share_dir() / a.script
+    here, there = ROOT / "data" / a.script / a.tag, share_dir() / a.script / a.tag
     here.mkdir(parents=True, exist_ok=True)
     there.mkdir(parents=True, exist_ok=True)
     for x in a.net:
@@ -63,7 +65,7 @@ def main():
                              "--netresearch", str(ROOT), "--out", str(f)] + (["--limit", str(a.limit)] if a.limit else []), cwd=HEXAPUSH).returncode
         over.set()
         w.join()
-        row = {"task": a.script, "name": name, "net": net, "pose": a.pose, "hexapush": head, "limit": a.limit, "exit": rc, "rows": sum(1 for _ in open(f, encoding="utf-8")) if f.exists() else 0,
+        row = {"task": a.script, "tag": a.tag, "name": name, "net": net, "pose": a.pose, "hexapush": head, "limit": a.limit, "exit": rc, "rows": sum(1 for _ in open(f, encoding="utf-8")) if f.exists() else 0,
                "minutes": round((time.time() - t0) / 60, 1), "procs": a.workers, "free_gb_start_min": [low[0], min(v for v in low if v is not None) if low[0] is not None else None]}
         print(json.dumps(row), flush=True)
         if a.out:
