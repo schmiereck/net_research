@@ -63,7 +63,7 @@ Zwei Arme, beide `u48`, 40 000 Schritte, Rezept von `evC`, je Startwerte 0, 1, 2
 | F, nur mehr Daten (Vergleich) | dieselben Bilder, gezogen wie bisher |
 
 - Kandidat ist Arm G. Sein Startwert wird auf vd16 gewählt: höchster Mittelwert aus „nah richtig“ und „mittel richtig“, bei Abstand unter 1 Punkt die kleinere Richtung gesamt. F zeigt nur, ob das gezielte Ziehen den Unterschied macht.
-- Danach ein neuer Richtungskopf auf dem Kandidaten, Rezept von `b1`, 2 Startwerte, Auswahl und Faktor auf vd16.
+- Danach ein neuer Richtungskopf auf dem Kandidaten, Rezept von `b1`, 2 Startwerte, Auswahl und Faktor auf vd16. Faktor und Fehler mit Dose im Schieber gehen mit Spanne an HighLevel, `b1@0` wird auf denselben 8 Läufen mitgerechnet (dort bleibt 1,27).
 - **Dauer:** 6 × rund 65 Minuten, also 6,5 bis 7 Stunden auf dem Worker, dazu rund eine Viertelstunde für den Kopf.
 - Nicht dabei: neue Simulator-Szenen mit Dosen am Tor. Das wäre der zweite Versuch, falls G verfehlt. Ebenso fernes Tor mit Dose im Schieber (eigene Lücke); es wird mitgemessen, entscheidet nichts.
 
@@ -75,7 +75,7 @@ Verglichen wird der Kandidat mit `v18c@1` + `b1@0`. **Alle** müssen halten.
 3. **Nichts verloren auf den Prüfläufen:** keine Farbe (nah und mittel zusammen) mehr als 3 Punkte schlechter; Richtung und Abstand gesamt, fern und nah höchstens 5 % schlechter; Dosen über 25 cm falsch gemeldet je Farbe höchstens 0,5 Punkte der Schritte mehr.
 4. **Torrichtung mit neuem Kopf, Prüfläufe:** mittlerer Fehler mit und ohne Dose je höchstens 0,3° größer als bei `b1@0`; Tor B rechts mit Dose, Median der Läufe höchstens 2,5° daneben (`b1@0` bisher +3,5 bis +4,2°).
 5. **Hintergrund:** Tests wie bei `b1` und `evC` (fremder Raum, Grau, Rauschen, Torplatte abgedeckt, nur der Raum sichtbar), keiner schlechter als bei `v18c@1` + `b1@0`. Nötig, weil G mehr Bilder vom Tor zieht und den Raum auswendig lernen könnte.
-6. **Karte, nachgespielt** (HighLevel, Prüfläufe, beide Netze durch dasselbe Nachspiel, der Kandidat mit seinem eigenen Richtungskopf): je Schritt, in dem die Deckenkamera die Dose sieht, gut = auf der Karte und höchstens 10 cm daneben, falsch = auf der Karte und mehr als 20 cm daneben. Im Mittel der Läufe beides höchstens 2 Punkte schlechter als mit `v18c@1`.
+6. **Karte, nachgespielt** (HighLevel, Prüfläufe, beide Netze durch dasselbe Nachspiel, der Kandidat mit seinem eigenen Richtungskopf): je Schritt, in dem die Deckenkamera die Dose sieht, gut = auf der Karte und höchstens 10 cm daneben, falsch = auf der Karte und mehr als 20 cm daneben. Im Mittel der Läufe gut höchstens 5 Punkte weniger und falsch höchstens 3 Punkte mehr als mit `v18c@1` (heute 53,0 und 8,2 %), dazu berichtet die einzelnen Läufe und die Spanne. Vor dem Training von 2 / 2 gelockert (antigravity, 2027-01-01), weil ein gleich gutes Netz sonst in gut einem Drittel der Fälle durchfiele; jetzt in rund einem Zehntel. **Bekannte Grenze:** Ein Netz, das wirklich 5 Punkte schlechter ist, käme in rund der Hälfte der Fälle durch. Die Regel findet nur einen groben Rückschritt, besser sein muss das Netz in Regel 1 und 2.
 7. **Bild-Simulator** (HighLevel): je 200 gepaarte neue Aufgaben mit und ohne Gyro, am Ziel jeweils höchstens 5 Punkte seltener. Die übrigen Zahlen legt HighLevel vorher im Wiki fest.
 8. Danach live, nur auf Thomas' Go. Erst dann ein neues Profil.
 
