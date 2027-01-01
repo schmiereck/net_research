@@ -1,0 +1,1293 @@
+{
+ "runs": 91,
+ "frames": 14984,
+ "nets": {
+  "v18c@1": {
+   "all near alone red": {
+    "n": 207,
+    "runs": 28,
+    "found%": 89.4,
+    "wrong%": 2.4,
+    "as": {
+     "blue": 1,
+     "yellow": 4
+    },
+    "runs wrong": 2
+   },
+   "all near alone green": {
+    "n": 198,
+    "runs": 29,
+    "found%": 83.3,
+    "wrong%": 5.6,
+    "as": {
+     "yellow": 11
+    },
+    "runs wrong": 7
+   },
+   "all near alone blue": {
+    "n": 116,
+    "runs": 27,
+    "found%": 98.3,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near alone yellow": {
+    "n": 440,
+    "runs": 27,
+    "found%": 55.5,
+    "wrong%": 1.8,
+    "as": {
+     "green": 8
+    },
+    "runs wrong": 4
+   },
+   "all near beside red": {
+    "n": 85,
+    "runs": 20,
+    "found%": 94.1,
+    "wrong%": 1.2,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "all near beside green": {
+    "n": 89,
+    "runs": 15,
+    "found%": 92.1,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near beside blue": {
+    "n": 53,
+    "runs": 16,
+    "found%": 90.6,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near beside yellow": {
+    "n": 125,
+    "runs": 13,
+    "found%": 47.2,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle alone red": {
+    "n": 441,
+    "runs": 53,
+    "found%": 93.2,
+    "wrong%": 1.4,
+    "as": {
+     "green": 3,
+     "blue": 2,
+     "yellow": 1
+    },
+    "runs wrong": 3
+   },
+   "all middle alone green": {
+    "n": 539,
+    "runs": 60,
+    "found%": 87.4,
+    "wrong%": 3.2,
+    "as": {
+     "yellow": 17
+    },
+    "runs wrong": 5
+   },
+   "all middle alone blue": {
+    "n": 431,
+    "runs": 56,
+    "found%": 99.1,
+    "wrong%": 0.2,
+    "as": {
+     "red": 1
+    },
+    "runs wrong": 1
+   },
+   "all middle alone yellow": {
+    "n": 545,
+    "runs": 60,
+    "found%": 79.4,
+    "wrong%": 1.8,
+    "as": {
+     "green": 10
+    },
+    "runs wrong": 7
+   },
+   "all middle beside red": {
+    "n": 103,
+    "runs": 16,
+    "found%": 96.1,
+    "wrong%": 1.0,
+    "as": {
+     "green": 1
+    },
+    "runs wrong": 1
+   },
+   "all middle beside green": {
+    "n": 126,
+    "runs": 18,
+    "found%": 82.5,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle beside blue": {
+    "n": 44,
+    "runs": 8,
+    "found%": 100.0,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle beside yellow": {
+    "n": 170,
+    "runs": 16,
+    "found%": 19.4,
+    "wrong%": 1.8,
+    "as": {
+     "green": 3
+    },
+    "runs wrong": 1
+   },
+   "new near alone red": {
+    "n": 123,
+    "runs": 17,
+    "found%": 91.9,
+    "wrong%": 0.8,
+    "as": {
+     "blue": 1
+    },
+    "runs wrong": 1
+   },
+   "new near alone green": {
+    "n": 116,
+    "runs": 18,
+    "found%": 81.0,
+    "wrong%": 7.8,
+    "as": {
+     "yellow": 9
+    },
+    "runs wrong": 5
+   },
+   "new near alone blue": {
+    "n": 69,
+    "runs": 20,
+    "found%": 97.1,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near alone yellow": {
+    "n": 126,
+    "runs": 14,
+    "found%": 61.9,
+    "wrong%": 1.6,
+    "as": {
+     "green": 2
+    },
+    "runs wrong": 2
+   },
+   "new near beside red": {
+    "n": 37,
+    "runs": 11,
+    "found%": 94.6,
+    "wrong%": 2.7,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "new near beside green": {
+    "n": 32,
+    "runs": 8,
+    "found%": 81.2,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near beside blue": {
+    "n": 37,
+    "runs": 8,
+    "found%": 89.2,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near beside yellow": {
+    "n": 11,
+    "runs": 4,
+    "found%": 72.7,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle alone red": {
+    "n": 250,
+    "runs": 33,
+    "found%": 96.8,
+    "wrong%": 1.6,
+    "as": {
+     "green": 2,
+     "blue": 2
+    },
+    "runs wrong": 2
+   },
+   "new middle alone green": {
+    "n": 287,
+    "runs": 32,
+    "found%": 92.0,
+    "wrong%": 1.7,
+    "as": {
+     "yellow": 5
+    },
+    "runs wrong": 3
+   },
+   "new middle alone blue": {
+    "n": 167,
+    "runs": 32,
+    "found%": 99.4,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle alone yellow": {
+    "n": 205,
+    "runs": 34,
+    "found%": 76.1,
+    "wrong%": 1.5,
+    "as": {
+     "green": 3
+    },
+    "runs wrong": 1
+   },
+   "new middle beside red": {
+    "n": 77,
+    "runs": 10,
+    "found%": 98.7,
+    "wrong%": 1.3,
+    "as": {
+     "green": 1
+    },
+    "runs wrong": 1
+   },
+   "new middle beside green": {
+    "n": 72,
+    "runs": 10,
+    "found%": 72.2,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle beside blue": {
+    "n": 35,
+    "runs": 6,
+    "found%": 100.0,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle beside yellow": {
+    "n": 109,
+    "runs": 8,
+    "found%": 14.7,
+    "wrong%": 2.8,
+    "as": {
+     "green": 3
+    },
+    "runs wrong": 1
+   },
+   "green near, at a goal, yellow reported": [
+    9,
+    94,
+    "runs",
+    5,
+    19
+   ],
+   "green near, elsewhere, yellow reported": [
+    2,
+    83,
+    "runs",
+    2,
+    23
+   ]
+  },
+  "v18c@0": {
+   "all near alone red": {
+    "n": 207,
+    "runs": 28,
+    "found%": 87.4,
+    "wrong%": 2.9,
+    "as": {
+     "yellow": 6
+    },
+    "runs wrong": 2
+   },
+   "all near alone green": {
+    "n": 198,
+    "runs": 29,
+    "found%": 88.4,
+    "wrong%": 6.6,
+    "as": {
+     "yellow": 13
+    },
+    "runs wrong": 7
+   },
+   "all near alone blue": {
+    "n": 116,
+    "runs": 27,
+    "found%": 98.3,
+    "wrong%": 4.3,
+    "as": {
+     "red": 3,
+     "green": 1,
+     "yellow": 1
+    },
+    "runs wrong": 3
+   },
+   "all near alone yellow": {
+    "n": 440,
+    "runs": 27,
+    "found%": 61.8,
+    "wrong%": 0.7,
+    "as": {
+     "red": 2,
+     "blue": 1
+    },
+    "runs wrong": 2
+   },
+   "all near beside red": {
+    "n": 85,
+    "runs": 20,
+    "found%": 92.9,
+    "wrong%": 1.2,
+    "as": {
+     "green": 1
+    },
+    "runs wrong": 1
+   },
+   "all near beside green": {
+    "n": 89,
+    "runs": 15,
+    "found%": 92.1,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near beside blue": {
+    "n": 53,
+    "runs": 16,
+    "found%": 86.8,
+    "wrong%": 3.8,
+    "as": {
+     "green": 1,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "all near beside yellow": {
+    "n": 125,
+    "runs": 13,
+    "found%": 44.8,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle alone red": {
+    "n": 441,
+    "runs": 53,
+    "found%": 92.7,
+    "wrong%": 1.1,
+    "as": {
+     "blue": 2,
+     "yellow": 3
+    },
+    "runs wrong": 3
+   },
+   "all middle alone green": {
+    "n": 539,
+    "runs": 60,
+    "found%": 86.8,
+    "wrong%": 3.0,
+    "as": {
+     "blue": 1,
+     "yellow": 15
+    },
+    "runs wrong": 7
+   },
+   "all middle alone blue": {
+    "n": 431,
+    "runs": 56,
+    "found%": 98.6,
+    "wrong%": 0.9,
+    "as": {
+     "red": 3,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "all middle alone yellow": {
+    "n": 545,
+    "runs": 60,
+    "found%": 70.3,
+    "wrong%": 3.7,
+    "as": {
+     "green": 20
+    },
+    "runs wrong": 15
+   },
+   "all middle beside red": {
+    "n": 103,
+    "runs": 16,
+    "found%": 96.1,
+    "wrong%": 1.0,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "all middle beside green": {
+    "n": 126,
+    "runs": 18,
+    "found%": 80.2,
+    "wrong%": 0.8,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "all middle beside blue": {
+    "n": 44,
+    "runs": 8,
+    "found%": 97.7,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle beside yellow": {
+    "n": 170,
+    "runs": 16,
+    "found%": 23.5,
+    "wrong%": 0.6,
+    "as": {
+     "green": 1
+    },
+    "runs wrong": 1
+   },
+   "new near alone red": {
+    "n": 123,
+    "runs": 17,
+    "found%": 89.4,
+    "wrong%": 0.8,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "new near alone green": {
+    "n": 116,
+    "runs": 18,
+    "found%": 91.4,
+    "wrong%": 10.3,
+    "as": {
+     "yellow": 12
+    },
+    "runs wrong": 6
+   },
+   "new near alone blue": {
+    "n": 69,
+    "runs": 20,
+    "found%": 97.1,
+    "wrong%": 4.3,
+    "as": {
+     "red": 2,
+     "green": 1
+    },
+    "runs wrong": 2
+   },
+   "new near alone yellow": {
+    "n": 126,
+    "runs": 14,
+    "found%": 69.0,
+    "wrong%": 1.6,
+    "as": {
+     "red": 2
+    },
+    "runs wrong": 1
+   },
+   "new near beside red": {
+    "n": 37,
+    "runs": 11,
+    "found%": 94.6,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near beside green": {
+    "n": 32,
+    "runs": 8,
+    "found%": 87.5,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near beside blue": {
+    "n": 37,
+    "runs": 8,
+    "found%": 83.8,
+    "wrong%": 2.7,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "new near beside yellow": {
+    "n": 11,
+    "runs": 4,
+    "found%": 27.3,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle alone red": {
+    "n": 250,
+    "runs": 33,
+    "found%": 98.0,
+    "wrong%": 1.2,
+    "as": {
+     "yellow": 3
+    },
+    "runs wrong": 1
+   },
+   "new middle alone green": {
+    "n": 287,
+    "runs": 32,
+    "found%": 91.6,
+    "wrong%": 2.1,
+    "as": {
+     "blue": 1,
+     "yellow": 5
+    },
+    "runs wrong": 5
+   },
+   "new middle alone blue": {
+    "n": 167,
+    "runs": 32,
+    "found%": 98.8,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle alone yellow": {
+    "n": 205,
+    "runs": 34,
+    "found%": 65.9,
+    "wrong%": 3.4,
+    "as": {
+     "green": 7
+    },
+    "runs wrong": 7
+   },
+   "new middle beside red": {
+    "n": 77,
+    "runs": 10,
+    "found%": 98.7,
+    "wrong%": 1.3,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "new middle beside green": {
+    "n": 72,
+    "runs": 10,
+    "found%": 70.8,
+    "wrong%": 1.4,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "new middle beside blue": {
+    "n": 35,
+    "runs": 6,
+    "found%": 97.1,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle beside yellow": {
+    "n": 109,
+    "runs": 8,
+    "found%": 19.3,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "green near, at a goal, yellow reported": [
+    12,
+    94,
+    "runs",
+    6,
+    19
+   ],
+   "green near, elsewhere, yellow reported": [
+    1,
+    83,
+    "runs",
+    1,
+    23
+   ]
+  },
+  "evC@0": {
+   "all near alone red": {
+    "n": 207,
+    "runs": 28,
+    "found%": 91.3,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near alone green": {
+    "n": 198,
+    "runs": 29,
+    "found%": 90.4,
+    "wrong%": 12.6,
+    "as": {
+     "yellow": 25
+    },
+    "runs wrong": 12
+   },
+   "all near alone blue": {
+    "n": 116,
+    "runs": 27,
+    "found%": 99.1,
+    "wrong%": 1.7,
+    "as": {
+     "red": 1,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "all near alone yellow": {
+    "n": 440,
+    "runs": 27,
+    "found%": 94.3,
+    "wrong%": 1.6,
+    "as": {
+     "red": 1,
+     "green": 6
+    },
+    "runs wrong": 4
+   },
+   "all near beside red": {
+    "n": 85,
+    "runs": 20,
+    "found%": 95.3,
+    "wrong%": 2.4,
+    "as": {
+     "yellow": 2
+    },
+    "runs wrong": 2
+   },
+   "all near beside green": {
+    "n": 89,
+    "runs": 15,
+    "found%": 88.8,
+    "wrong%": 4.5,
+    "as": {
+     "yellow": 4
+    },
+    "runs wrong": 2
+   },
+   "all near beside blue": {
+    "n": 53,
+    "runs": 16,
+    "found%": 92.5,
+    "wrong%": 3.8,
+    "as": {
+     "red": 1,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "all near beside yellow": {
+    "n": 125,
+    "runs": 13,
+    "found%": 86.4,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle alone red": {
+    "n": 441,
+    "runs": 53,
+    "found%": 96.6,
+    "wrong%": 0.7,
+    "as": {
+     "green": 1,
+     "blue": 2
+    },
+    "runs wrong": 3
+   },
+   "all middle alone green": {
+    "n": 539,
+    "runs": 60,
+    "found%": 96.5,
+    "wrong%": 4.8,
+    "as": {
+     "blue": 2,
+     "yellow": 24
+    },
+    "runs wrong": 11
+   },
+   "all middle alone blue": {
+    "n": 431,
+    "runs": 56,
+    "found%": 99.1,
+    "wrong%": 0.2,
+    "as": {
+     "red": 1
+    },
+    "runs wrong": 1
+   },
+   "all middle alone yellow": {
+    "n": 545,
+    "runs": 60,
+    "found%": 92.1,
+    "wrong%": 2.8,
+    "as": {
+     "red": 1,
+     "green": 14
+    },
+    "runs wrong": 10
+   },
+   "all middle beside red": {
+    "n": 103,
+    "runs": 16,
+    "found%": 100.0,
+    "wrong%": 1.9,
+    "as": {
+     "green": 1,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "all middle beside green": {
+    "n": 126,
+    "runs": 18,
+    "found%": 84.9,
+    "wrong%": 1.6,
+    "as": {
+     "blue": 2
+    },
+    "runs wrong": 1
+   },
+   "all middle beside blue": {
+    "n": 44,
+    "runs": 8,
+    "found%": 97.7,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle beside yellow": {
+    "n": 170,
+    "runs": 16,
+    "found%": 50.0,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near alone red": {
+    "n": 123,
+    "runs": 17,
+    "found%": 91.9,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near alone green": {
+    "n": 116,
+    "runs": 18,
+    "found%": 87.1,
+    "wrong%": 19.0,
+    "as": {
+     "yellow": 22
+    },
+    "runs wrong": 10
+   },
+   "new near alone blue": {
+    "n": 69,
+    "runs": 20,
+    "found%": 98.6,
+    "wrong%": 2.9,
+    "as": {
+     "red": 1,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "new near alone yellow": {
+    "n": 126,
+    "runs": 14,
+    "found%": 85.7,
+    "wrong%": 0.8,
+    "as": {
+     "green": 1
+    },
+    "runs wrong": 1
+   },
+   "new near beside red": {
+    "n": 37,
+    "runs": 11,
+    "found%": 94.6,
+    "wrong%": 5.4,
+    "as": {
+     "yellow": 2
+    },
+    "runs wrong": 2
+   },
+   "new near beside green": {
+    "n": 32,
+    "runs": 8,
+    "found%": 78.1,
+    "wrong%": 9.4,
+    "as": {
+     "yellow": 3
+    },
+    "runs wrong": 1
+   },
+   "new near beside blue": {
+    "n": 37,
+    "runs": 8,
+    "found%": 89.2,
+    "wrong%": 5.4,
+    "as": {
+     "red": 1,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "new near beside yellow": {
+    "n": 11,
+    "runs": 4,
+    "found%": 54.5,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle alone red": {
+    "n": 250,
+    "runs": 33,
+    "found%": 98.4,
+    "wrong%": 0.8,
+    "as": {
+     "green": 1,
+     "blue": 1
+    },
+    "runs wrong": 2
+   },
+   "new middle alone green": {
+    "n": 287,
+    "runs": 32,
+    "found%": 97.9,
+    "wrong%": 8.4,
+    "as": {
+     "blue": 2,
+     "yellow": 22
+    },
+    "runs wrong": 9
+   },
+   "new middle alone blue": {
+    "n": 167,
+    "runs": 32,
+    "found%": 99.4,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle alone yellow": {
+    "n": 205,
+    "runs": 34,
+    "found%": 84.4,
+    "wrong%": 5.4,
+    "as": {
+     "red": 1,
+     "green": 10
+    },
+    "runs wrong": 8
+   },
+   "new middle beside red": {
+    "n": 77,
+    "runs": 10,
+    "found%": 100.0,
+    "wrong%": 2.6,
+    "as": {
+     "green": 1,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "new middle beside green": {
+    "n": 72,
+    "runs": 10,
+    "found%": 79.2,
+    "wrong%": 2.8,
+    "as": {
+     "blue": 2
+    },
+    "runs wrong": 1
+   },
+   "new middle beside blue": {
+    "n": 35,
+    "runs": 6,
+    "found%": 97.1,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle beside yellow": {
+    "n": 109,
+    "runs": 8,
+    "found%": 30.3,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "green near, at a goal, yellow reported": [
+    18,
+    94,
+    "runs",
+    9,
+    19
+   ],
+   "green near, elsewhere, yellow reported": [
+    11,
+    83,
+    "runs",
+    7,
+    23
+   ]
+  },
+  "evC@1": {
+   "all near alone red": {
+    "n": 207,
+    "runs": 28,
+    "found%": 91.8,
+    "wrong%": 1.4,
+    "as": {
+     "yellow": 3
+    },
+    "runs wrong": 1
+   },
+   "all near alone green": {
+    "n": 198,
+    "runs": 29,
+    "found%": 95.5,
+    "wrong%": 3.0,
+    "as": {
+     "yellow": 6
+    },
+    "runs wrong": 4
+   },
+   "all near alone blue": {
+    "n": 116,
+    "runs": 27,
+    "found%": 99.1,
+    "wrong%": 1.7,
+    "as": {
+     "green": 1,
+     "yellow": 1
+    },
+    "runs wrong": 2
+   },
+   "all near alone yellow": {
+    "n": 440,
+    "runs": 27,
+    "found%": 93.9,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near beside red": {
+    "n": 85,
+    "runs": 20,
+    "found%": 96.5,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near beside green": {
+    "n": 89,
+    "runs": 15,
+    "found%": 94.4,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near beside blue": {
+    "n": 53,
+    "runs": 16,
+    "found%": 90.6,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all near beside yellow": {
+    "n": 125,
+    "runs": 13,
+    "found%": 85.6,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle alone red": {
+    "n": 441,
+    "runs": 53,
+    "found%": 95.5,
+    "wrong%": 0.9,
+    "as": {
+     "green": 1,
+     "blue": 2,
+     "yellow": 1
+    },
+    "runs wrong": 3
+   },
+   "all middle alone green": {
+    "n": 539,
+    "runs": 60,
+    "found%": 93.5,
+    "wrong%": 2.2,
+    "as": {
+     "blue": 1,
+     "yellow": 11
+    },
+    "runs wrong": 7
+   },
+   "all middle alone blue": {
+    "n": 431,
+    "runs": 56,
+    "found%": 97.9,
+    "wrong%": 0.2,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "all middle alone yellow": {
+    "n": 545,
+    "runs": 60,
+    "found%": 92.5,
+    "wrong%": 0.4,
+    "as": {
+     "green": 2
+    },
+    "runs wrong": 1
+   },
+   "all middle beside red": {
+    "n": 103,
+    "runs": 16,
+    "found%": 98.1,
+    "wrong%": 2.9,
+    "as": {
+     "green": 1,
+     "blue": 1,
+     "yellow": 1
+    },
+    "runs wrong": 3
+   },
+   "all middle beside green": {
+    "n": 126,
+    "runs": 18,
+    "found%": 94.4,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "all middle beside blue": {
+    "n": 44,
+    "runs": 8,
+    "found%": 97.7,
+    "wrong%": 2.3,
+    "as": {
+     "green": 1
+    },
+    "runs wrong": 1
+   },
+   "all middle beside yellow": {
+    "n": 170,
+    "runs": 16,
+    "found%": 42.4,
+    "wrong%": 0.6,
+    "as": {
+     "green": 1
+    },
+    "runs wrong": 1
+   },
+   "new near alone red": {
+    "n": 123,
+    "runs": 17,
+    "found%": 91.1,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near alone green": {
+    "n": 116,
+    "runs": 18,
+    "found%": 94.8,
+    "wrong%": 5.2,
+    "as": {
+     "yellow": 6
+    },
+    "runs wrong": 4
+   },
+   "new near alone blue": {
+    "n": 69,
+    "runs": 20,
+    "found%": 98.6,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near alone yellow": {
+    "n": 126,
+    "runs": 14,
+    "found%": 87.3,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near beside red": {
+    "n": 37,
+    "runs": 11,
+    "found%": 91.9,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near beside green": {
+    "n": 32,
+    "runs": 8,
+    "found%": 93.8,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near beside blue": {
+    "n": 37,
+    "runs": 8,
+    "found%": 86.5,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new near beside yellow": {
+    "n": 11,
+    "runs": 4,
+    "found%": 45.5,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle alone red": {
+    "n": 250,
+    "runs": 33,
+    "found%": 95.6,
+    "wrong%": 0.8,
+    "as": {
+     "blue": 2
+    },
+    "runs wrong": 1
+   },
+   "new middle alone green": {
+    "n": 287,
+    "runs": 32,
+    "found%": 93.7,
+    "wrong%": 2.8,
+    "as": {
+     "blue": 1,
+     "yellow": 7
+    },
+    "runs wrong": 6
+   },
+   "new middle alone blue": {
+    "n": 167,
+    "runs": 32,
+    "found%": 98.8,
+    "wrong%": 0.6,
+    "as": {
+     "yellow": 1
+    },
+    "runs wrong": 1
+   },
+   "new middle alone yellow": {
+    "n": 205,
+    "runs": 34,
+    "found%": 84.4,
+    "wrong%": 1.0,
+    "as": {
+     "green": 2
+    },
+    "runs wrong": 1
+   },
+   "new middle beside red": {
+    "n": 77,
+    "runs": 10,
+    "found%": 98.7,
+    "wrong%": 3.9,
+    "as": {
+     "green": 1,
+     "blue": 1,
+     "yellow": 1
+    },
+    "runs wrong": 3
+   },
+   "new middle beside green": {
+    "n": 72,
+    "runs": 10,
+    "found%": 91.7,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle beside blue": {
+    "n": 35,
+    "runs": 6,
+    "found%": 97.1,
+    "wrong%": 0.0,
+    "as": {},
+    "runs wrong": 0
+   },
+   "new middle beside yellow": {
+    "n": 109,
+    "runs": 8,
+    "found%": 23.9,
+    "wrong%": 0.9,
+    "as": {
+     "green": 1
+    },
+    "runs wrong": 1
+   },
+   "green near, at a goal, yellow reported": [
+    4,
+    94,
+    "runs",
+    2,
+    19
+   ],
+   "green near, elsewhere, yellow reported": [
+    2,
+    83,
+    "runs",
+    2,
+    23
+   ]
+  }
+ }
+}
