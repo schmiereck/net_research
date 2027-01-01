@@ -1,4 +1,4 @@
-# Plan Etappe 6.1: Bilderkennung nachschärfen (2027-01-01, von antigravity freigegeben, nichts trainiert)
+# Plan Etappe 6.1: Bilderkennung nachschärfen (2027-01-01, abgeschlossen: Regel 1 und 4 bestanden, 2, 3 und 5 a verfehlt, `v18c@1` bleibt; Ergebnis im LOGBUCH)
 
 Auftrag antigravity (ProveNet wiki/20 §14). Trainingsstart nur auf Thomas' eigenes Go. `v18c@1` mit `b1@0` bleibt auf dem Roboter, bis ein Nachfolger alle Regeln unten besteht. Das Schieber-Netz `evC@0` bleibt in jedem Fall.
 
@@ -96,7 +96,7 @@ Fällt Regel 1 oder 2, bleibt `v18c@1`. Besteht nur ein Netz aus F, ist das ein 
 **Grenze:** Ein Netz, das die Hälfte der Fehler behebt und 2 % neue macht, besteht Regel 1 a in etwa 79 % der Fälle, eines, das 5 % neue macht, nur in 32 %. Ob 5 Punkte dem Roboter helfen, sagen Regel 2, 6, 7 und live.
 
 ## Vorhersage
-Die gültige steht seit 2027-01-01 im LOGBUCH unter „Laufend / offen“.
+Sie steht im LOGBUCH im Eintrag „Etappe 6.1“ vom 2027-01-01, zusammen mit dem Ergebnis.
 
 ## Was danach anzupassen ist
 - `policy_server`: `u48` auch als Karten-Netz (bisher nur als Schieber-Netz) — NetResearch. `live_fsm` schickt dafür das Kamerabild mit — HighLevel.

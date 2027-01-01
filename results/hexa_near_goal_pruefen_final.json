@@ -1,0 +1,688 @@
+{
+ "v18c@1": {
+  "cans right": 36,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    7,
+    12
+   ],
+   "blue": [
+    12,
+    12
+   ],
+   "yellow": [
+    5,
+    12
+   ]
+  },
+  "single / pair": [
+   20,
+   16
+  ],
+  "green as yellow, pictures": [
+   3,
+   90
+  ],
+  "better / worse than the first": [
+   0,
+   0
+  ],
+  "pictures right %": 67.8,
+  "pictures right % per colour": {
+   "red": 92.6,
+   "green": 63.9,
+   "blue": 73.1,
+   "yellow": 41.7
+  },
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 6,
+   "AS1:blue+red:blue": 6,
+   "AS1:green:green": 9,
+   "AS1:green+red:red": 9,
+   "AS1:green+red:green": 6,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 6,
+   "AS2:blue:blue": 6,
+   "AS2:blue+green:green": 3,
+   "AS2:blue+green:blue": 6,
+   "AS2:green:green": 9,
+   "AS2:red:red": 9,
+   "AS2:yellow:yellow": 6,
+   "AS2:yellow+red:red": 6,
+   "AS2:yellow+red:yellow": 0,
+   "AS3:blue:blue": 6,
+   "AS3:green:green": 6,
+   "AS3:red:red": 9,
+   "AS3:yellow+blue:blue": 6,
+   "AS3:yellow+blue:yellow": 0,
+   "AS3:yellow+green:green": 6,
+   "AS3:yellow+green:yellow": 0,
+   "AS3:yellow:yellow": 3,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 9,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 7,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 3,
+   "BS1:yellow:yellow": 6,
+   "BS2:blue:blue": 6,
+   "BS2:green:green": 3,
+   "BS2:green+blue:green": 3,
+   "BS2:green+blue:blue": 6,
+   "BS2:red:red": 7,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 3,
+   "BS2:yellow:yellow": 3,
+   "BS3:blue+yellow:blue": 6,
+   "BS3:blue+yellow:yellow": 9,
+   "BS3:blue:blue": 6,
+   "BS3:green+yellow:green": 9,
+   "BS3:green+yellow:yellow": 3,
+   "BS3:green:green": 3,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 6
+  },
+  "rule 1": {
+   "gain points": 0.0,
+   "p": 1.0,
+   "a": false,
+   "b": true,
+   "c": true
+  }
+ },
+ "e61G@0": {
+  "cans right": 47,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    12,
+    12
+   ],
+   "blue": [
+    12,
+    12
+   ],
+   "yellow": [
+    11,
+    12
+   ]
+  },
+  "single / pair": [
+   23,
+   24
+  ],
+  "green as yellow, pictures": [
+   4,
+   90
+  ],
+  "better / worse than the first": [
+   11,
+   0
+  ],
+  "pictures right %": 88.7,
+  "pictures right % per colour": {
+   "red": 94.4,
+   "green": 82.4,
+   "blue": 94.4,
+   "yellow": 83.3
+  },
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 9,
+   "AS1:blue+red:blue": 9,
+   "AS1:green:green": 8,
+   "AS1:green+red:red": 6,
+   "AS1:green+red:green": 6,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 9,
+   "AS2:blue:blue": 6,
+   "AS2:blue+green:green": 6,
+   "AS2:blue+green:blue": 9,
+   "AS2:green:green": 9,
+   "AS2:red:red": 6,
+   "AS2:yellow:yellow": 9,
+   "AS2:yellow+red:red": 9,
+   "AS2:yellow+red:yellow": 6,
+   "AS3:blue:blue": 9,
+   "AS3:green:green": 9,
+   "AS3:red:red": 9,
+   "AS3:yellow+blue:blue": 9,
+   "AS3:yellow+blue:yellow": 9,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 9,
+   "AS3:yellow:yellow": 3,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 9,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 9,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 6,
+   "BS1:yellow:yellow": 6,
+   "BS2:blue:blue": 9,
+   "BS2:green:green": 6,
+   "BS2:green+blue:green": 6,
+   "BS2:green+blue:blue": 6,
+   "BS2:red:red": 9,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 9,
+   "BS2:yellow:yellow": 6,
+   "BS3:blue+yellow:blue": 9,
+   "BS3:blue+yellow:yellow": 9,
+   "BS3:blue:blue": 9,
+   "BS3:green+yellow:green": 9,
+   "BS3:green+yellow:yellow": 6,
+   "BS3:green:green": 6,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": 20.8,
+   "p": 0.0,
+   "a": true,
+   "b": true,
+   "c": true
+  }
+ },
+ "e61F@2": {
+  "cans right": 41,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    10,
+    12
+   ],
+   "blue": [
+    10,
+    12
+   ],
+   "yellow": [
+    9,
+    12
+   ]
+  },
+  "single / pair": [
+   23,
+   18
+  ],
+  "green as yellow, pictures": [
+   3,
+   90
+  ],
+  "better / worse than the first": [
+   7,
+   2
+  ],
+  "pictures right %": 80.8,
+  "pictures right % per colour": {
+   "red": 91.7,
+   "green": 79.6,
+   "blue": 78.7,
+   "yellow": 73.1
+  },
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 9,
+   "AS1:blue+red:blue": 3,
+   "AS1:green:green": 9,
+   "AS1:green+red:red": 9,
+   "AS1:green+red:green": 9,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 9,
+   "AS2:blue:blue": 9,
+   "AS2:blue+green:green": 6,
+   "AS2:blue+green:blue": 6,
+   "AS2:green:green": 7,
+   "AS2:red:red": 9,
+   "AS2:yellow:yellow": 9,
+   "AS2:yellow+red:red": 6,
+   "AS2:yellow+red:yellow": 6,
+   "AS3:blue:blue": 6,
+   "AS3:green:green": 6,
+   "AS3:red:red": 9,
+   "AS3:yellow+blue:blue": 9,
+   "AS3:yellow+blue:yellow": 9,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 9,
+   "AS3:yellow:yellow": 6,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 6,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 6,
+   "BS1:red+blue:blue": 9,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 3,
+   "BS1:yellow:yellow": 6,
+   "BS2:blue:blue": 6,
+   "BS2:green:green": 9,
+   "BS2:green+blue:green": 4,
+   "BS2:green+blue:blue": 4,
+   "BS2:red:red": 6,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 3,
+   "BS2:yellow:yellow": 1,
+   "BS3:blue+yellow:blue": 6,
+   "BS3:blue+yellow:yellow": 9,
+   "BS3:blue:blue": 9,
+   "BS3:green+yellow:green": 9,
+   "BS3:green+yellow:yellow": 3,
+   "BS3:green:green": 9,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": 13.0,
+   "p": 0.0031,
+   "a": true,
+   "b": true,
+   "c": true
+  }
+ },
+ "e61G@1": {
+  "cans right": 46,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    11,
+    12
+   ],
+   "blue": [
+    12,
+    12
+   ],
+   "yellow": [
+    11,
+    12
+   ]
+  },
+  "single / pair": [
+   22,
+   24
+  ],
+  "green as yellow, pictures": [
+   11,
+   90
+  ],
+  "better / worse than the first": [
+   12,
+   2
+  ],
+  "pictures right %": 85.2,
+  "pictures right % per colour": {
+   "red": 91.7,
+   "green": 75.9,
+   "blue": 91.7,
+   "yellow": 81.5
+  },
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 9,
+   "AS1:blue+red:blue": 9,
+   "AS1:green:green": 6,
+   "AS1:green+red:red": 6,
+   "AS1:green+red:green": 6,
+   "AS1:red:red": 6,
+   "AS1:yellow:yellow": 9,
+   "AS2:blue:blue": 6,
+   "AS2:blue+green:green": 6,
+   "AS2:blue+green:blue": 6,
+   "AS2:green:green": 7,
+   "AS2:red:red": 9,
+   "AS2:yellow:yellow": 9,
+   "AS2:yellow+red:red": 9,
+   "AS2:yellow+red:yellow": 9,
+   "AS3:blue:blue": 9,
+   "AS3:green:green": 4,
+   "AS3:red:red": 6,
+   "AS3:yellow+blue:blue": 9,
+   "AS3:yellow+blue:yellow": 6,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 6,
+   "AS3:yellow:yellow": 9,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 9,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 9,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 9,
+   "BS1:yellow:yellow": 1,
+   "BS2:blue:blue": 9,
+   "BS2:green:green": 8,
+   "BS2:green+blue:green": 6,
+   "BS2:green+blue:blue": 6,
+   "BS2:red:red": 9,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 6,
+   "BS2:yellow:yellow": 6,
+   "BS3:blue+yellow:blue": 9,
+   "BS3:blue+yellow:yellow": 9,
+   "BS3:blue:blue": 9,
+   "BS3:green+yellow:green": 6,
+   "BS3:green+yellow:yellow": 9,
+   "BS3:green:green": 6,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": 17.4,
+   "p": 0.0009,
+   "a": true,
+   "b": true,
+   "c": false
+  }
+ },
+ "e61G@2": {
+  "cans right": 44,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    10,
+    12
+   ],
+   "blue": [
+    11,
+    12
+   ],
+   "yellow": [
+    11,
+    12
+   ]
+  },
+  "single / pair": [
+   22,
+   22
+  ],
+  "green as yellow, pictures": [
+   7,
+   90
+  ],
+  "better / worse than the first": [
+   10,
+   2
+  ],
+  "pictures right %": 88.9,
+  "pictures right % per colour": {
+   "red": 94.4,
+   "green": 82.4,
+   "blue": 91.7,
+   "yellow": 87.0
+  },
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 6,
+   "AS1:blue+red:blue": 9,
+   "AS1:green:green": 6,
+   "AS1:green+red:red": 9,
+   "AS1:green+red:green": 9,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 9,
+   "AS2:blue:blue": 9,
+   "AS2:blue+green:green": 6,
+   "AS2:blue+green:blue": 9,
+   "AS2:green:green": 9,
+   "AS2:red:red": 9,
+   "AS2:yellow:yellow": 9,
+   "AS2:yellow+red:red": 9,
+   "AS2:yellow+red:yellow": 9,
+   "AS3:blue:blue": 9,
+   "AS3:green:green": 8,
+   "AS3:red:red": 6,
+   "AS3:yellow+blue:blue": 9,
+   "AS3:yellow+blue:yellow": 9,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 7,
+   "AS3:yellow:yellow": 6,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 9,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 6,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 9,
+   "BS1:yellow:yellow": 3,
+   "BS2:blue:blue": 9,
+   "BS2:green:green": 9,
+   "BS2:green+blue:green": 3,
+   "BS2:green+blue:blue": 3,
+   "BS2:red:red": 9,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 9,
+   "BS2:yellow:yellow": 9,
+   "BS3:blue+yellow:blue": 9,
+   "BS3:blue+yellow:yellow": 9,
+   "BS3:blue:blue": 9,
+   "BS3:green+yellow:green": 9,
+   "BS3:green+yellow:yellow": 6,
+   "BS3:green:green": 3,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": 21.1,
+   "p": 0.0001,
+   "a": true,
+   "b": true,
+   "c": false
+  }
+ },
+ "e61F@0": {
+  "cans right": 43,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    10,
+    12
+   ],
+   "blue": [
+    11,
+    12
+   ],
+   "yellow": [
+    10,
+    12
+   ]
+  },
+  "single / pair": [
+   23,
+   20
+  ],
+  "green as yellow, pictures": [
+   4,
+   90
+  ],
+  "better / worse than the first": [
+   8,
+   1
+  ],
+  "pictures right %": 79.6,
+  "pictures right % per colour": {
+   "red": 94.4,
+   "green": 68.5,
+   "blue": 82.4,
+   "yellow": 73.1
+  },
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 9,
+   "AS1:blue+red:blue": 6,
+   "AS1:green:green": 9,
+   "AS1:green+red:red": 6,
+   "AS1:green+red:green": 6,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 9,
+   "AS2:blue:blue": 6,
+   "AS2:blue+green:green": 3,
+   "AS2:blue+green:blue": 9,
+   "AS2:green:green": 5,
+   "AS2:red:red": 9,
+   "AS2:yellow:yellow": 6,
+   "AS2:yellow+red:red": 9,
+   "AS2:yellow+red:yellow": 5,
+   "AS3:blue:blue": 6,
+   "AS3:green:green": 6,
+   "AS3:red:red": 6,
+   "AS3:yellow+blue:blue": 9,
+   "AS3:yellow+blue:yellow": 6,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 3,
+   "AS3:yellow:yellow": 3,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 9,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 9,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 5,
+   "BS1:yellow:yellow": 6,
+   "BS2:blue:blue": 6,
+   "BS2:green:green": 7,
+   "BS2:green+blue:green": 3,
+   "BS2:green+blue:blue": 3,
+   "BS2:red:red": 9,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 9,
+   "BS2:yellow:yellow": 6,
+   "BS3:blue+yellow:blue": 8,
+   "BS3:blue+yellow:yellow": 9,
+   "BS3:blue:blue": 9,
+   "BS3:green+yellow:green": 6,
+   "BS3:green+yellow:yellow": 8,
+   "BS3:green:green": 6,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": 11.8,
+   "p": 0.0028,
+   "a": true,
+   "b": true,
+   "c": true
+  }
+ },
+ "e61F@1": {
+  "cans right": 44,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    10,
+    12
+   ],
+   "blue": [
+    11,
+    12
+   ],
+   "yellow": [
+    11,
+    12
+   ]
+  },
+  "single / pair": [
+   22,
+   22
+  ],
+  "green as yellow, pictures": [
+   8,
+   90
+  ],
+  "better / worse than the first": [
+   10,
+   2
+  ],
+  "pictures right %": 85.6,
+  "pictures right % per colour": {
+   "red": 97.2,
+   "green": 82.4,
+   "blue": 86.1,
+   "yellow": 76.9
+  },
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 9,
+   "AS1:blue+red:blue": 9,
+   "AS1:green:green": 4,
+   "AS1:green+red:red": 6,
+   "AS1:green+red:green": 9,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 9,
+   "AS2:blue:blue": 6,
+   "AS2:blue+green:green": 7,
+   "AS2:blue+green:blue": 6,
+   "AS2:green:green": 9,
+   "AS2:red:red": 9,
+   "AS2:yellow:yellow": 9,
+   "AS2:yellow+red:red": 9,
+   "AS2:yellow+red:yellow": 6,
+   "AS3:blue:blue": 9,
+   "AS3:green:green": 9,
+   "AS3:red:red": 9,
+   "AS3:yellow+blue:blue": 6,
+   "AS3:yellow+blue:yellow": 6,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 6,
+   "AS3:yellow:yellow": 6,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 9,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 9,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 6,
+   "BS1:yellow:yellow": 6,
+   "BS2:blue:blue": 9,
+   "BS2:green:green": 9,
+   "BS2:green+blue:green": 3,
+   "BS2:green+blue:blue": 3,
+   "BS2:red:red": 9,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 6,
+   "BS2:yellow:yellow": 3,
+   "BS3:blue+yellow:blue": 9,
+   "BS3:blue+yellow:yellow": 9,
+   "BS3:blue:blue": 9,
+   "BS3:green+yellow:green": 9,
+   "BS3:green+yellow:yellow": 8,
+   "BS3:green:green": 6,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": 17.8,
+   "p": 0.0001,
+   "a": true,
+   "b": true,
+   "c": false
+  }
+ }
+}

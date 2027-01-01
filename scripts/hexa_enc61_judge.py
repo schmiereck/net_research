@@ -163,7 +163,7 @@ def final(a):
         w, c, c0 = W[n], pooled(W[n]), pooled(r0)
         bear = {z: {q: round(100 * (w["bear"][z][q] / r0["bear"][z][q] - 1), 1) for q in ("bear", "dist%")} for z in ("both_all", "both_far", "both_close")}
         far = [round(x - y, 2) for x, y in zip(w["place"]["far off % of steps"], r0["place"]["far off % of steps"])]
-        near, green = w["near"]["mean of colours"], w["near"]["green as yellow"]
+        near, green = w["near"]["mean of colours"], [sum(w[z]["green as yellow"][q] for z in N.ZONE) for q in (0, 1)]   # plan: near + middle, of 277
         out["rules"][n] = {"2": {"near": near, "green": green, "ok": bool(near >= 90.9 and green[0] <= 12)},
                            "3": {"colours minus v18c": {k: round(c[k] - c0[k], 1) for k in c}, "bearing / distance % worse": bear, "far off points more": far,
                                  "ok": bool(all(c[k] >= c0[k] - 3 for k in c) and all(v <= 5 for z in bear.values() for v in z.values()) and all(v <= .5 for v in far))}}
