@@ -1,6 +1,6 @@
-# Plan Etappe 6.2: Schiebenetz auf obs_v2 nachtrainieren (2027-01-01, Regeln von antigravity freigegeben, nichts trainiert)
+# Plan Etappe 6.2: Schiebenetz auf obs_v2 nachtrainieren (2027-01-01, Regeln von antigravity freigegeben, Training läuft seit 2027-01-01)
 
-Auftrag antigravity (ProveNet wiki/20 §14.7). **Trainingsstart nur auf Thomas' eigenes Go.** `robot_v5` bleibt auf dem Roboter, bis ein Nachfolger die Abnahme besteht. `t2_r2` bleibt für markierte Dosen zuständig.
+Auftrag antigravity (ProveNet wiki/20 §14.7). Thomas' Go fürs Training: 2027-01-01. `robot_v5` bleibt auf dem Roboter, bis ein Nachfolger die Abnahme besteht. `t2_r2` bleibt für markierte Dosen zuständig.
 
 ## Worum es geht
 Das Schiebenetz soll besser werden bei verdeckten Zieldosen, einer zweiten Dose im Tor und schwankender Schrittweite. 1 200 neue Aufgaben in genau dieser Trainingswelt, für alle Netze dieselben (Messung ohne Vorhersage, `results/hexa_rl62_base.jsonl`), „allein geschafft“ in %:
