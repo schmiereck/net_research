@@ -14,6 +14,7 @@ for f in sorted(glob.glob(D+"/*.npz")):
     z=np.load(f); o=json.loads(str(z["overhead_before"])); x,y,a=o["robot_xy_yaw"]
     cans=json.loads(str(z["cans"]))
     for c in cans:
+        if not o["cans"][c["color"]].get("xy"): print("overhead does not see the can:", f, c["color"]); continue
         v=o["cans"][c["color"]]["xy"]; dx,dy=v[0]-x,v[1]-y; r=np.array([dx*math.cos(a)+dy*math.sin(a),-dx*math.sin(a)+dy*math.cos(a)])
         b=math.degrees(math.atan2(r[1],r[0]-hp.CAM_X)); rr=math.hypot(r[0]-hp.CAM_X,r[1]); h=math.degrees(math.asin(.033/rr))
         part=[min(1,max(0,(min(b-p+h,hp.HFOV/2)-max(b-p-h,-hp.HFOV/2))/(2*h))) for p in P]

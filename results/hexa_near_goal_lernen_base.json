@@ -1,0 +1,257 @@
+{
+ "v18c@1": {
+  "cans right": 41,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    9,
+    12
+   ],
+   "blue": [
+    12,
+    12
+   ],
+   "yellow": [
+    8,
+    12
+   ]
+  },
+  "single / pair": [
+   23,
+   18
+  ],
+  "green as yellow, pictures": [
+   0,
+   90
+  ],
+  "better / worse than the first": [
+   0,
+   0
+  ],
+  "p one-sided": 1.0,
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 6,
+   "AS1:blue+red:blue": 9,
+   "AS1:green:green": 9,
+   "AS1:green+red:red": 6,
+   "AS1:green+red:green": 6,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 3,
+   "AS2:blue:blue": 9,
+   "AS2:blue+green:green": 0,
+   "AS2:blue+green:blue": 9,
+   "AS2:green:green": 9,
+   "AS2:red:red": 9,
+   "AS2:yellow:yellow": 6,
+   "AS2:yellow+red:red": 6,
+   "AS2:yellow+red:yellow": 3,
+   "AS3:blue:blue": 9,
+   "AS3:green:green": 9,
+   "AS3:red:red": 9,
+   "AS3:yellow+blue:blue": 9,
+   "AS3:yellow+blue:yellow": 6,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 0,
+   "AS3:yellow:yellow": 6,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 6,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 9,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 3,
+   "BS1:yellow:yellow": 9,
+   "BS2:blue:blue": 9,
+   "BS2:green:green": 9,
+   "BS2:green+blue:green": 3,
+   "BS2:green+blue:blue": 9,
+   "BS2:red:red": 9,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 6,
+   "BS2:yellow:yellow": 9,
+   "BS3:blue+yellow:blue": 9,
+   "BS3:blue+yellow:yellow": 9,
+   "BS3:blue:blue": 9,
+   "BS3:green+yellow:green": 9,
+   "BS3:green+yellow:yellow": 3,
+   "BS3:green:green": 6,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  }
+ },
+ "evC@0": {
+  "cans right": 40,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    9,
+    12
+   ],
+   "blue": [
+    11,
+    12
+   ],
+   "yellow": [
+    8,
+    12
+   ]
+  },
+  "single / pair": [
+   22,
+   18
+  ],
+  "green as yellow, pictures": [
+   15,
+   90
+  ],
+  "better / worse than the first": [
+   3,
+   4
+  ],
+  "p one-sided": 0.7734,
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 9,
+   "AS1:blue+red:blue": 9,
+   "AS1:green:green": 9,
+   "AS1:green+red:red": 9,
+   "AS1:green+red:green": 9,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 9,
+   "AS2:blue:blue": 9,
+   "AS2:blue+green:green": 3,
+   "AS2:blue+green:blue": 9,
+   "AS2:green:green": 6,
+   "AS2:red:red": 9,
+   "AS2:yellow:yellow": 3,
+   "AS2:yellow+red:red": 8,
+   "AS2:yellow+red:yellow": 3,
+   "AS3:blue:blue": 9,
+   "AS3:green:green": 6,
+   "AS3:red:red": 9,
+   "AS3:yellow+blue:blue": 9,
+   "AS3:yellow+blue:yellow": 9,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 0,
+   "AS3:yellow:yellow": 6,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 9,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 6,
+   "BS1:red+green:red": 9,
+   "BS1:red+green:green": 6,
+   "BS1:yellow:yellow": 9,
+   "BS2:blue:blue": 9,
+   "BS2:green:green": 3,
+   "BS2:green+blue:green": 1,
+   "BS2:green+blue:blue": 3,
+   "BS2:red:red": 9,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 6,
+   "BS2:yellow:yellow": 6,
+   "BS3:blue+yellow:blue": 9,
+   "BS3:blue+yellow:yellow": 3,
+   "BS3:blue:blue": 6,
+   "BS3:green+yellow:green": 7,
+   "BS3:green+yellow:yellow": 9,
+   "BS3:green:green": 7,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  }
+ },
+ "evC@1": {
+  "cans right": 40,
+  "of": 48,
+  "per colour": {
+   "red": [
+    12,
+    12
+   ],
+   "green": [
+    7,
+    12
+   ],
+   "blue": [
+    11,
+    12
+   ],
+   "yellow": [
+    10,
+    12
+   ]
+  },
+  "single / pair": [
+   22,
+   18
+  ],
+  "green as yellow, pictures": [
+   16,
+   90
+  ],
+  "better / worse than the first": [
+   2,
+   3
+  ],
+  "p one-sided": 0.8125,
+  "pictures right of 9": {
+   "AS1:blue:blue": 9,
+   "AS1:blue+red:red": 9,
+   "AS1:blue+red:blue": 9,
+   "AS1:green:green": 3,
+   "AS1:green+red:red": 6,
+   "AS1:green+red:green": 6,
+   "AS1:red:red": 9,
+   "AS1:yellow:yellow": 9,
+   "AS2:blue:blue": 9,
+   "AS2:blue+green:green": 0,
+   "AS2:blue+green:blue": 6,
+   "AS2:green:green": 7,
+   "AS2:red:red": 6,
+   "AS2:yellow:yellow": 9,
+   "AS2:yellow+red:red": 9,
+   "AS2:yellow+red:yellow": 0,
+   "AS3:blue:blue": 6,
+   "AS3:green:green": 9,
+   "AS3:red:red": 6,
+   "AS3:yellow+blue:blue": 9,
+   "AS3:yellow+blue:yellow": 6,
+   "AS3:yellow+green:green": 9,
+   "AS3:yellow+green:yellow": 3,
+   "AS3:yellow:yellow": 6,
+   "BS1:blue:blue": 9,
+   "BS1:green:green": 6,
+   "BS1:red:red": 9,
+   "BS1:red+blue:red": 9,
+   "BS1:red+blue:blue": 9,
+   "BS1:red+green:red": 6,
+   "BS1:red+green:green": 3,
+   "BS1:yellow:yellow": 9,
+   "BS2:blue:blue": 9,
+   "BS2:green:green": 2,
+   "BS2:green+blue:green": 0,
+   "BS2:green+blue:blue": 3,
+   "BS2:red:red": 9,
+   "BS2:red+yellow:red": 9,
+   "BS2:red+yellow:yellow": 9,
+   "BS2:yellow:yellow": 9,
+   "BS3:blue+yellow:blue": 9,
+   "BS3:blue+yellow:yellow": 6,
+   "BS3:blue:blue": 9,
+   "BS3:green+yellow:green": 9,
+   "BS3:green+yellow:yellow": 9,
+   "BS3:green:green": 6,
+   "BS3:red:red": 9,
+   "BS3:yellow:yellow": 9
+  }
+ }
+}
