@@ -34,11 +34,11 @@ Das Schiebenetz soll besser werden bei verdeckten Zieldosen, einer zweiten Dose 
    - b) Tor, Bande und zweite Dose je höchstens 5 Punkte schlechter.
 
    Bringt das Training wirklich 2, 3 oder 4 Punkte, besteht a) in 51, 85 oder 98 % der Fälle, ohne Gewinn in 2 %.
-4. **Abnahme im Bild-Simulator** durch HighLevel, neue Szenen, mit und ohne Gyro, gegen `robot_v5`; Regeln und Szenen legt HighLevel vorher fest. Es gibt genau **einen** Kandidaten, er steht vor dem Lauf fest (antigravity, 2027-01-01, gegen doppeltes Ziehen auf denselben Szenen):
+4. **Abnahme im Bild-Simulator** durch HighLevel, neue Szenen, mit und ohne Gyro, gegen `robot_v5`; Regeln und Szenen: ProveNet wiki/20 §14.10 (HexaPush `afa4548`, Simulator gleich wie `5addc38`). Gesperrt dafür: Seeds 20270109 und 20270110 mit `make_scene` 60 bis 99; Training und Auswahl ziehen erst ab 100. Es gibt genau **einen** Kandidaten, er steht vor dem Lauf fest (antigravity, 2027-01-01, gegen doppeltes Ziehen auf denselben Szenen):
    - Besteht das neue Netz Regel 3, zählt nur das neue Netz. Das Startnetz darf zum Vergleich mitfahren, entscheidet aber nichts.
    - Besteht es nicht, ist das Startnetz der einzige Kandidat.
 
-   Der Kandidat fährt jeweils mit `t2_r2` für markierte Dosen und der Übergabe wie in `robot_v5` (`s35`).
+   Der Kandidat fährt jeweils mit `t2_r2` für markierte Dosen und der Übergabe wie in `robot_v5` (`s35`). Das Startnetz liegt so verbunden schon bereit: `o2m_t2r2_s35.npz` (sha256 a5c3e558286ce60a…).
 5. Danach live, nur auf Thomas' Go.
 
 Berichtet, ohne zu entscheiden: verdeckt gesamt und nur die Fahrten, in denen das Netz gefragt wird; Danebenstellen bis 14 cm; fremde Dosen über 5 cm verschoben; mit und ohne Gyro; kurze und lange Schritte.
