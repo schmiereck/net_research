@@ -24,7 +24,8 @@ TEACHER = "ppo_e6_s0"
 EVAL_SEED = 900_000_000
 
 
-def make_env(noise, reward="", net=None, tasks="", cache={}):
+def make_env(noise, reward="", net=None, tasks="", world="", cache={}):
+    """world: more arguments of RLPushEnvV2, e.g. profile="robot_v5"+gait=[0.75,1.10]+gait_yaw=[-2,2] (values in json; empty = as before)"""
     hexapush()
     from dataclasses import replace
     from sim.percept_noise import PerceptNoise
@@ -33,7 +34,8 @@ def make_env(noise, reward="", net=None, tasks="", cache={}):
         cache[noise] = [(PerceptNoise(ROOT / "results" / f"{f}.json"), float(p)) for f, p in (x.split(":") for x in noise.split(","))]
     rp = replace(RewardParamsV2(), **{k: json.loads(v) for k, v in (o.split("=", 1) for o in filter(None, reward.split("+")))})
     mix = {k: float(v) for k, v in (o.split(":") for o in filter(None, tasks.split(",")))}
-    return RLPushEnvV2(cache[noise], net=net, reward=rp, tasks=mix or None)
+    more = {k: json.loads(v) for k, v in (o.split("=", 1) for o in filter(None, world.split("+")))}
+    return RLPushEnvV2(cache[noise], net=net, reward=rp, tasks=mix or None, **{k: tuple(v) if isinstance(v, list) else v for k, v in more.items()})
 
 
 def avoided_moved_cm(env, commands):
@@ -52,9 +54,11 @@ def beside_cm(env):
 
 def policy_net(name):
     """'today' = the teacher as it drives now (obs_v1, script for other targets), 'widened' = the teacher net asked for every
-    target, else an obs_v2 checkpoint on the share"""
+    target, a name with .npz = that file as the robot loads it (also two nets with a handover), else an obs_v2 checkpoint on the share"""
     hexapush()
     from robot.planner.rl_push import NumpyRLPushNet, load_rl_checkpoint
+    if name.endswith(".npz"):
+        return load_rl_checkpoint(rl_dir() / name)[0]
     net = widened() if name == "widened" else load_rl_checkpoint(rl_dir() / f"{TEACHER if name == 'today' else name}.pt")[0]
     sd = {k: v.detach().numpy() for k, v in net.state_dict().items()}
     return NumpyRLPushNet(sd, obs_dim=net.obs_dim, act_dim=net.act_dim, hidden=net.hidden)
@@ -74,15 +78,16 @@ def widened():
 
 # ---------------------------------------------------------------- whole episodes: evaluation and teacher export
 KEEP = ("kind", "task", "reason", "true", "alone", "steps", "blocked", "captured", "wrong_capture", "foreign_moved_cm", "regrabs", "slip", "gyro", "noise", "pose_err_cm")
+MORE = ("gait", "beside")                                     # HexaPush from 3df64a1 on
 
 
 def _episode(job):
-    name, noise, seed, record = job
+    name, noise, seed, record, tasks, world = job
     import torch
     torch.set_num_threads(1)
     if name not in _episode.nets:
         _episode.nets[name] = policy_net(name)
-    env = make_env(noise, net=_episode.nets[name])
+    env = make_env(noise, net=_episode.nets[name], tasks=tasks, world=world)
     X, move, track = [], env._move, []
 
     def noted(a):
@@ -103,7 +108,7 @@ def _episode(job):
     try:
         info = env.rollout(seed=seed)
         end = info["reward"] - sum(x[3] for x in X) if X else 0.0
-        row = {k: info[k] for k in KEEP} | {"policy": name, "seed": seed, "reward": info["reward"], "ref_search_steps": info.get("ref_search_steps"), "net_steps": len(X), "yaw_err_deg": info.get("yaw_err_deg"), "pose_track": track, "beside_cm": beside_cm(env), "held_end": bool(env.held[env.tc]), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
+        row = {k: info[k] for k in KEEP} | {k: info[k] for k in MORE if k in info} | {"policy": name, "seed": seed, "reward": info["reward"], "ref_search_steps": info.get("ref_search_steps"), "net_steps": len(X), "yaw_err_deg": info.get("yaw_err_deg"), "pose_track": track, "beside_cm": beside_cm(env), "held_end": bool(env.held[env.tc]), "avoided_moved_cm": avoided_moved_cm(env, [c for c in env.stack.commands if c.startswith("<GRAB")])}
         if not X:
             return row, None
         X[-1][3] += end                                       # reward of the end (and rounding)
@@ -115,8 +120,8 @@ def _episode(job):
 _episode.nets = {}
 
 
-def episodes(names, n, noise, workers, seed0, record=False):
-    jobs = [(p, noise, seed0 + i, record) for p in names for i in range(n)]
+def episodes(names, n, noise, workers, seed0, record=False, tasks="", world=""):
+    jobs = [(p, noise, seed0 + i, record, tasks, world) for p in names for i in range(n)]
     if workers <= 1:
         return [_episode(j) for j in jobs]
     with mp.get_context("spawn").Pool(workers) as pool:
@@ -125,7 +130,7 @@ def episodes(names, n, noise, workers, seed0, record=False):
 
 def summary(rows):
     o = {}
-    for k in ("all", "goal", "rail", "point", "grab", "avoid", "red", "green", "blue", "yellow"):
+    for k in ("all", "goal", "rail", "point", "grab", "avoid", "second", "hidden", "red", "green", "blue", "yellow"):
         q = [r for r in rows if k in ("all", r["kind"], ("red", "green", "blue", "yellow")[r["task"] // 2])]
         if q:
             m = lambda key: round(100 * float(np.mean([r[key] for r in q])), 1)
@@ -160,7 +165,7 @@ def export(a):
 
 def evaluate(a):
     t0 = time.time()
-    rows = [r for r, _ in episodes(a.policy, a.episodes, a.noise, a.workers, EVAL_SEED + a.seed * 1_000_003, bool(a.rows))]
+    rows = [r for r, _ in episodes(a.policy, a.episodes, a.noise, a.workers, EVAL_SEED + a.seed * 1_000_003, bool(a.rows), a.tasks, a.world)]
     if a.rows:                                                # one line per task, before anything is summarized
         with open(rl_dir() / f"{a.rows}_rows.jsonl", "w", encoding="utf-8") as f:
             f.writelines(json.dumps(r, default=lambda v: v.item()) + "\n" for r in rows)
@@ -223,10 +228,10 @@ def bc(a):
 
 
 # ---------------------------------------------------------------- PPO
-def _worker(conn, noise, seeds, reward, tasks=""):
+def _worker(conn, noise, seeds, reward, tasks="", world=""):
     import torch
     torch.set_num_threads(1)
-    envs = [make_env(noise, reward, tasks=tasks) for _ in seeds]
+    envs = [make_env(noise, reward, tasks=tasks, world=world) for _ in seeds]
 
     def fresh(e, seed=None):
         o, i = e.reset(seed)
@@ -270,7 +275,7 @@ def ppo(a):
     for w in range(a.workers):
         k = range(w * a.envs_per_worker, (w + 1) * a.envs_per_worker)
         p, c = ctx.Pipe()
-        q = ctx.Process(target=_worker, args=(c, a.noise, [(a.seed + 1) * 10_000_019 + 101 * i for i in k], a.reward, a.tasks), daemon=True)
+        q = ctx.Process(target=_worker, args=(c, a.noise, [(a.seed + 1) * 10_000_019 + 101 * i for i in k], a.reward, a.tasks, a.world), daemon=True)
         q.start()
         c.close()                                             # so that a dead worker ends the run instead of hanging it
         pipes.append(p), procs.append(q)
@@ -383,7 +388,8 @@ def main():
     ap.add_argument("--bc-coef", type=float, default=0.5)
     ap.add_argument("--bc-decay", type=float, default=0.5)
     ap.add_argument("--bc-floor", type=float, default=0.0, help="ppo: the anchor never falls below this")
-    ap.add_argument("--tasks", default="", help="ppo: shares of the task kinds, e.g. avoid:0.4,goal:0.6; empty = those of the environment")
+    ap.add_argument("--tasks", default="", help="ppo, eval: shares of the task kinds, e.g. avoid:0.4,goal:0.6; empty = those of the environment")
+    ap.add_argument("--world", default="", help='ppo, eval: more arguments of the environment, e.g. profile="robot_v5"+gait=[0.75,1.10]+gait_yaw=[-2,2]')
     ap.add_argument("--value-warmup", type=int, default=5)
     ap.add_argument("--log-every", type=int, default=10)
     ap.add_argument("--hexapush-commit", default="", help="worker PC: check HexaPush out at this commit first")
