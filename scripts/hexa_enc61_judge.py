@@ -15,7 +15,7 @@ Rule 4  mean |error| with and without a can at most 0.3 deg above b1@0; goal B m
 Rule 5  a  net, goals 0.20-0.50 m, pictures changed as in hexa_even_bg: other room: distance shifts at most 0.5 cm and bearing 1 deg more than v18c@1;
            grey and noise: 1 cm and 1.5 deg more; board covered: goal unseen in at least 80 %
         b  bearing head, goals 0.3-1.1 m, +-25 deg: mean |error| with another room or grey at most 0.5 deg, with noise 1 deg above b1@0; with
-           ONLY the room left r2 <= 0.10 and slope <= 0.2 (the room must not give the direction away)
+           ONLY the room left r2 <= 0.10 and |slope| <= 0.2 (the room must not give the direction away)
 
     python scripts/hexa_enc61_judge.py select --nets e61G@0 e61G@1 e61G@2 e61F@0 e61F@1 e61F@2
     python scripts/hexa_enc61_judge.py heads --net e61G@0 --heads b61@0 b61@1
@@ -184,7 +184,7 @@ def final(a):
     oka = all(A[m]["distance cm more"] <= (.5 if m == "other" else 1) and A[m]["bearing deg more"] <= (1 if m == "other" else 1.5) for m in A) and z(a.net, "cover")["unseen%"] >= 80
     b5 = rule5b(D, [(REFHEAD, REF), (a.head, a.net)])
     x, y = b5[a.head], b5[REFHEAD]
-    okb = all(x[m]["mae"] <= y[m]["mae"] + (1 if m == "noise" else .5) for m in ("other", "grey", "noise")) and x["room_only"]["r2"] <= .1 and x["room_only"]["slope"] <= .2
+    okb = all(x[m]["mae"] <= y[m]["mae"] + (1 if m == "noise" else .5) for m in ("other", "grey", "noise")) and x["room_only"]["r2"] <= .1 and abs(x["room_only"]["slope"]) <= .2
     out["rules"][a.net]["5"] = {"a": A, "covered unseen%": z(a.net, "cover")["unseen%"], "a ok": bool(oka), "b": b5, "b ok": bool(okb), "ok": bool(oka and okb)}
     out["background"] = bg
     for n, w in out["rules"].items():
