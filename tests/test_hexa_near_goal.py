@@ -27,5 +27,8 @@ def test_partner_of_a_pair_is_not_foreign():
     assert G.count(D, hit, pos) == ({"BS1:x:green": 9, "BS1:x:yellow": 9}, [0, 0])
 
 
-def test_sign_limits_of_the_plan():
-    assert G.sign(5, 0) < .05 and G.sign(9, 2) < .05 and G.sign(8, 2) > .05
+def test_flip_counts_a_set_up_as_one_block():
+    ref = {f"s{i}:{c}": 3 for i in range(36) for c in ("red", "green")}
+    one = {k: 9 if k.startswith("s0:") else v for k, v in ref.items()}              # both cans of one set-up: no proof
+    five = {k: 9 if k.split(":")[0] in ("s0", "s1", "s2", "s3", "s4") else v for k, v in ref.items()}
+    assert G.flip(ref, ref) == 1.0 and G.flip(ref, one) > .4 and .02 < G.flip(ref, five) < .045

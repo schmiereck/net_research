@@ -4,10 +4,12 @@ count for rule 1. Raw pictures stay on the private share; only 48x48 / 16x16 cut
 Labels: robot and cans from the overhead camera before the pictures, head pan = ACTUAL angle (hexa_percept.live_head). Cans of the
 set-up are trusted; any other can only if the overhead camera reads it steadily (valid >= 0.9), else no label at all.
 
-Rule 1, fixed before the training: a can counts as right if in at least 5 of the 9 pictures its colour is reported (p > 0.5) and no
-colour that is not part of the set-up is reported nearer than 35 cm from the robot's centre. Candidate against v18c@1: at least 5 cans
-more right, sign test one-sided p < 0.05 over the cans that differ, and green as yellow (pictures with green but without yellow in the
-set-up, yellow reported nearer than 35 cm) not more often.
+Rule 1, fixed before the training (changed 2027-01-01 with antigravity, before any net saw 'pruefen'): a picture is right for a can if its
+colour is reported (p > 0.5) and no colour that is not part of the set-up is reported nearer than 35 cm from the robot's centre.
+Candidate against v18c@1:
+  a  pictures right (48 cans x 9) at least 5 points more, and sign-flip test over the 36 set-ups one-sided p < 0.05 (a set-up is one block)
+  b  cans right (at least 5 of 9 pictures) not fewer
+  c  green as yellow (pictures with green but without yellow in the set-up, yellow reported nearer than 35 cm) at most 3 pictures more
 'pruefen' is counted ONCE, at the very end: it needs --final.
 
     python scripts/hexa_near_goal.py --set lernen --nets v18c@1 evC@0 evC@1"""
@@ -79,9 +81,12 @@ def count(D, hit, pos):
     return cans, [int(foreign[g, 3].sum()), int(g.sum())]
 
 
-def sign(better, worse):
-    n = better + worse
-    return sum(math.comb(n, j) for j in range(better, n + 1)) / 2 ** n
+def flip(ref, new, flips=50000, seed=20270101):
+    """ref, new: {set-up:colour: pictures right}; one-sided p that new is better, signs flipped per set-up"""
+    U, i = np.unique([k.rsplit(":", 1)[0] for k in ref], return_inverse=True)
+    t = np.bincount(i, [new[k] - ref[k] for k in ref], len(U))
+    F = np.random.default_rng(seed).choice([-1, 1], (flips, len(U)))
+    return float(((F @ t >= t.sum() - 1e-9).sum() + 1) / (flips + 1))
 
 
 def main():
@@ -107,7 +112,12 @@ def main():
         b, w = sum(ok[k] and ref[k] < 5 for k in c), sum(not ok[k] and ref[k] >= 5 for k in c)
         out[n] = {"cans right": sum(ok.values()), "of": len(c), "per colour": {q: [sum(v for k, v in ok.items() if k.endswith(":" + q)), 12] for q in COL},
                   "single / pair": [sum(v for k, v in ok.items() if ("+" in k) == p) for p in (False, True)],
-                  "green as yellow, pictures": gy, "better / worse than the first": [b, w], "p one-sided": round(sign(b, w), 4), "pictures right of 9": c}
+                  "green as yellow, pictures": gy, "better / worse than the first": [b, w], "pictures right %": round(100 * sum(c.values()) / (9 * len(c)), 1),
+                  "pictures right % per colour": {q: round(100 * sum(v for k, v in c.items() if k.endswith(":" + q)) / 108, 1) for q in COL}, "pictures right of 9": c}
+        R0 = out[a.nets[0]]
+        gain, p = 100 * (sum(c.values()) - sum(ref.values())) / (9 * len(c)), flip(ref, c)
+        out[n]["rule 1"] = {"gain points": round(gain, 1), "p": round(p, 4), "a": bool(gain >= 5 and p < .05), "b": out[n]["cans right"] >= R0["cans right"],
+                            "c": gy[0] <= R0["green as yellow, pictures"][0] + 3}
         print(n, {k: v for k, v in out[n].items() if k != "pictures right of 9"}, flush=True)
     if a.out:
         Path(a.out).write_text(json.dumps(out, indent=1), encoding="utf-8")

@@ -32,7 +32,13 @@
    0,
    0
   ],
-  "p one-sided": 1.0,
+  "pictures right %": 81.9,
+  "pictures right % per colour": {
+   "red": 91.7,
+   "green": 72.2,
+   "blue": 100.0,
+   "yellow": 63.9
+  },
   "pictures right of 9": {
    "AS1:blue:blue": 9,
    "AS1:blue+red:red": 6,
@@ -82,6 +88,13 @@
    "BS3:green:green": 6,
    "BS3:red:red": 9,
    "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": 0.0,
+   "p": 1.0,
+   "a": false,
+   "b": true,
+   "c": true
   }
  },
  "evC@0": {
@@ -117,7 +130,13 @@
    3,
    4
   ],
-  "p one-sided": 0.7734,
+  "pictures right %": 81.0,
+  "pictures right % per colour": {
+   "red": 99.1,
+   "green": 69.4,
+   "blue": 88.9,
+   "yellow": 66.7
+  },
   "pictures right of 9": {
    "AS1:blue:blue": 9,
    "AS1:blue+red:red": 9,
@@ -167,6 +186,13 @@
    "BS3:green:green": 7,
    "BS3:red:red": 9,
    "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": -0.9,
+   "p": 0.6068,
+   "a": false,
+   "b": false,
+   "c": false
   }
  },
  "evC@1": {
@@ -202,7 +228,13 @@
    2,
    3
   ],
-  "p one-sided": 0.8125,
+  "pictures right %": 77.8,
+  "pictures right % per colour": {
+   "red": 88.9,
+   "green": 55.6,
+   "blue": 88.9,
+   "yellow": 77.8
+  },
   "pictures right of 9": {
    "AS1:blue:blue": 9,
    "AS1:blue+red:red": 9,
@@ -252,6 +284,13 @@
    "BS3:green:green": 6,
    "BS3:red:red": 9,
    "BS3:yellow:yellow": 9
+  },
+  "rule 1": {
+   "gain points": -4.2,
+   "p": 0.8523,
+   "a": false,
+   "b": false,
+   "c": false
   }
  }
 }

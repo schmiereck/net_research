@@ -50,7 +50,6 @@ Diese Liste wird **zweimal** aufgenommen, als „Lernen“ und als „Prüfen“
 - **Stand „Prüfen“ (2027-01-01):** 36 Aufstellungen, 324 Bilder, vollständig, kein Netz gerechnet. Die Paare stehen mit 12–15 cm weiter auseinander als geplant. Darum ist in 5 Paaren eine Dose nie in mindestens 5 der 9 Bilder wenigstens zur Hälfte zu sehen (aus Deckenkamera und Kopfwinkel gerechnet, `scripts/hexa_near_goal_check.py`), Regel 1 wäre dort kaum erfüllbar: B S1 Rot/Blau und Rot/Grün, B S2 Rot/Gelb, A S1 Grün/Rot, A S2 Gelb/Rot. Diese 5 sind am selben Tag mit 8–11 cm Abstand wiederholt, die alten liegen in `verworfen/`. Entschieden nur nach der Geometrie, die übrigen 7 Paare blieben. Jetzt sind alle 48 Dosen prüfbar, **der Satz „Prüfen“ ist abgeschlossen** und wird bis zum Ende mit keinem Netz gerechnet.
 - **Stand „Lernen“ (2027-01-01):** 36 Aufstellungen, 324 Bilder, alle 48 Dosen prüfbar, andere Standorte, Zimmerlampe an und weniger Sonne als bei „Prüfen“. Trainingsbilder zusammengestellt (`scripts/hexa_enc61_export.py`, 70 416 Live-Bilder). Im Training kommt jedes Bild einer nahen Dose mit Arm G 18- bis 32-mal dran, mit Arm F 3-mal.
 - **Die heutigen Netze auf „Lernen“** (`scripts/hexa_near_goal.py`, keines hat die Bilder gelernt): `v18c@1` 41 von 48 Dosen richtig, `evC` 40 und 40. Grün als Gelb meldet `v18c@1` in 0 von 90 Bildern, `evC` in 15 und 16. Sichere Bilder: 81,9 / 81,0 / 77,8 %.
-- **Offen, bei antigravity:** Regel 1 lässt mit so einem Ausgangswert kaum Platz. Gerechnet an „Lernen“ (`scripts/hexa_near_goal_power.py`) bestünde ein Netz, das die Hälfte der Fehler behebt und 2 % neue macht, nur in 47 % der Fälle. Vorschlag: nach Bildern statt nach Dosen zählen (79 %).
 - **Wenn nur eine Sitzung möglich ist: „Prüfen“.** Lernen geht notfalls auch nur über das Gewicht im Training, belegen lässt es sich ohne Prüfbilder nicht.
 - **Keine Marken, Zettel oder Klebestreifen im Bild.** Das Netz würde sie mitlernen.
 - **Gespeichert wird je Aufstellung:** verlustfreie Rohbilder 320×240, Kopfwinkel (Befehl und Schrittzähler, eine echte Messung gibt es nicht), welche Farben wo stehen (einzeln / links / rechts, ungefährer Abstand), Tor, Licht, Lage von Roboter und Dosen laut Deckenkamera. Sieht die Deckenkamera eine Dose nicht, ist das kein Abbruchgrund: Farbe und Sichtbarkeit reichen dem Training, nur der Ort wird dann nicht gelernt.
@@ -74,7 +73,12 @@ Zwei Arme, beide `u48`, 40 000 Schritte, Rezept von `evC`, je Startwerte 0, 1, 2
 ## Regeln, vor dem Training fest
 Verglichen wird der Kandidat mit `v18c@1` + `b1@0`. **Alle** müssen halten.
 
-1. **Besser auf den neuen Prüf-Aufnahmen** (48 Dosen in 36 Aufstellungen). Eine Dose zählt als richtig, wenn in mindestens 5 der 9 Bilder ihre Farbe gemeldet wird und keine nicht aufgestellte Farbe näher als 35 cm. Verlangt: mindestens 5 mehr richtig, Vorzeichentest p < 0,05 (einseitig, weil „besser“ vorher feststeht; 5 : 0 reicht, 8 : 2 nicht), und Grün als Gelb nicht häufiger.
+1. **Besser auf den neuen Prüf-Aufnahmen** (48 Dosen in 36 Aufstellungen, je 9 Bilder, zusammen 432). Ein Bild ist für eine Dose richtig, wenn ihre Farbe gemeldet wird und keine nicht aufgestellte Farbe näher als 35 cm. Verlangt:
+   - a) richtige Bilder mindestens 5 Prozentpunkte mehr, Vorzeichentausch-Test über die 36 Aufstellungen einseitig p < 0,05 (50 000 Tausche, fester Startwert);
+   - b) nicht weniger Dosen richtig (mindestens 5 der 9 Bilder);
+   - c) Grün als Gelb höchstens 3 Bilder mehr.
+
+   Vor dem Training geändert (antigravity, 2027-01-01). Vorher: mindestens 5 Dosen mehr richtig. Grund: Auf „Lernen“ hat `v18c@1` schon 41 von 48, da ist dafür kaum Platz (`scripts/hexa_near_goal_power.py`).
 2. **Besser auf den Prüfläufen:** „nah richtig“ im Mittel der Farben mindestens 90,9 % (heute 85,9), Grün mit fremder Farbe höchstens 12 von 277.
 3. **Nichts verloren auf den Prüfläufen:** keine Farbe (nah und mittel zusammen) mehr als 3 Punkte schlechter; Richtung und Abstand gesamt, fern und nah höchstens 5 % schlechter; Dosen über 25 cm falsch gemeldet je Farbe höchstens 0,5 Punkte der Schritte mehr.
 4. **Torrichtung mit neuem Kopf, Prüfläufe:** mittlerer Fehler mit und ohne Dose je höchstens 0,3° größer als bei `b1@0`; Tor B rechts mit Dose, Median der Läufe höchstens 2,5° daneben (`b1@0` bisher +3,5 bis +4,2°).
@@ -85,12 +89,10 @@ Verglichen wird der Kandidat mit `v18c@1` + `b1@0`. **Alle** müssen halten.
 
 Fällt Regel 1 oder 2, bleibt `v18c@1`. Besteht nur ein Netz aus F, ist das ein Hinweis und braucht neue Prüfbilder.
 
-**Grenze:** Mit 48 Dosen wird nur ein deutlicher Gewinn sichtbar, etwa 5 besser und 0 schlechter oder 9 besser und 2 schlechter.
+**Grenze:** Ein Netz, das die Hälfte der Fehler behebt und 2 % neue macht, besteht Regel 1 a in etwa 79 % der Fälle, eines, das 5 % neue macht, nur in 32 %. Ob 5 Punkte dem Roboter helfen, sagen Regel 2, 6, 7 und live.
 
-## Vorhersage (vorläufig, die gültige kommt vor dem Start ins LOGBUCH)
-- G auf den Prüfläufen nah richtig 92 % (87 bis 96), F 89 % (84 bis 94).
-- Grün mit fremder Farbe bei G 7 von 277 (2 bis 15).
-- Regel 1 besteht zu 55 %, Regeln 1 bis 5 zusammen zu 35 %. Am ehesten scheitern Regel 1 (kleine Zahl) und Regel 5.
+## Vorhersage
+Die gültige steht seit 2027-01-01 im LOGBUCH unter „Laufend / offen“.
 
 ## Was danach anzupassen ist
 - `policy_server`: `u48` auch als Karten-Netz (bisher nur als Schieber-Netz) — NetResearch. `live_fsm` schickt dafür das Kamerabild mit — HighLevel.
