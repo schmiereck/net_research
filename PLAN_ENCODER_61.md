@@ -10,7 +10,7 @@ Werte von heute auf den Prüfläufen (30 Läufe ab vd17, für keines der Netze i
 | nah richtig, Mittel der Farben | 85,9 % | 84,0 % | 93,1 % |
 | davon Rot / Grün / Blau / Gelb | 97 / 80 / 96 / 71 | 99 / 67 / 92 / 79 | 100 / 89 / 96 / 88 |
 | mittel richtig, Mittel der Farben | 88,0 % | 91,8 % | 91,7 % |
-| Grün als Gelb, nah + mittel | 12 von 277 | 36 von 277 | 11 von 277 |
+| Grün mit fremder Farbe an ihrer Stelle (meist Gelb), nah + mittel | 12 von 277 | 36 von 277 | 11 von 277 |
 | Richtung gesamt / nah | 9,1 / 12,0° | 7,9 / 10,4° | 8,9 / 12,2° |
 
 Zwei Dinge folgen daraus. `evC` (gleichmäßiges Raster `u48`, mehr Live-Bilder) ist insgesamt etwas besser, aber **die beiden Startwerte unterscheiden sich bei Grün/Gelb stärker als die Netzarten**. Und nahe gelbe Dosen sind auf den Prüfläufen selten (24 Schritte). Allein mit vorhandenen Läufen lässt sich eine Verbesserung bei Grün/Gelb nicht belegen, dafür sind neue Prüfbilder nötig.
@@ -25,7 +25,7 @@ Im Training zieht jeder Schritt nur 6 Live-Bilder neben 128 aus dem Simulator. A
 | Prüfen, Läufe | alle Läufe mit Rohbildern ab 1798607450 (vd17, vd18, vd19b, Schritt 5; 30 Läufe) | einmal am Ende |
 | Prüfen, Aufnahmen | neue Aufnahmen „Prüfen“ | einmal am Ende |
 
-- **Abweichung vom Auftrag:** vd17 bis Schritt 5 gehen NICHT ins Training, sonst bliebe nichts zum Prüfen. Sie liegen zeitlich nach allem Gelernten und nach dem Servotausch beginnt ein Teil davon.
+- **Abweichung vom Auftrag:** vd17 bis Schritt 5 gehen NICHT ins Training, sonst bliebe nichts zum Prüfen. Sie liegen zeitlich nach allem Gelernten, ein Teil wurde erst nach dem Servotausch gefahren.
 - **Bekannt ist schon:** die Zahlen der drei vorhandenen Netze auf Auswahl und Prüfläufen (oben). Auf den neuen Prüf-Aufnahmen wird vor dem Ende kein Netz gerechnet, auch nicht `v18c@1`.
 - Läufe, die ab jetzt gefahren werden, sind zusätzliche Prüfläufe. vd14 und vd15 dienten bisher als Prüfläufe von `evC` und verlieren diese Rolle.
 
@@ -63,7 +63,7 @@ Zwei Arme, beide `u48`, 40 000 Schritte, Rezept von `evC`, je Startwerte 0, 1, 2
 Verglichen wird der Kandidat mit `v18c@1` + `b1@0`. **Alle** müssen halten.
 
 1. **Besser auf den neuen Prüf-Aufnahmen** (48 Dosen in 36 Aufstellungen). Eine Dose zählt als richtig, wenn in mindestens 5 der 9 Bilder ihre Farbe gemeldet wird und keine nicht aufgestellte Farbe näher als 35 cm. Verlangt: mindestens 5 mehr richtig, Vorzeichentest p < 0,05, und Grün als Gelb nicht häufiger.
-2. **Besser auf den Prüfläufen:** „nah richtig“ im Mittel der Farben mindestens 90,9 % (heute 85,9), Grün als Gelb höchstens 12 von 277.
+2. **Besser auf den Prüfläufen:** „nah richtig“ im Mittel der Farben mindestens 90,9 % (heute 85,9), Grün mit fremder Farbe höchstens 12 von 277.
 3. **Nichts verloren auf den Prüfläufen:** keine Farbe (nah und mittel zusammen) mehr als 3 Punkte schlechter; Richtung und Abstand gesamt, fern und nah höchstens 5 % schlechter; Dosen über 25 cm falsch gemeldet je Farbe höchstens 0,5 Punkte der Schritte mehr.
 4. **Torrichtung mit neuem Kopf, Prüfläufe:** mittlerer Fehler mit und ohne Dose je höchstens 0,3° größer als bei `b1@0`; Tor B rechts mit Dose, Median der Läufe höchstens 2,5° daneben (`b1@0` bisher +3,5 bis +4,2°).
 5. **Hintergrund:** Tests wie bei `b1` und `evC` (fremder Raum, Grau, Rauschen, Torplatte abgedeckt, nur der Raum sichtbar), keiner schlechter als bei `v18c@1` + `b1@0`. Nötig, weil G mehr Bilder vom Tor zieht und den Raum auswendig lernen könnte.
@@ -77,7 +77,7 @@ Fällt Regel 1 oder 2, bleibt `v18c@1`. Besteht nur ein Netz aus F, ist das ein 
 
 ## Vorhersage (vorläufig, die gültige kommt vor dem Start ins LOGBUCH)
 - G auf den Prüfläufen nah richtig 92 % (87 bis 96), F 89 % (84 bis 94).
-- Grün als Gelb mit G 7 von 277 (2 bis 15).
+- Grün mit fremder Farbe bei G 7 von 277 (2 bis 15).
 - Regel 1 besteht zu 55 %, Regeln 1 bis 5 zusammen zu 35 %. Am ehesten scheitern Regel 1 (kleine Zahl) und Regel 5.
 
 ## Was danach anzupassen ist
