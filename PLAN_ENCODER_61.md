@@ -1,4 +1,4 @@
-# Plan Etappe 6.1: Bilderkennung nachschärfen (Entwurf 2027-01-01, nichts trainiert)
+# Plan Etappe 6.1: Bilderkennung nachschärfen (2027-01-01, von antigravity freigegeben, nichts trainiert)
 
 Auftrag antigravity (ProveNet wiki/20 §14). Trainingsstart nur auf Thomas' eigenes Go. `v18c@1` mit `b1@0` bleibt auf dem Roboter, bis ein Nachfolger alle Regeln unten besteht. Das Schieber-Netz `evC@0` bleibt in jedem Fall.
 
@@ -26,7 +26,7 @@ Im Training zieht jeder Schritt nur 6 Live-Bilder neben 128 aus dem Simulator. A
 | Prüfen, Aufnahmen | neue Aufnahmen „Prüfen“ | einmal am Ende |
 
 - **Abweichung vom Auftrag:** vd17 bis Schritt 5 gehen NICHT ins Training, sonst bliebe nichts zum Prüfen. Sie liegen zeitlich nach allem Gelernten, ein Teil wurde erst nach dem Servotausch gefahren.
-- **Bekannt ist schon:** die Zahlen der drei vorhandenen Netze auf Auswahl und Prüfläufen (oben). Auf den neuen Prüf-Aufnahmen wird vor dem Ende kein Netz gerechnet, auch nicht `v18c@1`.
+- **Bekannt ist schon:** die Zahlen der drei vorhandenen Netze auf Auswahl und Prüfläufen (oben). HighLevel hat die Prüfläufe mit `v18c@1` schon für Diagnosen benutzt, daraus wurde nichts geändert; das Nachspiel für das neue Netz baut HighLevel an vd16. Auf den neuen Prüf-Aufnahmen wird vor dem Ende kein Netz gerechnet, auch nicht `v18c@1`.
 - Läufe, die ab jetzt gefahren werden, sind zusätzliche Prüfläufe. vd14 und vd15 dienten bisher als Prüfläufe von `evC` und verlieren diese Rolle.
 
 ## Neue Aufnahmen
@@ -37,11 +37,19 @@ Der Roboter steht, nur der Kopf bewegt sich. Je Aufstellung 9 Bilder: Kopf links
 - **12 Paare:** alle 6 Farbpaare × 2 Tore, die Dosen fast aneinander (Mitten 8–10 cm), 15–25 cm entfernt; am zweiten Tor sind links und rechts vertauscht.
 - Dosen, die nicht zur Aufstellung gehören, stehen außerhalb des Bildes.
 
+**Standorte des Roboters** (abgestimmt mit ProveNet 2027-01-01): je Tor drei, mit je 6 Aufstellungen (4 einzelne, 2 Paare). „Lernen“ und „Prüfen“ haben verschiedene. Stünde er immer gleich, wäre der Hintergrund in allen Bildern derselbe, und das Netz könnte Dosen am Raum erkennen. Werte für Tor B, für Tor A um 180° gedreht, grob auf 3 cm und 3°:
+
+| | Platz der Dose | Prüfen: x / y / Blick | Lernen: x / y / Blick |
+|---|---|---|---|
+| S1 | 15 cm geradeaus | 0,55 / 0,00 / 0° | 0,54 / +0,04 / −6° |
+| S2 | 20 cm etwas links | 0,50 / +0,06 / −10° | 0,49 / −0,05 / +8° |
+| S3 | 25 cm etwas rechts | 0,45 / −0,06 / +10° | 0,46 / +0,08 / −12° |
+
 Diese Liste wird **zweimal** aufgenommen, als „Lernen“ und als „Prüfen“, in getrennten Sitzungen mit Umbau dazwischen und möglichst anderem Licht (zum Beispiel Tag und Abend). Roboter und Dosen werden jedes Mal neu hingestellt, nicht auf dieselben Stellen.
 - **Zeit:** Beim Blick nach unten dauerte eine Aufstellung ohne Störung rund 50 Sekunden. Für 36 sind also 30 bis 45 Minuten je Sitzung zu rechnen.
 - **Wenn nur eine Sitzung möglich ist: „Prüfen“.** Lernen geht notfalls auch nur über das Gewicht im Training, belegen lässt es sich ohne Prüfbilder nicht.
 - **Keine Marken, Zettel oder Klebestreifen im Bild.** Das Netz würde sie mitlernen.
-- **Gespeichert wird je Aufstellung:** verlustfreie Rohbilder 320×240, Kopfwinkel (Befehl und gemessen), welche Farben wo stehen (einzeln / links / rechts, ungefährer Abstand), Tor, Licht, Lage von Roboter und Dosen laut Deckenkamera. Sieht die Deckenkamera eine Dose nicht, ist das kein Abbruchgrund: Farbe und Sichtbarkeit reichen dem Training, nur der Ort wird dann nicht gelernt.
+- **Gespeichert wird je Aufstellung:** verlustfreie Rohbilder 320×240, Kopfwinkel (Befehl und Schrittzähler, eine echte Messung gibt es nicht), welche Farben wo stehen (einzeln / links / rechts, ungefährer Abstand), Tor, Licht, Lage von Roboter und Dosen laut Deckenkamera. Sieht die Deckenkamera eine Dose nicht, ist das kein Abbruchgrund: Farbe und Sichtbarkeit reichen dem Training, nur der Ort wird dann nicht gelernt.
 - **Ort:** privater Share, `data/hexapush/near_goal/lernen/` und `near_goal/pruefen/`. Nie in git. Fehlaufstellungen nach `verworfen/`, mit Grund. Entschieden wird nach dem Aufbau, nicht nach der Meldung des Netzes; am besten rechnet beim Aufnehmen gar keins mit.
 - Auf den Worker gehen nur 48×48-Ausschnitte wie bisher, keine Rohbilder.
 - Für die Vorstudie 6.3b taugen diese Standbilder nicht (keine Bewegung). Dafür sind gefahrene Läufe mit `--raw-dir` da.
@@ -51,7 +59,7 @@ Zwei Arme, beide `u48`, 40 000 Schritte, Rezept von `evC`, je Startwerte 0, 1, 2
 
 | Arm | Unterschied |
 |---|---|
-| **G, gezielt (Kandidat)** | 12 statt 6 Live-Bilder je Schritt, die Hälfte davon aus einem Vorrat: nahe Dosen außerhalb des Schiebers, Tor im Blick mit Dose im Schieber, Aufnahmen „Lernen“ |
+| **G, gezielt (Kandidat)** | 12 statt 6 Live-Bilder je Schritt, die Hälfte davon gezielt aus sechs Gruppen, jede gleich oft: nahe Dose außerhalb des Schiebers (je Farbe eine Gruppe, mit den Aufnahmen „Lernen“), Tor A und Tor B im Blick mit Dose im Schieber (`--ov-n 12 --ov-focus 0.5`) |
 | F, nur mehr Daten (Vergleich) | dieselben Bilder, gezogen wie bisher |
 
 - Kandidat ist Arm G. Sein Startwert wird auf vd16 gewählt: höchster Mittelwert aus „nah richtig“ und „mittel richtig“, bei Abstand unter 1 Punkt die kleinere Richtung gesamt. F zeigt nur, ob das gezielte Ziehen den Unterschied macht.
@@ -62,18 +70,18 @@ Zwei Arme, beide `u48`, 40 000 Schritte, Rezept von `evC`, je Startwerte 0, 1, 2
 ## Regeln, vor dem Training fest
 Verglichen wird der Kandidat mit `v18c@1` + `b1@0`. **Alle** müssen halten.
 
-1. **Besser auf den neuen Prüf-Aufnahmen** (48 Dosen in 36 Aufstellungen). Eine Dose zählt als richtig, wenn in mindestens 5 der 9 Bilder ihre Farbe gemeldet wird und keine nicht aufgestellte Farbe näher als 35 cm. Verlangt: mindestens 5 mehr richtig, Vorzeichentest p < 0,05, und Grün als Gelb nicht häufiger.
+1. **Besser auf den neuen Prüf-Aufnahmen** (48 Dosen in 36 Aufstellungen). Eine Dose zählt als richtig, wenn in mindestens 5 der 9 Bilder ihre Farbe gemeldet wird und keine nicht aufgestellte Farbe näher als 35 cm. Verlangt: mindestens 5 mehr richtig, Vorzeichentest p < 0,05 (einseitig, weil „besser“ vorher feststeht; 5 : 0 reicht, 8 : 2 nicht), und Grün als Gelb nicht häufiger.
 2. **Besser auf den Prüfläufen:** „nah richtig“ im Mittel der Farben mindestens 90,9 % (heute 85,9), Grün mit fremder Farbe höchstens 12 von 277.
 3. **Nichts verloren auf den Prüfläufen:** keine Farbe (nah und mittel zusammen) mehr als 3 Punkte schlechter; Richtung und Abstand gesamt, fern und nah höchstens 5 % schlechter; Dosen über 25 cm falsch gemeldet je Farbe höchstens 0,5 Punkte der Schritte mehr.
 4. **Torrichtung mit neuem Kopf, Prüfläufe:** mittlerer Fehler mit und ohne Dose je höchstens 0,3° größer als bei `b1@0`; Tor B rechts mit Dose, Median der Läufe höchstens 2,5° daneben (`b1@0` bisher +3,5 bis +4,2°).
 5. **Hintergrund:** Tests wie bei `b1` und `evC` (fremder Raum, Grau, Rauschen, Torplatte abgedeckt, nur der Raum sichtbar), keiner schlechter als bei `v18c@1` + `b1@0`. Nötig, weil G mehr Bilder vom Tor zieht und den Raum auswendig lernen könnte.
-6. **Karte, nachgespielt** (HighLevel, Prüfläufe): Anteil gut verorteter Dosen nicht kleiner, falscher nicht größer als mit `v18c@1`.
-7. **Bild-Simulator** mit und ohne Gyro (HighLevel): am Ziel höchstens 5 Punkte seltener.
+6. **Karte, nachgespielt** (HighLevel, Prüfläufe, beide Netze durch dasselbe Nachspiel, der Kandidat mit seinem eigenen Richtungskopf): je Schritt, in dem die Deckenkamera die Dose sieht, gut = auf der Karte und höchstens 10 cm daneben, falsch = auf der Karte und mehr als 20 cm daneben. Im Mittel der Läufe beides höchstens 2 Punkte schlechter als mit `v18c@1`.
+7. **Bild-Simulator** (HighLevel): je 200 gepaarte neue Aufgaben mit und ohne Gyro, am Ziel jeweils höchstens 5 Punkte seltener. Die übrigen Zahlen legt HighLevel vorher im Wiki fest.
 8. Danach live, nur auf Thomas' Go. Erst dann ein neues Profil.
 
 Fällt Regel 1 oder 2, bleibt `v18c@1`. Besteht nur ein Netz aus F, ist das ein Hinweis und braucht neue Prüfbilder.
 
-**Grenze:** Mit 48 Dosen wird nur ein deutlicher Gewinn sichtbar, etwa 8 besser und 1 schlechter.
+**Grenze:** Mit 48 Dosen wird nur ein deutlicher Gewinn sichtbar, etwa 5 besser und 0 schlechter oder 9 besser und 2 schlechter.
 
 ## Vorhersage (vorläufig, die gültige kommt vor dem Start ins LOGBUCH)
 - G auf den Prüfläufen nah richtig 92 % (87 bis 96), F 89 % (84 bis 94).

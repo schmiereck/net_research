@@ -351,7 +351,23 @@ def load_overhead(name, runs, rep=None):
     O["pm"] = O["m"] & d["pm"][k] if "pm" in d.files else O["m"].copy()
     if "cip" in d.files:                     # can k in the pusher (overhead oracle), trusted where cip_m
         O["cip"], O["cip_m"] = d["cip"][k], d["cip_m"][k]
+    if "series" in d.files:
+        O["series"] = d["series"][k].astype(str)
     return O
+
+
+def focus_groups(O, near=(0.13, 0.27)):
+    """Live frames drawn more often with --ov-focus (PLAN_ENCODER_61.md, arm G), as index groups: can k in view, outside the pusher
+    and 13-27 cm from the robot's centre (or on the standing pictures of the series near_goal*, whose place may be unknown), one
+    group per colour; goal A / goal B in view with a can in the pusher. A group is drawn first, then a frame of it, so that a
+    colour with few pictures comes as often as the others. Empty groups are left out."""
+    r = np.hypot(O["pos"][:, :4, 0], O["pos"][:, :4, 1])
+    seen = O["vis"] & O["m"]
+    still = np.char.startswith(O["series"], "near_goal")
+    out = ~(O["cip"] & O["cip_m"])
+    G = [np.flatnonzero(seen[:, k] & out[:, k] & ((O["pm"][:, k] & (r[:, k] >= near[0]) & (r[:, k] < near[1])) | still)) for k in range(4)]
+    G += [np.flatnonzero(seen[:, g] & (O["cip"] & O["cip_m"]).any(1)) for g in (4, 5)]
+    return [g for g in G if len(g)]
 
 
 def load_cip_live(name, before, cols=(1, 3), yw=4.0):
@@ -382,11 +398,12 @@ def load_cip_live(name, before, cols=(1, 3), yw=4.0):
 
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
           ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None, ov_pos_w=None, ov_bear_w=None, cam=False,
-          finetune=None, CL=None, cl_n=32, cl_w=1.0, cl_focus=0.5):
+          finetune=None, CL=None, cl_n=32, cl_w=1.0, cl_focus=0.5, ov_focus=0.0):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal.
     O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
     loss, restricted to the objects with a trusted label (mask m), weight ov_w.
+    ov_focus: share of these ov_n frames that comes from focus_groups(O) instead of from all of them.
     cip_w > 0 (v13): a separate head C on the latent says "can k in the pusher" (4 logits); BCE on the simulation's
     gt_can_in_pusher (weight cip_w) and on the overhead oracle's (cip, trusted where cip_m; weight ov_w x cip_w, live
     frames with the head down (tilt < -5) x cip_down_w).
@@ -428,6 +445,9 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=updates)
     g = np.random.default_rng(seed)
+    FG, nfo = (focus_groups(O), int(round(ov_n * ov_focus))) if O is not None and ov_focus > 0 else ([], 0)
+    if nfo:
+        print("focus groups", [len(x) for x in FG], "frames per update", nfo, "of", ov_n, flush=True)
     for k in range(updates):
         i = tr[g.integers(0, len(tr), 128)]
         fov, per, head = batch(D, i)
@@ -457,7 +477,9 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
                     lc = rv[km].gather(1, ci[km, None])[:, 0]
                     loss = loss + real_w * nn.functional.binary_cross_entropy_with_logits(lc, torch.from_numpy(R["cv"][j])[km])
         if O is not None:
-            j = g.integers(0, len(O["m"]), ov_n)
+            j = g.integers(0, len(O["m"]), ov_n - nfo)
+            if nfo:
+                j = np.concatenate([j, [g.choice(FG[q]) for q in g.integers(0, len(FG), nfo)]])
             of, op = torch.from_numpy(O["fov"][j]), torch.from_numpy(O["per"][j])
             if aug:
                 of, op = augment(of, op, g)
@@ -671,12 +693,12 @@ def run(a):
     E = train(D, tr, a.updates, a.seed, lr=a.lr, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
               O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w, init=a.init,
               ov_pos_w=kv(a.ov_pos_w), ov_bear_w=kv(a.ov_bear_w), cam=a.cam_frame,
-              finetune=a.finetune, CL=CL, cl_n=a.cip_live_n, cl_w=a.cip_live_w, cl_focus=a.cip_live_focus)
+              finetune=a.finetune, CL=CL, cl_n=a.cip_live_n, cl_w=a.cip_live_w, cl_focus=a.cip_live_focus, ov_focus=a.ov_focus)
     E, C, Rg = (E + (None,) if len(E) == 2 else E) if isinstance(E, tuple) else (E, None, None)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "lr": a.lr, "aug_strong": a.aug_strong, "finetune": a.finetune, "cip_live": a.cip_live,
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "ov_focus": a.ov_focus, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "lr": a.lr, "aug_strong": a.aug_strong, "finetune": a.finetune, "cip_live": a.cip_live,
            "cip_live_before": a.cip_live_before, "cip_live_n": a.cip_live_n, "cip_live_w": a.cip_live_w,
            "cip_live_yw": a.cip_live_yw, "cip_live_cols": a.cip_live_cols, "cip_live_focus": a.cip_live_focus, "n_episodes": int(eps.max() + 1), "fov_key": a.fov_key, "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
@@ -748,6 +770,7 @@ def main():
     ap.add_argument("--ov-runs", default="", help="comma list: which runs of --overhead to train on")
     ap.add_argument("--ov-n", type=int, default=16)
     ap.add_argument("--ov-w", type=float, default=1.0)
+    ap.add_argument("--ov-focus", type=float, default=0.0, help="share of the overhead frames per update from focus_groups")
     ap.add_argument("--ov-rep", default="", help="series:factor,... repeat these overhead series (standing scans)")
     ap.add_argument("--cip-w", type=float, default=0.0, help="> 0: train the pusher head (can k in the pusher)")
     ap.add_argument("--cip-down-w", type=float, default=1.0, help="pusher head: weight of live frames with the head down")
