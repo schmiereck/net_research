@@ -71,7 +71,7 @@ def one(a):
     n = len(t)
     return {"fov": z["fovea_rgb"][t], "per": z["periph_rgb"][t], "head": head[t], "pos": pos[t], "m": m[t],
             "hold": D.in_pusher(e)[t], "MF": lab((fu, fv)), "MP": lab((pu, pv)), "run": np.full(n, run, np.int64),
-            "live": np.full(n, bool(live)), "split": np.full(n, split, np.uint8)}
+            "live": np.full(n, bool(live)), "split": np.full(n, split, np.uint8), "step": t.astype(np.int64)}
 
 
 def main():
