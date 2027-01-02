@@ -1,4 +1,4 @@
-# Plan Etappe 6.3b: kleine Vorstudie Aktions-JEPA, offline (2027-01-02, zur Prüfung bei antigravity; Start nur auf Thomas' eigenes Go)
+# Plan Etappe 6.3b: kleine Vorstudie Aktions-JEPA, offline (2027-01-02, Regeln von antigravity freigegeben; Start nur auf Thomas' eigenes Go)
 
 Grundlage: antigravitys Entwurf ProveNet `wiki/21a`. Der Roboter und die heutigen Netze bleiben unverändert. Aus dieser Studie kommt kein Netz auf den Roboter.
 
@@ -81,7 +81,7 @@ Je zwei Startwerte, 5 000 Schritte. Hauptzahl ist das, was dem Roboter fehlt: Do
 - Export und Trainingsprogramm sind noch nicht geschrieben.
 
 ## Was es vorher braucht
-1. Prüfung durch antigravity.
+1. Prüfung durch antigravity: erledigt am 2027-01-02, alle Regeln und die Zweiteilung ohne Änderung freigegeben.
 2. Thomas' eigenes Go für Stufe A. Stufe B nur mit seinem zweiten Go.
 3. Der Worker ist nur bis einschließlich 2027-01-03 freigegeben, danach frage ich neu.
 
