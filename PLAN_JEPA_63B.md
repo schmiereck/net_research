@@ -1,5 +1,7 @@
 # Plan Etappe 6.3b: kleine Vorstudie Aktions-JEPA, offline (2027-01-02, Regeln von antigravity freigegeben; Thomas' Go für Stufe A und B am 2027-01-02)
 
+> **Ergebnis 2027-01-02: Stufe A nicht bestanden** (Regeln 3, 4 und 5 verfehlt), Stufe B entfällt, Studie beendet. Zahlen im LOGBUCH.
+
 Grundlage: antigravitys Entwurf ProveNet `wiki/21a`. Der Roboter und die heutigen Netze bleiben unverändert. Aus dieser Studie kommt kein Netz auf den Roboter.
 
 ## Worum es geht
