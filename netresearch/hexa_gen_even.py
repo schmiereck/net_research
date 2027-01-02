@@ -87,7 +87,16 @@ def pairs_reset(H, seen, seed):
             mujoco.mj_step(self.model, self.data)
         seen.clear()                                                        # the picture of the first reset does not count
         return self._observe(0)
-    H.HexaPushSim.reset = reset
+
+    def ends(self):
+        """cans standing in a goal are wanted here: only a can off the table or the time ends a drive"""
+        self.in_goal = lambda: np.zeros((4, 2), bool)
+        try:
+            return last(self)
+        finally:
+            del self.in_goal
+    last = H.HexaPushSim._termination
+    H.HexaPushSim.reset, H.HexaPushSim._termination = reset, ends
 
 
 def part(job):
