@@ -370,6 +370,21 @@ def focus_groups(O, near=(0.13, 0.27)):
     return [g for g in G if len(g)]
 
 
+def pair_groups(O, near=0.15, alone=0.30, lo=0.13, mid=0.20, hi=0.80):
+    """--ov-groups pairs (PLAN_YELLOW.md): can k in view, outside the pusher, 13-80 cm away with another known can closer than 15 cm
+    (one group per colour); yellow alone and green alone (no known can within 30 cm, 20-80 cm); goal A / B in view with a can in the pusher."""
+    P = O["pos"][:, :4]
+    r, seen, out = np.hypot(P[..., 0], P[..., 1]), O["vis"] & O["m"], ~(O["cip"] & O["cip_m"])
+    d = np.linalg.norm(P[:, :, None] - P[:, None], axis=-1)
+    d = np.where(O["pm"][:, None, :4], d, 9.0)
+    d[:, range(4), range(4)] = 9.0
+    d, ok = d.min(-1), seen[:, :4] & out & O["pm"][:, :4] & (r < hi)
+    G = [np.flatnonzero(ok[:, k] & (r[:, k] >= lo) & (d[:, k] < near)) for k in range(4)]
+    G += [np.flatnonzero(ok[:, k] & (r[:, k] >= mid) & (d[:, k] > alone)) for k in (3, 1)]
+    G += [np.flatnonzero(seen[:, g] & (O["cip"] & O["cip_m"]).any(1)) for g in (4, 5)]
+    return [g for g in G if len(g)]
+
+
 def load_cip_live(name, before, cols=(1, 3), yw=4.0):
     """Live pusher-head frames (scripts/hexa_cip_ft_data.py) of the episodes with stamp < before. Weight per colour:
     trusted mask cip_m, x yw for the colours in cols on positives (can k in the pusher) and on hard negatives (can k
@@ -398,7 +413,7 @@ def load_cip_live(name, before, cols=(1, 3), yw=4.0):
 
 def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0, real_can=False, O=None, ov_n=16,
           ov_w=1.0, cip_w=0.0, cip_down_w=1.0, rng_w=0.0, init=None, ov_pos_w=None, ov_bear_w=None, cam=False,
-          finetune=None, CL=None, cl_n=32, cl_w=1.0, cl_focus=0.5, ov_focus=0.0):
+          finetune=None, CL=None, cl_n=32, cl_w=1.0, cl_focus=0.5, ov_focus=0.0, ov_groups="near"):
     """R: real labelled frames; each update adds real_n of them, loss = real_w x BCE on the goal visibilities (4, 5)
     only (no positions are known). Hard negatives: real objects the encoder took for a goal.
     O: live frames with overhead truth; each update adds ov_n of them with the simulation's position and visibility
@@ -445,10 +460,12 @@ def train(D, tr, updates, seed, lr=2e-3, aug=True, R=None, real_n=16, real_w=1.0
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=updates)
     g = np.random.default_rng(seed)
-    FG, nfo = (focus_groups(O), int(round(ov_n * ov_focus))) if O is not None and ov_focus > 0 else ([], 0)
+    FG, nfo = ((pair_groups if ov_groups == "pairs" else focus_groups)(O), int(round(ov_n * ov_focus))) if O is not None and ov_focus > 0 else ([], 0)
     if nfo:
         print("focus groups", [len(x) for x in FG], "frames per update", nfo, "of", ov_n, flush=True)
     for k in range(updates):
+        if k and k % 5000 == 0:
+            print("seed", seed, "step", k, flush=True)
         i = tr[g.integers(0, len(tr), 128)]
         fov, per, head = batch(D, i)
         if aug:
@@ -667,7 +684,7 @@ def run(a):
     eps = D["ep"]
     if a.need_episodes and int(eps.max()) + 1 != a.need_episodes:
         raise SystemExit(f"{int(eps.max()) + 1} episodes found, {a.need_episodes} wanted")
-    cut = int(np.ceil(eps.max() * 0.9))
+    cut = int(eps.max()) + 1 - a.test_episodes if a.test_episodes else int(np.ceil(eps.max() * 0.9))
     tr, te = np.flatnonzero(eps < cut), np.flatnonzero(eps >= cut)
     print("frames", len(eps), "train", len(tr), "test", len(te), flush=True)
     R = None
@@ -693,12 +710,12 @@ def run(a):
     E = train(D, tr, a.updates, a.seed, lr=a.lr, aug=not a.no_aug, R=R, real_n=a.real_n, real_w=a.real_w, real_can=a.real_can,
               O=O, ov_n=a.ov_n, ov_w=a.ov_w, cip_w=a.cip_w, cip_down_w=a.cip_down_w, rng_w=a.rng_w, init=a.init,
               ov_pos_w=kv(a.ov_pos_w), ov_bear_w=kv(a.ov_bear_w), cam=a.cam_frame,
-              finetune=a.finetune, CL=CL, cl_n=a.cip_live_n, cl_w=a.cip_live_w, cl_focus=a.cip_live_focus, ov_focus=a.ov_focus)
+              finetune=a.finetune, CL=CL, cl_n=a.cip_live_n, cl_w=a.cip_live_w, cl_focus=a.cip_live_focus, ov_focus=a.ov_focus, ov_groups=a.ov_groups)
     E, C, Rg = (E + (None,) if len(E) == 2 else E) if isinstance(E, tuple) else (E, None, None)
     tr_eps = np.flatnonzero(eps < max(1, cut // 10))                       # first 10 % of the training episodes
     row = {"tag": a.tag, "data": a.data, "updates": a.updates, "seed": a.seed, "aug": not a.no_aug,
            "real": a.real, "real_runs": a.real_runs, "real_n": a.real_n, "real_w": a.real_w, "real_can": a.real_can,
-           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "ov_focus": a.ov_focus, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "lr": a.lr, "aug_strong": a.aug_strong, "finetune": a.finetune, "cip_live": a.cip_live,
+           "overhead": a.overhead, "ov_runs": a.ov_runs, "ov_n": a.ov_n, "ov_w": a.ov_w, "ov_rep": a.ov_rep, "ov_focus": a.ov_focus, "ov_groups": a.ov_groups, "cip_w": a.cip_w, "cip_down_w": a.cip_down_w, "rng_w": a.rng_w, "init": a.init, "ov_pos_w": a.ov_pos_w, "ov_bear_w": a.ov_bear_w, "cam_frame": a.cam_frame, "lr": a.lr, "aug_strong": a.aug_strong, "finetune": a.finetune, "cip_live": a.cip_live,
            "cip_live_before": a.cip_live_before, "cip_live_n": a.cip_live_n, "cip_live_w": a.cip_live_w,
            "cip_live_yw": a.cip_live_yw, "cip_live_cols": a.cip_live_cols, "cip_live_focus": a.cip_live_focus, "n_episodes": int(eps.max() + 1), "fov_key": a.fov_key, "check": check(E, D, te), "check_train": check(E, D, tr_eps)}
     p = enc_path(a.tag, a.seed)
@@ -746,7 +763,7 @@ def real(a):
     return rows
 
 
-def main():
+def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["run", "real"])
     ap.add_argument("--data", default="s1_babble_v3")
@@ -758,6 +775,7 @@ def main():
     ap.add_argument("--fov-key", default="fovea_rgb", choices=["fovea_rgb", "fovea_u48"], help="fovea of the episodes; "
                     "live exports always carry theirs under fov. --data repo/...: folder in this checkout, not on the share")
     ap.add_argument("--need-episodes", type=int, default=0, help="stop unless exactly this many episodes were found")
+    ap.add_argument("--test-episodes", type=int, default=0, help="hold out exactly the last n episodes; 0: the last 10 %%")
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--calib", default=r"C:\Users\thomas\Projekte\HexaPush\data\calib\calib_raw_640x480_1796281604.npz")
     ap.add_argument("--workers", type=int, default=1)
@@ -771,6 +789,7 @@ def main():
     ap.add_argument("--ov-n", type=int, default=16)
     ap.add_argument("--ov-w", type=float, default=1.0)
     ap.add_argument("--ov-focus", type=float, default=0.0, help="share of the overhead frames per update from focus_groups")
+    ap.add_argument("--ov-groups", default="near", choices=["near", "pairs"], help="which groups --ov-focus draws from: focus_groups or pair_groups")
     ap.add_argument("--ov-rep", default="", help="series:factor,... repeat these overhead series (standing scans)")
     ap.add_argument("--cip-w", type=float, default=0.0, help="> 0: train the pusher head (can k in the pusher)")
     ap.add_argument("--cip-down-w", type=float, default=1.0, help="pusher head: weight of live frames with the head down")
@@ -792,7 +811,11 @@ def main():
     ap.add_argument("--cip-live-focus", type=float, default=0.5, help="share of the cip-live frames drawn from the focus rows")
     ap.add_argument("--init", default=None, help="tag of a trained encoder: load and freeze it, train only the range head")
     ap.add_argument("--out", default=str(ROOT / "results" / "hexa_percept.jsonl"))
-    a = ap.parse_args()
+    return ap
+
+
+def main():
+    a = parser().parse_args()
     {"run": run, "real": real}[a.cmd](a)
 
 
