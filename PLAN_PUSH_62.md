@@ -28,6 +28,7 @@ Das Schiebenetz soll besser werden bei verdeckten Zieldosen, einer zweiten Dose 
 
 ## Regeln, vor dem Training fest
 1. **Halt nach dem ersten Netz:** Es fährt Satz A (1 200 neue Aufgaben, `--seed 21`). Liegt es mehr als 2 Punkte unter dem Startnetz, werden die beiden anderen nicht gestartet.
+   **Ergebnis 2027-01-02: bestanden.** Erstes Netz `o62_s11` 60,7 %, Startnetz 61,3 % (150 Aufgaben nur mit dem neuen Netz gelöst, 158 nur mit dem Startnetz). Die Netze 12 und 13 sind um 1:49 eingereiht. Aufgefallen: verdeckte Dosen 18,1 statt 33,6 % (9 zu 27, p = 0,004, eine von zwölf betrachteten Zeilen).
 2. **Auswahl** auf Satz A: das Netz mit dem höchsten „allein“ gesamt; bei höchstens 0,5 Punkten Abstand das, das fremde Dosen weniger verschiebt.
 3. **Hat das Training etwas gebracht?** Satz B (2 000 neue Aufgaben, `--seed 22`), nur das gewählte Netz, das Startnetz und `robot_v5`, einmal. Verlangt gegen das Startnetz:
    - a) gesamt mindestens 2 Punkte mehr, gepaart einseitig p < 0,05;
