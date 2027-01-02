@@ -32,9 +32,62 @@ LIE = {"expert_lie": dict(policy="gt_expert", episodes=6000, max_steps=80, seed=
        "babble_lie": dict(policy="babble_head", episodes=4000, max_steps=40, seed=36, old="none", lie=(0.3, 0.05)),
        "expert_lie_test": dict(policy="gt_expert", episodes=168, max_steps=80, seed=95, old="none", lie=(0.3, 0.05))}     # own seeds, never trained on
 
+# pairs (2027-01-02, PLAN_YELLOW.md): two or three cans close together, most of them at a goal, the robot 25 to 85 cm away and looking at them.
+# In the sets above a pair at a goal hardly ever comes (10 of 5318 cans in view), live the yellow can is missed just there.
+LIE |= {"pairs": dict(policy="babble_head", episodes=10000, max_steps=24, seed=41, old="none", lie=(0.0, 0.0), pairs=True),
+        "pairs_test": dict(policy="babble_head", episodes=280, max_steps=24, seed=97, old="none", lie=(0.0, 0.0), pairs=True)}        # own seeds, never trained on
+
 
 def root():
     return hp.ROOT / "data" / "hexapush_even"
+
+
+def pair_scene(g, cans):
+    """-> cans [4, 2] and robot (x, y, yaw) in metres; cans = the places drawn by the simulator, kept for the cans left over"""
+    lim = np.array([.75 - .042, .40 - .042])
+    while True:
+        c = np.array(cans, float); order = g.permutation(4)
+        if g.random() < .7 and 3 not in order[:2]:                         # yellow belongs to 7 of 10 pairs at least
+            order[np.flatnonzero(order == 3)[0]], order[0] = order[0], 3
+        at_goal, s = g.random() < .6, g.choice([-1., 1.])
+        p = np.array([s * (.75 - g.uniform(.045, .13)), g.uniform(-.11, .11)]) if at_goal else g.uniform([-.5, -.28], [.5, .28])
+        n = 3 if g.random() < .2 else 2
+        q = [p]
+        for _ in range(n - 1):
+            w = (np.pi / 2 * g.choice([-1, 1]) + g.uniform(-.6, .6)) if at_goal else g.uniform(-np.pi, np.pi)
+            q.append(q[-1] + g.uniform(.079, .15) * np.array([np.cos(w), np.sin(w)]))
+        q = np.array(q); mid = q.mean(0)
+        a = (0 if s < 0 else np.pi) + g.uniform(-1, 1) if at_goal else g.uniform(-np.pi, np.pi)
+        rob = mid + g.uniform(.25, .85) * np.array([np.cos(a), np.sin(a)])
+        c[order[:n]] = q
+        for k in order[n:]:                                                 # the others: where they were, or somewhere free
+            if min(np.hypot(*(c[k] - rob)), *(np.hypot(*(c[k] - x)) for x in q)) < .2:
+                c[k] = g.uniform(-lim, lim)
+        d = np.hypot(*(c[:, None] - c[None]).transpose(2, 0, 1)) + np.eye(4)
+        if d.min() >= .078 and (np.abs(c) <= lim).all() and np.abs(rob[0]) < .6 and np.abs(rob[1]) < .27 and np.hypot(*(c - rob).T).min() > .2:
+            return c, (*rob, np.arctan2(*(mid - rob)[::-1]) + g.normal(0, .2))
+
+
+def pairs_reset(H, seen, seed):
+    """the simulator's own reset, then the cans and the robot are put as in pair_scene"""
+    import mujoco
+    first, g = H.HexaPushSim.reset, np.random.default_rng([seed, 2027])
+
+    def reset(self, *a, **k):
+        first(self, *a, **k)
+        c, rob = pair_scene(g, self.cans_xyz()[:, :2])
+        for i, q in enumerate(self.can_adr):
+            self.data.qpos[q:q + 2] = c[i]
+        for n, v in zip(("rx", "ry", "ryaw"), rob):
+            self.data.qpos[self.j[n]] = v
+        self.data.ctrl[:] = rob
+        self.data.qvel[:] = 0
+        mujoco.mj_forward(self.model, self.data)
+        for _ in range(100):
+            mujoco.mj_step(self.model, self.data)
+        seen.clear()                                                        # the picture of the first reset does not count
+        return self._observe(0)
+    H.HexaPushSim.reset = reset
 
 
 def part(job):
@@ -54,6 +107,8 @@ def part(job):
         seen.append(R.fovea(np.rint(img.reshape(240, 2, 320, 2, 3).mean((1, 3))).astype(np.uint8), 48, True))
         return ret(img)
     H.extract_retina_v1 = grab
+    if c.get("pairs"):
+        pairs_reset(H, seen, c["seed"] * 1000 + i)
     save, stat = np.savez_compressed, {"episodes": 0, "frames": 0, "same": 0, "same_moves": 0, "no_old": 0, "maxdiff": 0}
 
     def store(f, **ep):
