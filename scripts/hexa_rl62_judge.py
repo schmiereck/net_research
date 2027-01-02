@@ -42,7 +42,7 @@ out["rule3b"] = all(v[k]["diff"] >= -5 for k in ("goal", "rail", "second"))
 out["rule3"] = out["rule3a"] and out["rule3b"]
 out["reported"] = {n: {
     "hidden_asked": [len(h := [r for r in t.values() if r["kind"] == "hidden" and r["net_steps"] > 0]), round(100 * sum(r["alone"] for r in h) / len(h), 1)],
-    "beside14%": {k: round(100 * sum(bool(r["true"] or r.get("beside")) for r in q) / len(q), 1) for k in ("goal", "rail", "second") for q in [[r for r in t.values() if r["kind"] == k]]},
+    "beside14%": {k: round(100 * sum(bool(r["true"] or r.get("beside")) for r in q) / len(q), 1) for k in ("second",) for q in [[r for r in t.values() if r["kind"] == k]]},  # the environment counts up to 14 cm only here
     "foreign_over5cm%": {k: round(100 * sum(r["foreign_moved_cm"] > 5 for r in q) / len(q), 1) for k in ("goal", "rail", "point", "second", "hidden") for q in [[r for r in t.values() if r["kind"] == k]]},
     "ends": {k: dict(sorted(c.items(), key=lambda x: -x[1])) for k in ("goal", "point", "hidden") for c in [{z: sum(("ok" if r["alone"] else r["reason"]) == z for r in t.values() if r["kind"] == k) for z in {("ok" if r["alone"] else r["reason"]) for r in t.values() if r["kind"] == k}}]},
 } for n, t in T.items()}

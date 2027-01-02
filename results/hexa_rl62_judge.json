@@ -1,0 +1,496 @@
+{
+ "net": "o62_s13",
+ "vs_start": {
+  "all": {
+   "n": 2000,
+   "net%": 64.15,
+   "other%": 63.8,
+   "diff": 0.35,
+   "won": 234,
+   "lost": 227,
+   "p_better": 0.39,
+   "p_worse": 0.6453
+  },
+  "goal": {
+   "n": 451,
+   "net%": 82.71,
+   "other%": 84.48,
+   "diff": -1.77,
+   "won": 35,
+   "lost": 43,
+   "p_better": 0.8459,
+   "p_worse": 0.2141
+  },
+  "rail": {
+   "n": 435,
+   "net%": 75.63,
+   "other%": 70.34,
+   "diff": 5.29,
+   "won": 62,
+   "lost": 39,
+   "p_better": 0.014,
+   "p_worse": 0.9917
+  },
+  "point": {
+   "n": 468,
+   "net%": 31.62,
+   "other%": 32.26,
+   "diff": -0.64,
+   "won": 70,
+   "lost": 73,
+   "p_better": 0.6309,
+   "p_worse": 0.4336
+  },
+  "grab": {
+   "n": 179,
+   "net%": 86.59,
+   "other%": 84.36,
+   "diff": 2.23,
+   "won": 11,
+   "lost": 7,
+   "p_better": 0.2403,
+   "p_worse": 0.8811
+  },
+  "avoid": {
+   "n": 97,
+   "net%": 63.92,
+   "other%": 57.73,
+   "diff": 6.19,
+   "won": 18,
+   "lost": 12,
+   "p_better": 0.1808,
+   "p_worse": 0.8998
+  },
+  "second": {
+   "n": 194,
+   "net%": 79.9,
+   "other%": 82.47,
+   "diff": -2.58,
+   "won": 19,
+   "lost": 24,
+   "p_better": 0.8198,
+   "p_worse": 0.2712
+  },
+  "hidden": {
+   "n": 176,
+   "net%": 34.66,
+   "other%": 40.34,
+   "diff": -5.68,
+   "won": 19,
+   "lost": 29,
+   "p_better": 0.9443,
+   "p_worse": 0.0967
+  },
+  "gyro": {
+   "n": 1364,
+   "net%": 65.91,
+   "other%": 65.4,
+   "diff": 0.51,
+   "won": 149,
+   "lost": 142,
+   "p_better": 0.3626,
+   "p_worse": 0.6804
+  },
+  "no_gyro": {
+   "n": 636,
+   "net%": 60.38,
+   "other%": 60.38,
+   "diff": 0.0,
+   "won": 85,
+   "lost": 85,
+   "p_better": 0.5306,
+   "p_worse": 0.5306
+  },
+  "short_steps": {
+   "n": 633,
+   "net%": 60.03,
+   "other%": 60.51,
+   "diff": -0.47,
+   "won": 70,
+   "lost": 73,
+   "p_better": 0.6309,
+   "p_worse": 0.4336
+  },
+  "long_steps": {
+   "n": 660,
+   "net%": 68.33,
+   "other%": 67.88,
+   "diff": 0.45,
+   "won": 74,
+   "lost": 71,
+   "p_better": 0.4341,
+   "p_worse": 0.6301
+  }
+ },
+ "vs_robot": {
+  "all": {
+   "n": 2000,
+   "net%": 64.15,
+   "other%": 53.35,
+   "diff": 10.8,
+   "won": 372,
+   "lost": 156,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "goal": {
+   "n": 451,
+   "net%": 82.71,
+   "other%": 72.95,
+   "diff": 9.76,
+   "won": 78,
+   "lost": 34,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "rail": {
+   "n": 435,
+   "net%": 75.63,
+   "other%": 69.66,
+   "diff": 5.98,
+   "won": 72,
+   "lost": 46,
+   "p_better": 0.0105,
+   "p_worse": 0.9937
+  },
+  "point": {
+   "n": 468,
+   "net%": 31.62,
+   "other%": 9.62,
+   "diff": 22.01,
+   "won": 120,
+   "lost": 17,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "grab": {
+   "n": 179,
+   "net%": 86.59,
+   "other%": 82.12,
+   "diff": 4.47,
+   "won": 16,
+   "lost": 8,
+   "p_better": 0.0758,
+   "p_worse": 0.968
+  },
+  "avoid": {
+   "n": 97,
+   "net%": 63.92,
+   "other%": 48.45,
+   "diff": 15.46,
+   "won": 23,
+   "lost": 8,
+   "p_better": 0.0053,
+   "p_worse": 0.9983
+  },
+  "second": {
+   "n": 194,
+   "net%": 79.9,
+   "other%": 72.68,
+   "diff": 7.22,
+   "won": 38,
+   "lost": 24,
+   "p_better": 0.049,
+   "p_worse": 0.9721
+  },
+  "hidden": {
+   "n": 176,
+   "net%": 34.66,
+   "other%": 31.25,
+   "diff": 3.41,
+   "won": 25,
+   "lost": 19,
+   "p_better": 0.2257,
+   "p_worse": 0.8544
+  },
+  "gyro": {
+   "n": 1364,
+   "net%": 65.91,
+   "other%": 55.21,
+   "diff": 10.7,
+   "won": 237,
+   "lost": 91,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "no_gyro": {
+   "n": 636,
+   "net%": 60.38,
+   "other%": 49.37,
+   "diff": 11.01,
+   "won": 135,
+   "lost": 65,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "short_steps": {
+   "n": 633,
+   "net%": 60.03,
+   "other%": 50.08,
+   "diff": 9.95,
+   "won": 114,
+   "lost": 51,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "long_steps": {
+   "n": 660,
+   "net%": 68.33,
+   "other%": 53.94,
+   "diff": 14.39,
+   "won": 134,
+   "lost": 39,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  }
+ },
+ "start_vs_robot": {
+  "all": {
+   "n": 2000,
+   "net%": 63.8,
+   "other%": 53.35,
+   "diff": 10.45,
+   "won": 381,
+   "lost": 172,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "goal": {
+   "n": 451,
+   "net%": 84.48,
+   "other%": 72.95,
+   "diff": 11.53,
+   "won": 88,
+   "lost": 36,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "rail": {
+   "n": 435,
+   "net%": 70.34,
+   "other%": 69.66,
+   "diff": 0.69,
+   "won": 63,
+   "lost": 60,
+   "p_better": 0.4285,
+   "p_worse": 0.6407
+  },
+  "point": {
+   "n": 468,
+   "net%": 32.26,
+   "other%": 9.62,
+   "diff": 22.65,
+   "won": 126,
+   "lost": 20,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "grab": {
+   "n": 179,
+   "net%": 84.36,
+   "other%": 82.12,
+   "diff": 2.23,
+   "won": 12,
+   "lost": 8,
+   "p_better": 0.2517,
+   "p_worse": 0.8684
+  },
+  "avoid": {
+   "n": 97,
+   "net%": 57.73,
+   "other%": 48.45,
+   "diff": 9.28,
+   "won": 21,
+   "lost": 12,
+   "p_better": 0.0814,
+   "p_worse": 0.9599
+  },
+  "second": {
+   "n": 194,
+   "net%": 82.47,
+   "other%": 72.68,
+   "diff": 9.79,
+   "won": 36,
+   "lost": 17,
+   "p_better": 0.0063,
+   "p_worse": 0.9973
+  },
+  "hidden": {
+   "n": 176,
+   "net%": 40.34,
+   "other%": 31.25,
+   "diff": 9.09,
+   "won": 35,
+   "lost": 19,
+   "p_better": 0.0201,
+   "p_worse": 0.9901
+  },
+  "gyro": {
+   "n": 1364,
+   "net%": 65.4,
+   "other%": 55.21,
+   "diff": 10.19,
+   "won": 253,
+   "lost": 114,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "no_gyro": {
+   "n": 636,
+   "net%": 60.38,
+   "other%": 49.37,
+   "diff": 11.01,
+   "won": 128,
+   "lost": 58,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "short_steps": {
+   "n": 633,
+   "net%": 60.51,
+   "other%": 50.08,
+   "diff": 10.43,
+   "won": 119,
+   "lost": 53,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  },
+  "long_steps": {
+   "n": 660,
+   "net%": 67.88,
+   "other%": 53.94,
+   "diff": 13.94,
+   "won": 140,
+   "lost": 48,
+   "p_better": 0.0,
+   "p_worse": 1.0
+  }
+ },
+ "rule3a": false,
+ "rule3b": true,
+ "rule3": false,
+ "reported": {
+  "o62_s13": {
+   "hidden_asked": [
+    123,
+    49.6
+   ],
+   "beside14%": {
+    "second": 87.1
+   },
+   "foreign_over5cm%": {
+    "goal": 64.1,
+    "rail": 55.2,
+    "point": 36.3,
+    "second": 66.0,
+    "hidden": 44.3
+   },
+   "ends": {
+    "goal": {
+     "ok": 373,
+     "DONE": 36,
+     "FAILED not_found": 21,
+     "FAILED unreachable": 18,
+     "time": 2,
+     "off_table": 1
+    },
+    "point": {
+     "DONE": 224,
+     "ok": 148,
+     "FAILED unreachable": 62,
+     "FAILED not_found": 28,
+     "time": 5,
+     "off_table": 1
+    },
+    "hidden": {
+     "FAILED not_found": 100,
+     "ok": 61,
+     "FAILED unreachable": 11,
+     "DONE": 4
+    }
+   }
+  },
+  "o2m_p1_s3": {
+   "hidden_asked": [
+    123,
+    57.7
+   ],
+   "beside14%": {
+    "second": 84.5
+   },
+   "foreign_over5cm%": {
+    "goal": 64.7,
+    "rail": 51.5,
+    "point": 36.8,
+    "second": 69.6,
+    "hidden": 51.1
+   },
+   "ends": {
+    "goal": {
+     "ok": 381,
+     "DONE": 29,
+     "FAILED unreachable": 20,
+     "FAILED not_found": 17,
+     "time": 3,
+     "FAILED lost": 1
+    },
+    "point": {
+     "DONE": 237,
+     "ok": 151,
+     "FAILED unreachable": 42,
+     "FAILED not_found": 34,
+     "time": 2,
+     "off_table": 2
+    },
+    "hidden": {
+     "FAILED not_found": 90,
+     "ok": 71,
+     "FAILED unreachable": 9,
+     "DONE": 5,
+     "FAILED lost": 1
+    }
+   }
+  },
+  "e6_t2r2_s35.npz": {
+   "hidden_asked": [
+    123,
+    44.7
+   ],
+   "beside14%": {
+    "second": 79.9
+   },
+   "foreign_over5cm%": {
+    "goal": 66.3,
+    "rail": 54.0,
+    "point": 36.1,
+    "second": 72.2,
+    "hidden": 51.7
+   },
+   "ends": {
+    "goal": {
+     "ok": 329,
+     "DONE": 61,
+     "FAILED unreachable": 35,
+     "FAILED not_found": 19,
+     "FAILED lost": 4,
+     "time": 3
+    },
+    "point": {
+     "FAILED unreachable": 184,
+     "DONE": 141,
+     "FAILED not_found": 46,
+     "ok": 45,
+     "FAILED lost": 30,
+     "time": 22
+    },
+    "hidden": {
+     "FAILED not_found": 96,
+     "ok": 55,
+     "DONE": 14,
+     "FAILED unreachable": 10,
+     "FAILED lost": 1
+    }
+   }
+  }
+ }
+}

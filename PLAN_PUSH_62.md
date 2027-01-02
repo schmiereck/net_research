@@ -1,4 +1,4 @@
-# Plan Etappe 6.2: Schiebenetz auf obs_v2 nachtrainieren (2027-01-01, Regeln von antigravity freigegeben, Training läuft seit 2027-01-01)
+# Plan Etappe 6.2: Schiebenetz auf obs_v2 nachtrainieren (2027-01-01, Regeln von antigravity freigegeben; 2027-01-02 fertig, Training ohne Gewinn, Kandidat ist das Startnetz)
 
 Auftrag antigravity (ProveNet wiki/20 §14.7). Thomas' Go fürs Training: 2027-01-01. `robot_v5` bleibt auf dem Roboter, bis ein Nachfolger die Abnahme besteht. `t2_r2` bleibt für markierte Dosen zuständig.
 
@@ -36,6 +36,7 @@ Das Schiebenetz soll besser werden bei verdeckten Zieldosen, einer zweiten Dose 
    - b) Tor, Bande und zweite Dose je höchstens 5 Punkte schlechter.
 
    Bringt das Training wirklich 2, 3 oder 4 Punkte, besteht a) in 51, 85 oder 98 % der Fälle, ohne Gewinn in 2 %.
+   **Ergebnis 2027-01-02: nicht bestanden.** `o62_s13` 64,2 %, Startnetz 63,8 % (+0,35 Punkte, 234 zu 227, p = 0,39); `robot_v5` 53,4 %. b) ist erfüllt. Kandidat für Regel 4 ist damit das Startnetz `o2m_t2r2_s35.npz`.
 4. **Abnahme im Bild-Simulator** durch HighLevel, neue Szenen, mit und ohne Gyro, gegen `robot_v5`; Regeln und Szenen: ProveNet wiki/20 §14.10 (HexaPush `afa4548`, Simulator gleich wie `5addc38`). Gesperrt dafür: Seeds 20270109 und 20270110 mit `make_scene` 60 bis 99; Training und Auswahl ziehen erst ab 100. Es gibt genau **einen** Kandidaten, er steht vor dem Lauf fest (antigravity, 2027-01-01, gegen doppeltes Ziehen auf denselben Szenen):
    - Besteht das neue Netz Regel 3, zählt nur das neue Netz. Das Startnetz darf zum Vergleich mitfahren, entscheidet aber nichts.
    - Besteht es nicht, ist das Startnetz der einzige Kandidat.
