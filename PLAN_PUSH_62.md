@@ -42,6 +42,7 @@ Das Schiebenetz soll besser werden bei verdeckten Zieldosen, einer zweiten Dose 
    - Besteht es nicht, ist das Startnetz der einzige Kandidat.
 
    Der Kandidat fährt jeweils mit `t2_r2` für markierte Dosen und der Übergabe wie in `robot_v5` (`s35`). Das Startnetz liegt so verbunden schon bereit: `o2m_t2r2_s35.npz` (sha256 a5c3e558286ce60a…).
+   **Ergebnis 2027-01-02: bestanden**, alle fünf Regeln (ProveNet wiki/20 §14.10).
 5. Danach live, nur auf Thomas' Go.
 
 Berichtet, ohne zu entscheiden: verdeckt gesamt und nur die Fahrten, in denen das Netz gefragt wird; Danebenstellen bis 14 cm; fremde Dosen über 5 cm verschoben; mit und ohne Gyro; kurze und lange Schritte.
