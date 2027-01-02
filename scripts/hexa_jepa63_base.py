@@ -27,18 +27,18 @@ wrap = lambda a: (a + np.pi) % (2 * np.pi) - np.pi
 KEYS = ("fov", "per", "head", "pos", "vis", "m", "run", "frame", "robot_abs")
 
 
-def data():
+def data(learn=True, select=True):
     st = sorted(int(f.stem[-10:]) for f in RAW.glob("*.npz"))
     with np.load(hp.share_dir() / "real_enc61_u48.npz") as z:
         k = np.isin(z["run"], [str(s) for s in st if s <= LEARN])
-        L = {n: z[n][k] for n in KEYS}
+        L = {n: z[n][k] for n in KEYS} if learn else None
     Q = []
     for s in st:
-        if LEARN < s < TEST0:
+        if select and LEARN < s < TEST0:
             _, _, q, _, u = X.one(str(next(RAW.glob(f"*_{s}.npz"))))
             Q.append({**{n: q[n] for n in KEYS if n != "fov"}, "fov": u})
-    S = {n: np.concatenate([q[n] for q in Q]) for n in KEYS}
-    for D in (L, S):
+    S = {n: np.concatenate([q[n] for q in Q]) for n in KEYS} if select else None
+    for D in (D for D in (L, S) if D is not None):
         D["run"] = D["run"].astype(np.int64); D["head"] = hp.live_head(D["head"])
         act = {r: np.load(next(EP.glob(f"*{r}.npz")))["action_id"] for r in np.unique(D["run"])}
         D["act"] = np.array([act[r][t] for r, t in zip(D["run"], D["frame"])])

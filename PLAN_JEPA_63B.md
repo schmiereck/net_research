@@ -1,4 +1,4 @@
-# Plan Etappe 6.3b: kleine Vorstudie Aktions-JEPA, offline (2027-01-02, Regeln von antigravity freigegeben; Start nur auf Thomas' eigenes Go)
+# Plan Etappe 6.3b: kleine Vorstudie Aktions-JEPA, offline (2027-01-02, Regeln von antigravity freigegeben; Thomas' Go für Stufe A und B am 2027-01-02)
 
 Grundlage: antigravitys Entwurf ProveNet `wiki/21a`. Der Roboter und die heutigen Netze bleiben unverändert. Aus dieser Studie kommt kein Netz auf den Roboter.
 
@@ -23,7 +23,7 @@ Vorher gemessen, ohne Training und ohne die Prüfläufe (`scripts/hexa_jepa63_ba
 5. **J2 fehlt die Kontrolle.** Es übt auch mit beschrifteten Bildern weiter und könnte allein davon besser werden. Neu: J2-ohne, dasselbe Nachlernen ohne JEPA.
 6. **Das Zimmer fehlt als Prüfung für J1.** Wer das nächste Bild vorhersagt, wird dafür belohnt, den Raum zu kennen. Genau das soll nie gelernt werden. Neu: Regel 5.
 7. **Eine Hauptzahl statt „mindestens eine von vielen“**, sonst besteht irgendeine zufällig. Dazu drei Startwerte je Arm.
-8. **Mehr Bewegungsbilder:** zu den 13 443 Paaren kommen 45 091 ältere Live-Paare (442 Läufe, umgerechnet wie bei `evC`, ohne Gyro). Sonst bliebe nach einem Fehlschlag offen, ob nur die Daten zu wenig waren.
+8. **Mehr Bewegungsbilder:** zu den 13 343 Paaren kommen 45 091 ältere Live-Paare (442 Läufe, umgerechnet wie bei `evC`, ohne Gyro). Sonst bliebe nach einem Fehlschlag offen, ob nur die Daten zu wenig waren.
 
 ## Daten
 | Satz | Läufe | Verwendung |
@@ -43,7 +43,7 @@ Vorher gemessen, ohne Training und ohne die Prüfläufe (`scripts/hexa_jepa63_ba
 | **J1-blind** | dasselbe, der Vorhersager bekommt für Aktion, Kopf und Gyro nur Nullen |
 | zum Vergleich, ohne Training | J0 = `evC@0` und `evC@1`; untrainiertes Netz (3 Ziehungen); kleine Bilder |
 
-Je drei Startwerte, 8 000 Schritte mit 256 Paaren, zur Hälfte neue, zur Hälfte ältere. Lehrer als gleitendes Mittel (0,996 bis 0,9995), Vorhersager mit 2 Schichten, Verlust: Abstand im Latent + Varianz (Ziel 1, Gewicht 1) + Kovarianz (0,04). Licht und Farbe werden in beiden Bildern unabhängig verändert. Es zählt der letzte Stand. Kollabiert ein Netz auf der Auswahl (effektiver Rang der Varianzen unter 10), werden alle sechs Läufe einmal mit Varianz-Gewicht 4 wiederholt; das wäre noch einmal dieselbe Rechenzeit und braucht ein neues Go.
+Je drei Startwerte, 8 000 Schritte mit 256 Paaren, zur Hälfte neue, zur Hälfte ältere. Lehrer als gleitendes Mittel (0,996 bis 0,9995), Vorhersager mit 2 Schichten, Verlust: Abstand im Latent + Varianz (Ziel 1, Gewicht 1) + Kovarianz (0,04). Licht und Farbe werden in beiden Bildern unabhängig verändert. Es zählt der Lehrer im letzten Stand. Kollabiert ein Netz auf der Auswahl (effektiver Rang der Varianzen unter 10), werden alle sechs Läufe einmal mit Varianz-Gewicht 4 wiederholt; das wäre noch einmal dieselbe Rechenzeit und braucht ein neues Go.
 
 **Hauptzahl:** Fehler des Dosenabstands, |ln(geschätzt/wahr)| × 100, mit einer linearen Sonde je Farbe auf eingefrorenen Merkmalen. Mittel je Lauf (ab 20 Dosen), dann über die Läufe, dann über die drei Startwerte.
 
@@ -78,11 +78,11 @@ Je zwei Startwerte, 5 000 Schritte. Hauptzahl ist das, was dem Roboter fehlt: Do
 - **Stufe A:** sechs Trainings, je rund 30 bis 36 Minuten, zusammen 3 bis 3,5 Stunden auf dem Worker, dazu rund eine Viertelstunde Auswertung.
 - **Stufe B:** rund 2,5 Stunden.
 - Gerechnet aus der Dauer von 6.1 und einem Zeitvergleich je Schritt auf Thomas' PC, nicht auf dem Worker gemessen. Die 1 bis 2 Stunden des Entwurfs reichen nicht, wegen der drei Startwerte je Arm.
-- Export und Trainingsprogramm sind noch nicht geschrieben.
+- Programme: `scripts/hexa_jepa63_export.py`, `netresearch/hexa_jepa.py`, `scripts/hexa_jepa63_judge.py` (geschrieben, bevor ein trainiertes Netz gelesen wurde).
 
 ## Was es vorher braucht
 1. Prüfung durch antigravity: erledigt am 2027-01-02, alle Regeln und die Zweiteilung ohne Änderung freigegeben.
-2. Thomas' eigenes Go für Stufe A. Stufe B nur mit seinem zweiten Go.
+2. Thomas' eigenes Go: am 2027-01-02 für Stufe A und gleich für Stufe B. B läuft trotzdem nur, wenn A alle Regeln besteht.
 3. Der Worker ist nur bis einschließlich 2027-01-03 freigegeben, danach frage ich neu.
 
 ## Vorhersage
