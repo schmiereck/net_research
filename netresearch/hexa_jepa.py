@@ -84,6 +84,18 @@ def train(job):
     return {"stage": "jepa", "tag": f"{arm}_s{seed}", "arm": arm, "seed": seed, "args": a, "log": log, "minutes": round((time.time() - t0) / 60, 1)}
 
 
+def arrived(name, minutes=90):
+    """the share may still be copying the file (first start 2027-01-02: EOFError): wait until every array can be read"""
+    for k in range(minutes * 2):
+        try:
+            with np.load(hp.share_dir() / name) as z:
+                return [z[n].shape for n in z.files]
+        except Exception as e:
+            print("waiting for", name, type(e).__name__, flush=True) if k % 4 == 0 else None
+            time.sleep(30)
+    raise SystemExit(f"{name} did not arrive")
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["run"])
     ap.add_argument("--data", default="jepa63_u48.npz"); ap.add_argument("--arms", default="J1,J1blind"); ap.add_argument("--seeds", default="0,1,2")
@@ -93,6 +105,7 @@ def main():
     a = ap.parse_args()
     jobs = [(arm, int(s)) for s in a.seeds.split(",") for arm in a.arms.split(",")]; par = min(len(jobs), a.workers)
     args = {k: getattr(a, k) for k in ("data", "steps", "batch", "lr", "var_w", "log")}
+    print("data", arrived(a.data), flush=True)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with get_context("spawn").Pool(par) as p:
         for row in p.imap_unordered(train, [(*j, args, max(1, a.workers // par)) for j in jobs]):
